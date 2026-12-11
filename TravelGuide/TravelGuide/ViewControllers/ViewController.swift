@@ -7,12 +7,12 @@
 
 import UIKit
 
-final class ViewController: UIViewController {
+class ViewController: UIViewController {
     @IBOutlet private weak var headingLabel: UILabel!
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        headingLabel.text = title
+        headingLabel?.text = title
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
