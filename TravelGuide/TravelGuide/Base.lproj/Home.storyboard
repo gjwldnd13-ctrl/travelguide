@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25407"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--제주 지도-->
+        <scene sceneID="HOM-VC-001-scene">
+            <objects>
+                <viewController restorationIdentifier="home" storyboardIdentifier="home" title="제주 지도" id="HOM-VC-001" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="HOM-VC-001-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-scroll">
+                                <rect key="frame" x="0.0" y="59" width="393" height="759"/>
+                                <subviews>
+                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-stack">
+                                        <rect key="frame" x="20" y="24" width="353" height="333.66666666666669"/>
+                                        <subviews>
+                                            <label opaque="NO" contentMode="scaleToFill" text="제주 지도" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-heading">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-button-1">
+                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-001-button-1-height"/>
+                                                </constraints>
+                                                <state key="normal" title="제주시"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="제주시"/>
+                                                <connections>
+                                                    <segue destination="HOM-VC-002" kind="show" identifier="region:제주시" id="HOM-VC-001-button-1-segue"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-button-2">
+                                                <rect key="frame" x="0.0" y="105.66666666666666" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-001-button-2-height"/>
+                                                </constraints>
+                                                <state key="normal" title="성산"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="성산"/>
+                                                <connections>
+                                                    <segue destination="HOM-VC-002" kind="show" identifier="region:성산" id="HOM-VC-001-button-2-segue"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-button-3">
+                                                <rect key="frame" x="0.0" y="165.66666666666666" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-001-button-3-height"/>
+                                                </constraints>
+                                                <state key="normal" title="애월"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="애월"/>
+                                                <connections>
+                                                    <segue destination="HOM-VC-002" kind="show" identifier="region:애월" id="HOM-VC-001-button-3-segue"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-button-4">
+                                                <rect key="frame" x="0.0" y="225.66666666666669" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-001-button-4-height"/>
+                                                </constraints>
+                                                <state key="normal" title="서귀포"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="서귀포"/>
+                                                <connections>
+                                                    <segue destination="HOM-VC-002" kind="show" identifier="region:서귀포" id="HOM-VC-001-button-4-segue"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-button-5">
+                                                <rect key="frame" x="0.0" y="285.66666666666669" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-001-button-5-height"/>
+                                                </constraints>
+                                                <state key="normal" title="제주 전체에서 코스 만들기"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="제주 전체에서 코스 만들기"/>
+                                                <connections>
+                                                    <segue destination="HOM-VC-003" kind="show" id="HOM-VC-001-button-5-segue"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="HOM-VC-001-content" firstAttribute="bottom" secondItem="HOM-VC-001-stack" secondAttribute="bottom" constant="24" id="HOM-VC-001-stack-bottom"/>
+                                    <constraint firstItem="HOM-VC-001-stack" firstAttribute="leading" secondItem="HOM-VC-001-content" secondAttribute="leading" constant="20" id="HOM-VC-001-stack-leading"/>
+                                    <constraint firstItem="HOM-VC-001-stack" firstAttribute="top" secondItem="HOM-VC-001-content" secondAttribute="top" constant="24" id="HOM-VC-001-stack-top"/>
+                                    <constraint firstItem="HOM-VC-001-content" firstAttribute="trailing" secondItem="HOM-VC-001-stack" secondAttribute="trailing" constant="20" id="HOM-VC-001-stack-trailing"/>
+                                    <constraint firstItem="HOM-VC-001-frame" firstAttribute="width" secondItem="HOM-VC-001-stack" secondAttribute="width" constant="40" id="HOM-VC-001-stack-width"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="HOM-VC-001-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="HOM-VC-001-frame"/>
+                            </scrollView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="HOM-VC-001-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="HOM-VC-001-scroll" firstAttribute="bottom" secondItem="HOM-VC-001-safe" secondAttribute="bottom" id="HOM-VC-001-scroll-bottom"/>
+                            <constraint firstItem="HOM-VC-001-scroll" firstAttribute="leading" secondItem="HOM-VC-001-safe" secondAttribute="leading" id="HOM-VC-001-scroll-leading"/>
+                            <constraint firstItem="HOM-VC-001-scroll" firstAttribute="top" secondItem="HOM-VC-001-safe" secondAttribute="top" id="HOM-VC-001-scroll-top"/>
+                            <constraint firstItem="HOM-VC-001-scroll" firstAttribute="trailing" secondItem="HOM-VC-001-safe" secondAttribute="trailing" id="HOM-VC-001-scroll-trailing"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" id="HOM-VC-001-navigationItem"/>
+                    <connections>
+                        <outlet property="headingLabel" destination="HOM-VC-001-heading" id="HOM-VC-001-heading-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="HOM-VC-001-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-645" y="0.0"/>
+        </scene>
+        <!--권역 지도-->
+        <scene sceneID="HOM-VC-002-scene">
+            <objects>
+                <viewController restorationIdentifier="region" storyboardIdentifier="region" title="권역 지도" id="HOM-VC-002" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="HOM-VC-002-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="793"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-002-scroll">
+                                <rect key="frame" x="0.0" y="59" width="393" height="734"/>
+                                <subviews>
+                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-002-stack">
+                                        <rect key="frame" x="20" y="24.000000000000007" width="353" height="93.666666666666686"/>
+                                        <subviews>
+                                            <label opaque="NO" contentMode="scaleToFill" text="권역 지도" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-002-heading">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-002-button-1">
+                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-002-button-1-height"/>
+                                                </constraints>
+                                                <state key="normal" title="이 권역에서 코스 만들기"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="이 권역에서 코스 만들기"/>
+                                                <connections>
+                                                    <segue destination="HOM-VC-003" kind="show" id="HOM-VC-002-button-1-segue"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="HOM-VC-002-content" firstAttribute="bottom" secondItem="HOM-VC-002-stack" secondAttribute="bottom" constant="24" id="HOM-VC-002-stack-bottom"/>
+                                    <constraint firstItem="HOM-VC-002-stack" firstAttribute="leading" secondItem="HOM-VC-002-content" secondAttribute="leading" constant="20" id="HOM-VC-002-stack-leading"/>
+                                    <constraint firstItem="HOM-VC-002-stack" firstAttribute="top" secondItem="HOM-VC-002-content" secondAttribute="top" constant="24" id="HOM-VC-002-stack-top"/>
+                                    <constraint firstItem="HOM-VC-002-content" firstAttribute="trailing" secondItem="HOM-VC-002-stack" secondAttribute="trailing" constant="20" id="HOM-VC-002-stack-trailing"/>
+                                    <constraint firstItem="HOM-VC-002-frame" firstAttribute="width" secondItem="HOM-VC-002-stack" secondAttribute="width" constant="40" id="HOM-VC-002-stack-width"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="HOM-VC-002-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="HOM-VC-002-frame"/>
+                            </scrollView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="HOM-VC-002-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="HOM-VC-002-scroll" firstAttribute="bottom" secondItem="HOM-VC-002-safe" secondAttribute="bottom" id="HOM-VC-002-scroll-bottom"/>
+                            <constraint firstItem="HOM-VC-002-scroll" firstAttribute="leading" secondItem="HOM-VC-002-safe" secondAttribute="leading" id="HOM-VC-002-scroll-leading"/>
+                            <constraint firstItem="HOM-VC-002-scroll" firstAttribute="top" secondItem="HOM-VC-002-safe" secondAttribute="top" id="HOM-VC-002-scroll-top"/>
+                            <constraint firstItem="HOM-VC-002-scroll" firstAttribute="trailing" secondItem="HOM-VC-002-safe" secondAttribute="trailing" id="HOM-VC-002-scroll-trailing"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" id="HOM-VC-002-navigationItem"/>
+                    <connections>
+                        <outlet property="headingLabel" destination="HOM-VC-002-heading" id="HOM-VC-002-heading-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="HOM-VC-002-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="560" y="0.0"/>
+        </scene>
+        <!--여행코스 만들기-->
+        <scene sceneID="HOM-VC-003-scene">
+            <objects>
+                <viewController restorationIdentifier="themes" storyboardIdentifier="themes" title="여행코스 만들기" id="HOM-VC-003" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="HOM-VC-003-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="793"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-003-scroll">
+                                <rect key="frame" x="0.0" y="59" width="393" height="724"/>
+                                <subviews>
+                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-003-stack">
+                                        <rect key="frame" x="20" y="24" width="353" height="153.66666666666666"/>
+                                        <subviews>
+                                            <label opaque="NO" contentMode="scaleToFill" text="여행코스 만들기" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-003-heading">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-003-button-1">
+                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-003-button-1-height"/>
+                                                </constraints>
+                                                <state key="normal" title="제주 로컬 무드"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="제주 로컬 무드"/>
+                                                <connections>
+                                                    <segue destination="HOM-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="HOM-VC-003-button-1-segue"/>
+                                                </connections>
+                                            </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-003-button-2">
+                                                <rect key="frame" x="0.0" y="105.66666666666666" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="HOM-VC-003-button-2-height"/>
+                                                </constraints>
+                                                <state key="normal" title="날씨 지도"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="날씨 지도"/>
+                                                <connections>
+                                                    <segue destination="HOM-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="HOM-VC-003-button-2-segue"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="HOM-VC-003-content" firstAttribute="bottom" secondItem="HOM-VC-003-stack" secondAttribute="bottom" constant="24" id="HOM-VC-003-stack-bottom"/>
+                                    <constraint firstItem="HOM-VC-003-stack" firstAttribute="leading" secondItem="HOM-VC-003-content" secondAttribute="leading" constant="20" id="HOM-VC-003-stack-leading"/>
+                                    <constraint firstItem="HOM-VC-003-stack" firstAttribute="top" secondItem="HOM-VC-003-content" secondAttribute="top" constant="24" id="HOM-VC-003-stack-top"/>
+                                    <constraint firstItem="HOM-VC-003-content" firstAttribute="trailing" secondItem="HOM-VC-003-stack" secondAttribute="trailing" constant="20" id="HOM-VC-003-stack-trailing"/>
+                                    <constraint firstItem="HOM-VC-003-frame" firstAttribute="width" secondItem="HOM-VC-003-stack" secondAttribute="width" constant="40" id="HOM-VC-003-stack-width"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="HOM-VC-003-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="HOM-VC-003-frame"/>
+                            </scrollView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="HOM-VC-003-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="HOM-VC-003-scroll" firstAttribute="bottom" secondItem="HOM-VC-003-safe" secondAttribute="bottom" id="HOM-VC-003-scroll-bottom"/>
+                            <constraint firstItem="HOM-VC-003-scroll" firstAttribute="leading" secondItem="HOM-VC-003-safe" secondAttribute="leading" id="HOM-VC-003-scroll-leading"/>
+                            <constraint firstItem="HOM-VC-003-scroll" firstAttribute="top" secondItem="HOM-VC-003-safe" secondAttribute="top" id="HOM-VC-003-scroll-top"/>
+                            <constraint firstItem="HOM-VC-003-scroll" firstAttribute="trailing" secondItem="HOM-VC-003-safe" secondAttribute="trailing" id="HOM-VC-003-scroll-trailing"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" id="HOM-VC-003-navigationItem"/>
+                    <connections>
+                        <outlet property="headingLabel" destination="HOM-VC-003-heading" id="HOM-VC-003-heading-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="HOM-VC-003-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="40" y="804"/>
+        </scene>
+        <!--mood-->
+        <scene sceneID="HOM-RF-001-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="Discover" referencedIdentifier="mood" id="HOM-RF-001" sceneMemberID="viewController"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="HOM-RF-001-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-212" y="1337"/>
+        </scene>
+        <!--weather-->
+        <scene sceneID="HOM-RF-002-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="Weather" referencedIdentifier="weather" id="HOM-RF-002" sceneMemberID="viewController"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="HOM-RF-002-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="278" y="1337"/>
+        </scene>
+    </scenes>
+    <inferredMetricsTieBreakers>
+        <segue reference="HOM-VC-001-button-5-segue"/>
+        <segue reference="HOM-VC-001-button-4-segue"/>
+    </inferredMetricsTieBreakers>
+    <resources>
+        <systemColor name="systemBackgroundColor">
+            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+    </resources>
+</document>
