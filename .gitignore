@@ -18,18 +18,19 @@ Icon
 .com.apple.timemachine.donotpresent
 
 ### Xcode
-# Xcode user settings
+# Local user settings
 xcuserdata/
+*.xcuserstate
 
-# Xcode build artifacts
+# Build products and archives
 build/
 DerivedData/
-
-# Obj-C/Swift specific
 *.hmap
 *.ipa
 *.dSYM.zip
 *.dSYM
+*.xcarchive/
+*.xcresult/
 
 # Playgrounds
 timeline.xctimeline
@@ -38,47 +39,8 @@ playground.xcworkspace
 # Xcode state files
 *.xccheckout
 *.moved-aside
-*.xcuserstate
 *.xcscmblueprint
 
-
-### Objective-C
-# Xcode user settings
-xcuserdata/
-
-# Xcode build data
-DerivedData/
-
-# Obj-C/Swift specific
-*.hmap
-
-# App packaging
-*.ipa
-*.dSYM.zip
-*.dSYM
-
-# Playgrounds
-timeline.xctimeline
-playground.xcworkspace
-
-### Swift
-# Xcode user settings
-xcuserdata/
-
-# Xcode build data
-DerivedData/
-
-# Swift/Obj-C specific
-*.hmap
-
-# App packaging
-*.ipa
-*.dSYM.zip
-*.dSYM
-
-# Playgrounds
-timeline.xctimeline
-playground.xcworkspace
-
-# Swift Package Manager
-# Package.resolved
+### Swift Package Manager
+# Local build artifacts
+.build/
