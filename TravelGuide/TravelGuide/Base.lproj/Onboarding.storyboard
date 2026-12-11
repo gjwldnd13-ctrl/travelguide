@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="ONB-NV-001">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25407"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--Navigation Controller-->
+        <scene sceneID="ONB-NV-001-scene">
+            <objects>
+                <navigationController storyboardIdentifier="onboardingNavigation" id="ONB-NV-001" sceneMemberID="viewController">
+                    <navigationBar key="navigationBar" contentMode="scaleToFill" id="ONB-NV-001-bar">
+                        <rect key="frame" x="0.0" y="59" width="393" height="54"/>
+                        <autoresizingMask key="autoresizingMask"/>
+                    </navigationBar>
+                    <connections>
+                        <segue destination="ONB-VC-001" kind="relationship" relationship="rootViewController" id="ONB-NV-001-root"/>
+                    </connections>
+                </navigationController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="ONB-NV-001-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-1692" y="0.0"/>
+        </scene>
+        <!--제주와 나 사이-->
+        <scene sceneID="ONB-VC-001-scene">
+            <objects>
+                <viewController restorationIdentifier="welcome" storyboardIdentifier="welcome" title="제주와 나 사이" id="ONB-VC-001" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="ONB-VC-001-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-001-scroll">
+                                <rect key="frame" x="0.0" y="113" width="393" height="705"/>
+                                <subviews>
+                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-001-stack">
+                                        <rect key="frame" x="20" y="24.000000000000007" width="353" height="93.666666666666686"/>
+                                        <subviews>
+                                            <label opaque="NO" contentMode="scaleToFill" text="제주와 나 사이" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-001-heading">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-001-button-1">
+                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="ONB-VC-001-button-1-height"/>
+                                                </constraints>
+                                                <state key="normal" title="내 취향 설정하기"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="내 취향 설정하기"/>
+                                                <connections>
+                                                    <segue destination="ONB-VC-002" kind="show" id="ONB-VC-001-button-1-segue"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="ONB-VC-001-content" firstAttribute="bottom" secondItem="ONB-VC-001-stack" secondAttribute="bottom" constant="24" id="ONB-VC-001-stack-bottom"/>
+                                    <constraint firstItem="ONB-VC-001-stack" firstAttribute="leading" secondItem="ONB-VC-001-content" secondAttribute="leading" constant="20" id="ONB-VC-001-stack-leading"/>
+                                    <constraint firstItem="ONB-VC-001-stack" firstAttribute="top" secondItem="ONB-VC-001-content" secondAttribute="top" constant="24" id="ONB-VC-001-stack-top"/>
+                                    <constraint firstItem="ONB-VC-001-content" firstAttribute="trailing" secondItem="ONB-VC-001-stack" secondAttribute="trailing" constant="20" id="ONB-VC-001-stack-trailing"/>
+                                    <constraint firstItem="ONB-VC-001-frame" firstAttribute="width" secondItem="ONB-VC-001-stack" secondAttribute="width" constant="40" id="ONB-VC-001-stack-width"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="ONB-VC-001-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="ONB-VC-001-frame"/>
+                            </scrollView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="ONB-VC-001-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="ONB-VC-001-scroll" firstAttribute="bottom" secondItem="ONB-VC-001-safe" secondAttribute="bottom" id="ONB-VC-001-scroll-bottom"/>
+                            <constraint firstItem="ONB-VC-001-scroll" firstAttribute="leading" secondItem="ONB-VC-001-safe" secondAttribute="leading" id="ONB-VC-001-scroll-leading"/>
+                            <constraint firstItem="ONB-VC-001-scroll" firstAttribute="top" secondItem="ONB-VC-001-safe" secondAttribute="top" id="ONB-VC-001-scroll-top"/>
+                            <constraint firstItem="ONB-VC-001-scroll" firstAttribute="trailing" secondItem="ONB-VC-001-safe" secondAttribute="trailing" id="ONB-VC-001-scroll-trailing"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" id="ONB-VC-001-navigationItem"/>
+                    <connections>
+                        <outlet property="headingLabel" destination="ONB-VC-001-heading" id="ONB-VC-001-heading-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="ONB-VC-001-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-729" y="0.0"/>
+        </scene>
+        <!--여행 취향-->
+        <scene sceneID="ONB-VC-002-scene">
+            <objects>
+                <viewController restorationIdentifier="preferences" storyboardIdentifier="preferences" title="여행 취향" id="ONB-VC-002" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="ONB-VC-002-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-002-scroll">
+                                <rect key="frame" x="0.0" y="113" width="393" height="705"/>
+                                <subviews>
+                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-002-stack">
+                                        <rect key="frame" x="20" y="24.000000000000007" width="353" height="93.666666666666686"/>
+                                        <subviews>
+                                            <label opaque="NO" contentMode="scaleToFill" text="여행 취향" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-002-heading">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-002-button-1">
+                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="ONB-VC-002-button-1-height"/>
+                                                </constraints>
+                                                <state key="normal" title="다음 단계"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="다음 단계"/>
+                                                <connections>
+                                                    <segue destination="ONB-VC-003" kind="show" id="ONB-VC-002-button-1-segue"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="ONB-VC-002-content" firstAttribute="bottom" secondItem="ONB-VC-002-stack" secondAttribute="bottom" constant="24" id="ONB-VC-002-stack-bottom"/>
+                                    <constraint firstItem="ONB-VC-002-stack" firstAttribute="leading" secondItem="ONB-VC-002-content" secondAttribute="leading" constant="20" id="ONB-VC-002-stack-leading"/>
+                                    <constraint firstItem="ONB-VC-002-stack" firstAttribute="top" secondItem="ONB-VC-002-content" secondAttribute="top" constant="24" id="ONB-VC-002-stack-top"/>
+                                    <constraint firstItem="ONB-VC-002-content" firstAttribute="trailing" secondItem="ONB-VC-002-stack" secondAttribute="trailing" constant="20" id="ONB-VC-002-stack-trailing"/>
+                                    <constraint firstItem="ONB-VC-002-frame" firstAttribute="width" secondItem="ONB-VC-002-stack" secondAttribute="width" constant="40" id="ONB-VC-002-stack-width"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="ONB-VC-002-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="ONB-VC-002-frame"/>
+                            </scrollView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="ONB-VC-002-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="ONB-VC-002-scroll" firstAttribute="bottom" secondItem="ONB-VC-002-safe" secondAttribute="bottom" id="ONB-VC-002-scroll-bottom"/>
+                            <constraint firstItem="ONB-VC-002-scroll" firstAttribute="leading" secondItem="ONB-VC-002-safe" secondAttribute="leading" id="ONB-VC-002-scroll-leading"/>
+                            <constraint firstItem="ONB-VC-002-scroll" firstAttribute="top" secondItem="ONB-VC-002-safe" secondAttribute="top" id="ONB-VC-002-scroll-top"/>
+                            <constraint firstItem="ONB-VC-002-scroll" firstAttribute="trailing" secondItem="ONB-VC-002-safe" secondAttribute="trailing" id="ONB-VC-002-scroll-trailing"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" id="ONB-VC-002-navigationItem"/>
+                    <connections>
+                        <outlet property="headingLabel" destination="ONB-VC-002-heading" id="ONB-VC-002-heading-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="ONB-VC-002-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="221" y="0.0"/>
+        </scene>
+        <!--권역과 이동수단-->
+        <scene sceneID="ONB-VC-003-scene">
+            <objects>
+                <viewController restorationIdentifier="travelSetup" storyboardIdentifier="travelSetup" title="권역과 이동수단" id="ONB-VC-003" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="ONB-VC-003-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-003-scroll">
+                                <rect key="frame" x="0.0" y="113" width="393" height="705"/>
+                                <subviews>
+                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-003-stack">
+                                        <rect key="frame" x="20" y="24.000000000000007" width="353" height="93.666666666666686"/>
+                                        <subviews>
+                                            <label opaque="NO" contentMode="scaleToFill" text="권역과 이동수단" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-003-heading">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                            </label>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="ONB-VC-003-button-1">
+                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="ONB-VC-003-button-1-height"/>
+                                                </constraints>
+                                                <state key="normal" title="지도 열고 시작하기"/>
+                                                <buttonConfiguration key="configuration" style="tinted" title="지도 열고 시작하기"/>
+                                                <connections>
+                                                    <segue destination="ONB-RF-001" kind="custom" identifier="finish-onboarding" customClass="FinishOnboardingSegue" customModule="TravelGuide" customModuleProvider="target" id="ONB-VC-003-button-1-segue"/>
+                                                </connections>
+                                            </button>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="ONB-VC-003-content" firstAttribute="bottom" secondItem="ONB-VC-003-stack" secondAttribute="bottom" constant="24" id="ONB-VC-003-stack-bottom"/>
+                                    <constraint firstItem="ONB-VC-003-stack" firstAttribute="leading" secondItem="ONB-VC-003-content" secondAttribute="leading" constant="20" id="ONB-VC-003-stack-leading"/>
+                                    <constraint firstItem="ONB-VC-003-stack" firstAttribute="top" secondItem="ONB-VC-003-content" secondAttribute="top" constant="24" id="ONB-VC-003-stack-top"/>
+                                    <constraint firstItem="ONB-VC-003-content" firstAttribute="trailing" secondItem="ONB-VC-003-stack" secondAttribute="trailing" constant="20" id="ONB-VC-003-stack-trailing"/>
+                                    <constraint firstItem="ONB-VC-003-frame" firstAttribute="width" secondItem="ONB-VC-003-stack" secondAttribute="width" constant="40" id="ONB-VC-003-stack-width"/>
+                                </constraints>
+                                <viewLayoutGuide key="contentLayoutGuide" id="ONB-VC-003-content"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="ONB-VC-003-frame"/>
+                            </scrollView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="ONB-VC-003-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="ONB-VC-003-scroll" firstAttribute="bottom" secondItem="ONB-VC-003-safe" secondAttribute="bottom" id="ONB-VC-003-scroll-bottom"/>
+                            <constraint firstItem="ONB-VC-003-scroll" firstAttribute="leading" secondItem="ONB-VC-003-safe" secondAttribute="leading" id="ONB-VC-003-scroll-leading"/>
+                            <constraint firstItem="ONB-VC-003-scroll" firstAttribute="top" secondItem="ONB-VC-003-safe" secondAttribute="top" id="ONB-VC-003-scroll-top"/>
+                            <constraint firstItem="ONB-VC-003-scroll" firstAttribute="trailing" secondItem="ONB-VC-003-safe" secondAttribute="trailing" id="ONB-VC-003-scroll-trailing"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" id="ONB-VC-003-navigationItem"/>
+                    <connections>
+                        <outlet property="headingLabel" destination="ONB-VC-003-heading" id="ONB-VC-003-heading-outlet"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="ONB-VC-003-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="1120" y="0.0"/>
+        </scene>
+        <!--journeyTabs-->
+        <scene sceneID="ONB-RF-001-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="Main" referencedIdentifier="journeyTabs" id="ONB-RF-001" sceneMemberID="viewController"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="ONB-RF-001-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="2339" y="0.0"/>
+        </scene>
+    </scenes>
+    <resources>
+        <systemColor name="systemBackgroundColor">
+            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+    </resources>
+</document>
