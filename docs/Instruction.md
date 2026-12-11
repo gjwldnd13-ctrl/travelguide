@@ -1,1 +1,1 @@
-# 여기에 약속된 변수명 화면 구성을 작성한다
+[공통 데이터와 Swift 명명 규칙](spec/Instruction.md)
