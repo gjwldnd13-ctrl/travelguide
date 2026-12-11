@@ -18,6 +18,10 @@ struct Place: Codable, Equatable, Identifiable {
     /// 장소에 머무는 예상 시간(분)입니다. 원본에 값이 없으면 `nil`입니다.
     let expectedVisitMinutes: Int64?
     let openingHours: OpeningHours
+    var usageTime: UsageTime?
+    var summitCheckpoint: SummitCheckpoint?
+    var summitRoute: SummitRoute?
+    var reservationPolicy: ReservationPolicy?
     /// 원본의 추천 시간대 코드입니다. 예를 들어 `morning`이나 `sunset`입니다.
     let recommendedTimeSlots: [String]
 
@@ -26,12 +30,62 @@ struct Place: Codable, Equatable, Identifiable {
     /// 자료를 확인한 날짜를 `YYYY-MM-DD` 문자열로 보관합니다.
     let verifiedAt: String
 
+    /// 산책로는 원자료의 시간 범위와 이동 방향, 등산로는 오르는 시간을 기록합니다.
+    struct UsageTime: Codable, Equatable {
+        let minimumMinutes: Int?
+        let maximumMinutes: Int?
+        let direction: String?
+        let minutesToCheckpoint: Int?
+        let ascentMinutes: Int?
+        let sourceURL: String
+    }
+
+    struct SummitRoute: Codable, Equatable {
+        let oneWayMinutes: Int
+        let roundTripMinutes: Int
+        let oneWayDistanceMeters: Int
+        let latestSummitDeparture: SeasonalDeparture
+        let sourceURL: String
+
+        struct SeasonalDeparture: Codable, Equatable {
+            let winterMonths: [Int]
+            let summerMonths: [Int]
+            let winterTime: String
+            let summerTime: String
+            let timeZone: String
+        }
+    }
+
+    struct SummitCheckpoint: Codable, Equatable {
+        let name: String
+        let winterMonths: [Int]
+        let summerMonths: [Int]
+        let winterCutoff: String
+        let summerCutoff: String
+        let timeZone: String
+        let sourceURL: String
+    }
+
+    struct ReservationPolicy: Codable, Equatable {
+        let requiredSection: String
+        let url: String
+        let sections: [Section]
+
+        struct Section: Codable, Equatable {
+            let from: String
+            let to: String
+            let requiresReservation: Bool
+            let distanceMeters: Int?
+        }
+    }
+
     /// 운영시간의 확인 상태와 주간 일정, 확인 시 참고할 메모입니다.
     struct OpeningHours: Codable, Equatable {
         let status: String
         /// 일정이 비어 있으면 원본에 등록된 운영 구간이 없습니다.
         let intervals: [Interval]
         let note: String?
+        var sourceURL: String?
 
         /// 지정된 요일에 적용되는 한 구간입니다. 시각은 원본의 `HH:mm` 문자열입니다.
         struct Interval: Codable, Equatable {
