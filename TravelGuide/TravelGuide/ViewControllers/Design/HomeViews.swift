@@ -330,6 +330,11 @@ final class IslandMapView: UIView {
     private let base = UIImageView()
     private var reliefs: [JejuRegion: ReliefView] = [:]
     private var pins: [JejuRegion: RegionPinButton] = [:]
+    // 손으로 움직인 카메라(끌기, 핀치). 권역을 바꾸면 처음 위치로 돌아간다.
+    private var userPan = CGPoint.zero
+    private var userZoom: CGFloat = 1
+    private var baseOffset = CGPoint.zero
+    private let maxUserZoom: CGFloat = 3
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -368,6 +373,57 @@ final class IslandMapView: UIView {
             addSubview(pin)
             pins[region] = pin
         }
+        // 시안처럼 이름표뿐 아니라 지도의 권역 모양을 직접 눌러도 그 권역으로 이동한다.
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(mapTapped(_:))))
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(mapPanned(_:)))
+        pan.maximumNumberOfTouches = 2
+        pan.delegate = self
+        addGestureRecognizer(pan)
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(mapPinched(_:)))
+        pinch.delegate = self
+        addGestureRecognizer(pinch)
+    }
+
+    @objc private func mapPanned(_ gesture: UIPanGestureRecognizer) {
+        guard selectedRegion != nil else { return }
+        let translation = gesture.translation(in: self)
+        gesture.setTranslation(.zero, in: self)
+        userPan.x += translation.x
+        userPan.y += translation.y
+        applyCamera(for: selectedRegion)
+    }
+
+    @objc private func mapPinched(_ gesture: UIPinchGestureRecognizer) {
+        guard selectedRegion != nil else { return }
+        let next = min(max(userZoom * gesture.scale, 1), maxUserZoom)
+        let factor = next / userZoom
+        gesture.scale = 1
+        // 손가락 사이 지점이 제자리에 머물도록 이동량을 보정한다.
+        let location = gesture.location(in: self)
+        let focus = CGPoint(x: location.x - bounds.midX, y: location.y - bounds.midY)
+        let current = CGPoint(x: baseOffset.x * userZoom + userPan.x, y: baseOffset.y * userZoom + userPan.y)
+        userPan.x = focus.x + (current.x - focus.x) * factor - baseOffset.x * next
+        userPan.y = focus.y + (current.y - focus.y) * factor - baseOffset.y * next
+        userZoom = next
+        applyCamera(for: selectedRegion)
+    }
+
+    @objc private func mapTapped(_ gesture: UITapGestureRecognizer) {
+        guard selectedRegion != nil, mapSize.width > 0 else { return }
+        let point = content.convert(gesture.location(in: self), from: self)
+        let size = mapSize
+        // 한라산은 다른 권역 안쪽에 있으므로 먼저 검사한다.
+        let order = [JejuRegion.hallasan] + JejuRegion.allCases.filter { $0 != .hallasan && $0 != .overview }
+        for region in order {
+            // 떠 있는 권역은 위로 올라가 있으므로 그만큼 아래 지점을 기준으로 검사한다.
+            var test = point
+            if region == selectedRegion { test.y += reliefHeight }
+            let path = reliefs[region]?.polygonPath(in: CGRect(origin: .zero, size: size))
+            if path?.contains(test) == true {
+                if region != selectedRegion { onSelectRegion?(region) }
+                return
+            }
+        }
     }
 
     override func layoutSubviews() {
@@ -401,12 +457,19 @@ final class IslandMapView: UIView {
         let size = mapSize
         guard let anchor = region?.cameraAnchor else {
             content.transform = .identity
+            userPan = .zero
+            userZoom = 1
             placePins(zoom: 1, offset: .zero, size: size, selected: nil)
             return
         }
-        let offset = CGPoint(x: (0.5 - anchor.x) * size.width * zoom, y: (0.5 - anchor.y) * size.height * zoom)
-        content.transform = CGAffineTransform(translationX: offset.x, y: offset.y).scaledBy(x: zoom, y: zoom)
-        placePins(zoom: zoom, offset: offset, size: size, selected: region)
+        baseOffset = CGPoint(x: (0.5 - anchor.x) * size.width * zoom, y: (0.5 - anchor.y) * size.height * zoom)
+        // 지도 밖으로 너무 벗어나지 않도록 이동 범위를 제한한다.
+        let total = zoom * userZoom
+        userPan.x = min(max(userPan.x, -size.width * total / 2), size.width * total / 2)
+        userPan.y = min(max(userPan.y, -size.height * total / 2), size.height * total / 2)
+        let offset = CGPoint(x: baseOffset.x * userZoom + userPan.x, y: baseOffset.y * userZoom + userPan.y)
+        content.transform = CGAffineTransform(translationX: offset.x, y: offset.y).scaledBy(x: total, y: total)
+        placePins(zoom: total, offset: offset, size: size, selected: region)
     }
 
     private func placePins(zoom: CGFloat, offset: CGPoint, size: CGSize, selected: JejuRegion?) {
@@ -425,6 +488,8 @@ final class IslandMapView: UIView {
         let previous = selectedRegion
         guard previous != region else { return }
         selectedRegion = region
+        userPan = .zero
+        userZoom = 1
         updateBaseMask()
 
         if previous == nil, let region {
@@ -458,6 +523,14 @@ final class IslandMapView: UIView {
             changes()
             finish()
         }
+    }
+}
+
+extension IslandMapView: UIGestureRecognizerDelegate {
+    /// 끌기와 핀치를 함께 쓸 수 있게 한다.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
     }
 }
 
