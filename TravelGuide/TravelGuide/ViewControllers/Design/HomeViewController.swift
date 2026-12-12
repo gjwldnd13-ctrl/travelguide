@@ -186,7 +186,7 @@ extension HomeViewController: UICollectionViewDataSource, UICollectionViewDelega
 
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
                         sizeForItemAt indexPath: IndexPath) -> CGSize {
-        // 칩 5개가 한 줄에 균등하게 들어가면 그 폭을 쓰고, 좁은 기기에서는 글자 폭에 맞춰 스크롤한다.
+        // 칩 6개가 한 줄에 균등하게 들어가면 그 폭을 쓰고, 좁은 기기에서는 글자 폭에 맞춰 스크롤한다.
         let spacing = (collectionViewLayout as? UICollectionViewFlowLayout)?.minimumInteritemSpacing ?? 6
         let available = collectionView.bounds.width - collectionView.contentInset.left - collectionView.contentInset.right
         let equalWidth = floor((available - spacing * CGFloat(regions.count - 1)) / CGFloat(regions.count))
