@@ -27,91 +27,19 @@
         <!--제주 로컬 무드-->
         <scene sceneID="DIS-VC-001-scene">
             <objects>
-                <viewController restorationIdentifier="mood" storyboardIdentifier="mood" title="제주 로컬 무드" id="DIS-VC-001" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="mood" storyboardIdentifier="mood" title="제주 로컬 무드" id="DIS-VC-001" customClass="MoodViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="DIS-VC-001-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-scroll">
-                                <rect key="frame" x="0.0" y="59" width="393" height="759"/>
-                                <subviews>
-                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-stack">
-                                        <rect key="frame" x="20" y="24" width="353" height="273.66666666666669"/>
-                                        <subviews>
-                                            <label opaque="NO" contentMode="scaleToFill" text="제주 로컬 무드" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-heading">
-                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
-                                            </label>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-button-1">
-                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-VC-001-button-1-height"/>
-                                                </constraints>
-                                                <state key="normal" title="지금 내 맞춤 코스 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="지금 내 맞춤 코스 보기"/>
-                                                <connections>
-                                                    <segue destination="DIS-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="DIS-VC-001-button-1-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-button-2">
-                                                <rect key="frame" x="0.0" y="105.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-VC-001-button-2-height"/>
-                                                </constraints>
-                                                <state key="normal" title="내 취향의 로컬 발견"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="내 취향의 로컬 발견"/>
-                                                <connections>
-                                                    <segue destination="DIS-VC-002" kind="show" id="DIS-VC-001-button-2-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-button-3">
-                                                <rect key="frame" x="0.0" y="165.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-VC-001-button-3-height"/>
-                                                </constraints>
-                                                <state key="normal" title="추천 장소 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="추천 장소 보기"/>
-                                                <connections>
-                                                    <segue destination="DIS-NV-001" kind="presentation" id="DIS-VC-001-button-3-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-button-4">
-                                                <rect key="frame" x="0.0" y="225.66666666666669" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-VC-001-button-4-height"/>
-                                                </constraints>
-                                                <state key="normal" title="테마 선택"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="테마 선택"/>
-                                                <connections>
-                                                    <segue destination="DIS-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="DIS-VC-001-button-4-segue"/>
-                                                </connections>
-                                            </button>
-                                        </subviews>
-                                    </stackView>
-                                </subviews>
-                                <constraints>
-                                    <constraint firstItem="DIS-VC-001-content" firstAttribute="bottom" secondItem="DIS-VC-001-stack" secondAttribute="bottom" constant="24" id="DIS-VC-001-stack-bottom"/>
-                                    <constraint firstItem="DIS-VC-001-stack" firstAttribute="leading" secondItem="DIS-VC-001-content" secondAttribute="leading" constant="20" id="DIS-VC-001-stack-leading"/>
-                                    <constraint firstItem="DIS-VC-001-stack" firstAttribute="top" secondItem="DIS-VC-001-content" secondAttribute="top" constant="24" id="DIS-VC-001-stack-top"/>
-                                    <constraint firstItem="DIS-VC-001-content" firstAttribute="trailing" secondItem="DIS-VC-001-stack" secondAttribute="trailing" constant="20" id="DIS-VC-001-stack-trailing"/>
-                                    <constraint firstItem="DIS-VC-001-frame" firstAttribute="width" secondItem="DIS-VC-001-stack" secondAttribute="width" constant="40" id="DIS-VC-001-stack-width"/>
-                                </constraints>
-                                <viewLayoutGuide key="contentLayoutGuide" id="DIS-VC-001-content"/>
-                                <viewLayoutGuide key="frameLayoutGuide" id="DIS-VC-001-frame"/>
-                            </scrollView>
-                        </subviews>
                         <viewLayoutGuide key="safeArea" id="DIS-VC-001-safe"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                        <constraints>
-                            <constraint firstItem="DIS-VC-001-scroll" firstAttribute="bottom" secondItem="DIS-VC-001-safe" secondAttribute="bottom" id="DIS-VC-001-scroll-bottom"/>
-                            <constraint firstItem="DIS-VC-001-scroll" firstAttribute="leading" secondItem="DIS-VC-001-safe" secondAttribute="leading" id="DIS-VC-001-scroll-leading"/>
-                            <constraint firstItem="DIS-VC-001-scroll" firstAttribute="top" secondItem="DIS-VC-001-safe" secondAttribute="top" id="DIS-VC-001-scroll-top"/>
-                            <constraint firstItem="DIS-VC-001-scroll" firstAttribute="trailing" secondItem="DIS-VC-001-safe" secondAttribute="trailing" id="DIS-VC-001-scroll-trailing"/>
-                        </constraints>
+                        <color key="backgroundColor" red="0.063" green="0.094" blue="0.125" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     </view>
                     <navigationItem key="navigationItem" id="DIS-VC-001-navigationItem"/>
                     <connections>
-                        <outlet property="headingLabel" destination="DIS-VC-001-heading" id="DIS-VC-001-heading-outlet"/>
+                        <segue destination="DIS-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="DIS-VC-001-button-1-segue" id="DIS-VC-001-button-1-segue"/>
+                        <segue destination="DIS-VC-002" kind="show" identifier="DIS-VC-001-button-2-segue" id="DIS-VC-001-button-2-segue"/>
+                        <segue destination="DIS-NV-001" kind="presentation" identifier="DIS-VC-001-button-3-segue" id="DIS-VC-001-button-3-segue"/>
+                        <segue destination="DIS-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="DIS-VC-001-button-4-segue" id="DIS-VC-001-button-4-segue"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="DIS-VC-001-firstResponder" sceneMemberID="firstResponder"/>
@@ -121,69 +49,17 @@
         <!--내 취향의 로컬 발견-->
         <scene sceneID="DIS-VC-002-scene">
             <objects>
-                <viewController restorationIdentifier="discover" storyboardIdentifier="discover" title="내 취향의 로컬 발견" id="DIS-VC-002" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="discover" storyboardIdentifier="discover" title="내 취향의 로컬 발견" id="DIS-VC-002" customClass="DiscoverListViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="DIS-VC-002-view">
-                        <rect key="frame" x="0.0" y="0.0" width="393" height="793"/>
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-scroll">
-                                <rect key="frame" x="0.0" y="59" width="393" height="734"/>
-                                <subviews>
-                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-stack">
-                                        <rect key="frame" x="20" y="24" width="353" height="153.66666666666666"/>
-                                        <subviews>
-                                            <label opaque="NO" contentMode="scaleToFill" text="내 취향의 로컬 발견" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-heading">
-                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
-                                            </label>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-button-1">
-                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-VC-002-button-1-height"/>
-                                                </constraints>
-                                                <state key="normal" title="왜 추천해요?"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="왜 추천해요?"/>
-                                                <connections>
-                                                    <segue destination="DIS-NV-001" kind="presentation" id="DIS-VC-002-button-1-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-button-2">
-                                                <rect key="frame" x="0.0" y="105.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-VC-002-button-2-height"/>
-                                                </constraints>
-                                                <state key="normal" title="코스에 담기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="코스에 담기"/>
-                                                <connections>
-                                                    <segue destination="DIS-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="DIS-VC-002-button-2-segue"/>
-                                                </connections>
-                                            </button>
-                                        </subviews>
-                                    </stackView>
-                                </subviews>
-                                <constraints>
-                                    <constraint firstItem="DIS-VC-002-content" firstAttribute="bottom" secondItem="DIS-VC-002-stack" secondAttribute="bottom" constant="24" id="DIS-VC-002-stack-bottom"/>
-                                    <constraint firstItem="DIS-VC-002-stack" firstAttribute="leading" secondItem="DIS-VC-002-content" secondAttribute="leading" constant="20" id="DIS-VC-002-stack-leading"/>
-                                    <constraint firstItem="DIS-VC-002-stack" firstAttribute="top" secondItem="DIS-VC-002-content" secondAttribute="top" constant="24" id="DIS-VC-002-stack-top"/>
-                                    <constraint firstItem="DIS-VC-002-content" firstAttribute="trailing" secondItem="DIS-VC-002-stack" secondAttribute="trailing" constant="20" id="DIS-VC-002-stack-trailing"/>
-                                    <constraint firstItem="DIS-VC-002-frame" firstAttribute="width" secondItem="DIS-VC-002-stack" secondAttribute="width" constant="40" id="DIS-VC-002-stack-width"/>
-                                </constraints>
-                                <viewLayoutGuide key="contentLayoutGuide" id="DIS-VC-002-content"/>
-                                <viewLayoutGuide key="frameLayoutGuide" id="DIS-VC-002-frame"/>
-                            </scrollView>
-                        </subviews>
                         <viewLayoutGuide key="safeArea" id="DIS-VC-002-safe"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                        <constraints>
-                            <constraint firstItem="DIS-VC-002-scroll" firstAttribute="bottom" secondItem="DIS-VC-002-safe" secondAttribute="bottom" id="DIS-VC-002-scroll-bottom"/>
-                            <constraint firstItem="DIS-VC-002-scroll" firstAttribute="leading" secondItem="DIS-VC-002-safe" secondAttribute="leading" id="DIS-VC-002-scroll-leading"/>
-                            <constraint firstItem="DIS-VC-002-scroll" firstAttribute="top" secondItem="DIS-VC-002-safe" secondAttribute="top" id="DIS-VC-002-scroll-top"/>
-                            <constraint firstItem="DIS-VC-002-scroll" firstAttribute="trailing" secondItem="DIS-VC-002-safe" secondAttribute="trailing" id="DIS-VC-002-scroll-trailing"/>
-                        </constraints>
+                        <color key="backgroundColor" red="0.965" green="0.941" blue="0.902" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     </view>
                     <navigationItem key="navigationItem" id="DIS-VC-002-navigationItem"/>
                     <connections>
-                        <outlet property="headingLabel" destination="DIS-VC-002-heading" id="DIS-VC-002-heading-outlet"/>
+                        <segue destination="DIS-NV-001" kind="presentation" identifier="DIS-VC-002-button-1-segue" id="DIS-VC-002-button-1-segue"/>
+                        <segue destination="DIS-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="DIS-VC-002-button-2-segue" id="DIS-VC-002-button-2-segue"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="DIS-VC-002-firstResponder" sceneMemberID="firstResponder"/>
@@ -193,58 +69,15 @@
         <!--추천 장소 상세-->
         <scene sceneID="DIS-VC-003-scene">
             <objects>
-                <viewController restorationIdentifier="localDetail" storyboardIdentifier="localDetail" title="추천 장소 상세" id="DIS-VC-003" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="localDetail" storyboardIdentifier="localDetail" title="추천 장소 상세" id="DIS-VC-003" customClass="LocalDetailViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="DIS-VC-003-view">
-                        <rect key="frame" x="0.0" y="0.0" width="393" height="793"/>
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-scroll">
-                                <rect key="frame" x="0.0" y="70" width="393" height="689"/>
-                                <subviews>
-                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-stack">
-                                        <rect key="frame" x="20" y="24.000000000000007" width="353" height="93.666666666666686"/>
-                                        <subviews>
-                                            <label opaque="NO" contentMode="scaleToFill" text="추천 장소 상세" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-heading">
-                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
-                                            </label>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-button-1">
-                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-VC-003-button-1-height"/>
-                                                </constraints>
-                                                <state key="normal" title="닫기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="닫기"/>
-                                                <connections>
-                                                    <segue destination="DIS-VC-003-exit" kind="unwind" unwindAction="unwindFromPlaceDetail:" id="DIS-VC-003-button-1-segue"/>
-                                                </connections>
-                                            </button>
-                                        </subviews>
-                                    </stackView>
-                                </subviews>
-                                <constraints>
-                                    <constraint firstItem="DIS-VC-003-content" firstAttribute="bottom" secondItem="DIS-VC-003-stack" secondAttribute="bottom" constant="24" id="DIS-VC-003-stack-bottom"/>
-                                    <constraint firstItem="DIS-VC-003-stack" firstAttribute="leading" secondItem="DIS-VC-003-content" secondAttribute="leading" constant="20" id="DIS-VC-003-stack-leading"/>
-                                    <constraint firstItem="DIS-VC-003-stack" firstAttribute="top" secondItem="DIS-VC-003-content" secondAttribute="top" constant="24" id="DIS-VC-003-stack-top"/>
-                                    <constraint firstItem="DIS-VC-003-content" firstAttribute="trailing" secondItem="DIS-VC-003-stack" secondAttribute="trailing" constant="20" id="DIS-VC-003-stack-trailing"/>
-                                    <constraint firstItem="DIS-VC-003-frame" firstAttribute="width" secondItem="DIS-VC-003-stack" secondAttribute="width" constant="40" id="DIS-VC-003-stack-width"/>
-                                </constraints>
-                                <viewLayoutGuide key="contentLayoutGuide" id="DIS-VC-003-content"/>
-                                <viewLayoutGuide key="frameLayoutGuide" id="DIS-VC-003-frame"/>
-                            </scrollView>
-                        </subviews>
                         <viewLayoutGuide key="safeArea" id="DIS-VC-003-safe"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                        <constraints>
-                            <constraint firstItem="DIS-VC-003-scroll" firstAttribute="bottom" secondItem="DIS-VC-003-safe" secondAttribute="bottom" id="DIS-VC-003-scroll-bottom"/>
-                            <constraint firstItem="DIS-VC-003-scroll" firstAttribute="leading" secondItem="DIS-VC-003-safe" secondAttribute="leading" id="DIS-VC-003-scroll-leading"/>
-                            <constraint firstItem="DIS-VC-003-scroll" firstAttribute="top" secondItem="DIS-VC-003-safe" secondAttribute="top" id="DIS-VC-003-scroll-top"/>
-                            <constraint firstItem="DIS-VC-003-scroll" firstAttribute="trailing" secondItem="DIS-VC-003-safe" secondAttribute="trailing" id="DIS-VC-003-scroll-trailing"/>
-                        </constraints>
+                        <color key="backgroundColor" red="0.965" green="0.941" blue="0.902" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     </view>
                     <navigationItem key="navigationItem" id="DIS-VC-003-navigationItem"/>
                     <connections>
-                        <outlet property="headingLabel" destination="DIS-VC-003-heading" id="DIS-VC-003-heading-outlet"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="DIS-VC-003-firstResponder" sceneMemberID="firstResponder"/>

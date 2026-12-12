@@ -11,69 +11,17 @@
         <!--저장한 코스-->
         <scene sceneID="SAV-VC-001-scene">
             <objects>
-                <viewController restorationIdentifier="saved" storyboardIdentifier="saved" title="저장한 코스" id="SAV-VC-001" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="saved" storyboardIdentifier="saved" title="저장한 코스" id="SAV-VC-001" customClass="SavedViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="SAV-VC-001-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="SAV-VC-001-scroll">
-                                <rect key="frame" x="0.0" y="59" width="393" height="759"/>
-                                <subviews>
-                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="SAV-VC-001-stack">
-                                        <rect key="frame" x="20" y="24" width="353" height="153.66666666666666"/>
-                                        <subviews>
-                                            <label opaque="NO" contentMode="scaleToFill" text="저장한 코스" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="SAV-VC-001-heading">
-                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
-                                            </label>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="SAV-VC-001-button-1">
-                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="SAV-VC-001-button-1-height"/>
-                                                </constraints>
-                                                <state key="normal" title="다른 테마 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="다른 테마 보기"/>
-                                                <connections>
-                                                    <segue destination="SAV-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="SAV-VC-001-button-1-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="SAV-VC-001-button-2">
-                                                <rect key="frame" x="0.0" y="105.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="SAV-VC-001-button-2-height"/>
-                                                </constraints>
-                                                <state key="normal" title="메인 지도"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="메인 지도"/>
-                                                <connections>
-                                                    <segue destination="SAV-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="SAV-VC-001-button-2-segue"/>
-                                                </connections>
-                                            </button>
-                                        </subviews>
-                                    </stackView>
-                                </subviews>
-                                <constraints>
-                                    <constraint firstItem="SAV-VC-001-content" firstAttribute="bottom" secondItem="SAV-VC-001-stack" secondAttribute="bottom" constant="24" id="SAV-VC-001-stack-bottom"/>
-                                    <constraint firstItem="SAV-VC-001-stack" firstAttribute="leading" secondItem="SAV-VC-001-content" secondAttribute="leading" constant="20" id="SAV-VC-001-stack-leading"/>
-                                    <constraint firstItem="SAV-VC-001-stack" firstAttribute="top" secondItem="SAV-VC-001-content" secondAttribute="top" constant="24" id="SAV-VC-001-stack-top"/>
-                                    <constraint firstItem="SAV-VC-001-content" firstAttribute="trailing" secondItem="SAV-VC-001-stack" secondAttribute="trailing" constant="20" id="SAV-VC-001-stack-trailing"/>
-                                    <constraint firstItem="SAV-VC-001-frame" firstAttribute="width" secondItem="SAV-VC-001-stack" secondAttribute="width" constant="40" id="SAV-VC-001-stack-width"/>
-                                </constraints>
-                                <viewLayoutGuide key="contentLayoutGuide" id="SAV-VC-001-content"/>
-                                <viewLayoutGuide key="frameLayoutGuide" id="SAV-VC-001-frame"/>
-                            </scrollView>
-                        </subviews>
                         <viewLayoutGuide key="safeArea" id="SAV-VC-001-safe"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                        <constraints>
-                            <constraint firstItem="SAV-VC-001-scroll" firstAttribute="bottom" secondItem="SAV-VC-001-safe" secondAttribute="bottom" id="SAV-VC-001-scroll-bottom"/>
-                            <constraint firstItem="SAV-VC-001-scroll" firstAttribute="leading" secondItem="SAV-VC-001-safe" secondAttribute="leading" id="SAV-VC-001-scroll-leading"/>
-                            <constraint firstItem="SAV-VC-001-scroll" firstAttribute="top" secondItem="SAV-VC-001-safe" secondAttribute="top" id="SAV-VC-001-scroll-top"/>
-                            <constraint firstItem="SAV-VC-001-scroll" firstAttribute="trailing" secondItem="SAV-VC-001-safe" secondAttribute="trailing" id="SAV-VC-001-scroll-trailing"/>
-                        </constraints>
+                        <color key="backgroundColor" red="0.914" green="0.957" blue="0.969" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     </view>
                     <navigationItem key="navigationItem" id="SAV-VC-001-navigationItem"/>
                     <connections>
-                        <outlet property="headingLabel" destination="SAV-VC-001-heading" id="SAV-VC-001-heading-outlet"/>
+                        <segue destination="SAV-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="SAV-VC-001-button-1-segue" id="SAV-VC-001-button-1-segue"/>
+                        <segue destination="SAV-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="SAV-VC-001-button-2-segue" id="SAV-VC-001-button-2-segue"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="SAV-VC-001-firstResponder" sceneMemberID="firstResponder"/>
