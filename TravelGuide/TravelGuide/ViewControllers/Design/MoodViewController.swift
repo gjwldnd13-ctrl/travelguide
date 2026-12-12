@@ -13,9 +13,9 @@ final class MoodViewController: ImmersiveFlowViewController {
     private var isActivePace = false
     private var hours = 4
 
-    private let nameLabel = JejuUI.label(size: 24, weight: .heavy, color: .white)
-    private let minutesLabel = JejuUI.label(size: 14, weight: .semibold, color: .white.withAlphaComponent(0.9))
-    private lazy var photoInfo = JejuUI.stack(.vertical, spacing: 2, [nameLabel, minutesLabel])
+    @IBOutlet private weak var nameLabel: UILabel!
+    @IBOutlet private weak var minutesLabel: UILabel!
+    @IBOutlet private weak var photoInfo: UIStackView!
 
     override var palette: FlowPalette { .warm }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("arrow.right", "다른 추천 장소") }
@@ -23,12 +23,6 @@ final class MoodViewController: ImmersiveFlowViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.addSubview(photoInfo)
-        NSLayoutConstraint.activate([
-            photoInfo.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 26),
-            photoInfo.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -26),
-            photoInfo.bottomAnchor.constraint(equalTo: sheet.topAnchor, constant: -18),
-        ])
         applyFeature(animated: false)
     }
 
@@ -40,7 +34,7 @@ final class MoodViewController: ImmersiveFlowViewController {
         let place = featured
         let update = {
             self.backgroundImageView.image = place.image
-            self.eyebrowLabel.text = "로컬 무드 · 제주 현지 위치 기반"
+            self.eyebrowLabel?.text = "로컬 무드 · 제주 현지 위치 기반"
             self.titleLabel.text = place.caption
             self.nameLabel.text = place.name
             self.minutesLabel.text = "차로 \(place.minutes)분"

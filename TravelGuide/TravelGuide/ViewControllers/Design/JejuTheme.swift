@@ -132,18 +132,40 @@ final class OptionButton: UIButton {
     }
 }
 
-/// 위쪽 모서리만 둥근 바텀 시트용 그라데이션 어둡히기.
-final class ScrimView: UIView {
+/// 사진 위를 어둡게 덮는 그라데이션. 코드에서는 색을 정해 만들고, 스토리보드에서는 아래 하위 클래스를 쓴다.
+class ScrimView: UIView {
     override class var layerClass: AnyClass { CAGradientLayer.self }
 
     init(colors: [UIColor], locations: [NSNumber]) {
         super.init(frame: .zero)
-        isUserInteractionEnabled = false
         translatesAutoresizingMaskIntoConstraints = false
+        configure(colors: colors, locations: locations)
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+    }
+
+    func configure(colors: [UIColor], locations: [NSNumber]) {
+        isUserInteractionEnabled = false
         let gradient = layer as! CAGradientLayer
         gradient.colors = colors.map(\.cgColor)
         gradient.locations = locations
     }
+}
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+/// 화면 위쪽을 어둡게 해서 머리글 글자를 읽기 쉽게 한다.
+final class TopScrimView: ScrimView {
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        configure(colors: [UIColor(hex: 0x0A1018, alpha: 0.55), UIColor(hex: 0x0A1018, alpha: 0)], locations: [0, 1])
+    }
+}
+
+/// 화면 아래쪽을 어둡게 해서 사진 위 글자를 읽기 쉽게 한다.
+final class BottomScrimView: ScrimView {
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        configure(colors: [UIColor(hex: 0x0A1018, alpha: 0), UIColor(hex: 0x0A1018, alpha: 0.78)], locations: [0, 1])
+    }
 }

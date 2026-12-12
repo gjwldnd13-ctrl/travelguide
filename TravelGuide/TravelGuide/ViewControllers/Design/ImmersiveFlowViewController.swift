@@ -15,134 +15,41 @@ class ImmersiveFlowViewController: ViewController {
     func primaryTapped() {}
     func trailingTapped() {}
 
-    // MARK: 화면 요소
+    // MARK: 스토리보드에 있는 요소
 
-    let backgroundContainer = UIView()
-    let backgroundImageView = UIImageView()
-    let headerRow = UIStackView()
-    let backButton = JejuUI.circleButton(symbol: "chevron.left", label: "뒤로")
-    let trailingButton = JejuUI.circleButton(symbol: "arrow.right", label: "")
-    let eyebrowLabel = JejuUI.label(size: 14, weight: .bold, color: .white.withAlphaComponent(0.92))
-    let titleLabel = JejuUI.label(size: 32, weight: .heavy, color: .white, lines: 3)
-    let titleStack = JejuUI.stack(.vertical, spacing: 6)
-    private(set) lazy var sheet = FlowSheetView(palette: palette)
-
-    private var sheetHeight: NSLayoutConstraint!
+    @IBOutlet weak var backgroundContainer: UIView!
+    @IBOutlet weak var backgroundImageView: UIImageView!
+    @IBOutlet weak var backButton: UIButton!
+    @IBOutlet weak var trailingButton: UIButton!
+    @IBOutlet weak var eyebrowLabel: UILabel?
+    @IBOutlet weak var titleLabel: UILabel!
+    @IBOutlet weak var titleStack: UIStackView!
+    @IBOutlet weak var sheet: FlowSheetView!
+    /// 접힌 시트의 높이. 펼치면 끈다.
+    @IBOutlet var sheetHeight: NSLayoutConstraint!
+    /// 펼친 시트의 위쪽 간격. 펼칠 때만 켠다.
     private var sheetTop: NSLayoutConstraint!
+
     private(set) var isSheetExpanded = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(hex: 0x101820)
-        buildBackground()
-        buildHeader()
-        buildSheet()
-        reloadSheet()
-    }
-
-    // MARK: 구성
-
-    private func buildBackground() {
-        backgroundContainer.translatesAutoresizingMaskIntoConstraints = false
-        backgroundContainer.clipsToBounds = true
-        backgroundImageView.contentMode = .scaleAspectFill
-        backgroundImageView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(backgroundContainer)
-        backgroundContainer.addSubview(backgroundImageView)
-
-        let top = ScrimView(colors: [UIColor(hex: 0x0A1018, alpha: 0.55), UIColor(hex: 0x0A1018, alpha: 0)],
-                            locations: [0, 1])
-        let bottom = ScrimView(colors: [UIColor(hex: 0x0A1018, alpha: 0), UIColor(hex: 0x0A1018, alpha: 0.78)],
-                               locations: [0, 1])
-        backgroundContainer.addSubview(top)
-        backgroundContainer.addSubview(bottom)
-
-        NSLayoutConstraint.activate([
-            backgroundContainer.topAnchor.constraint(equalTo: view.topAnchor),
-            backgroundContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            backgroundContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            backgroundContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            backgroundImageView.topAnchor.constraint(equalTo: backgroundContainer.topAnchor),
-            backgroundImageView.bottomAnchor.constraint(equalTo: backgroundContainer.bottomAnchor),
-            backgroundImageView.leadingAnchor.constraint(equalTo: backgroundContainer.leadingAnchor),
-            backgroundImageView.trailingAnchor.constraint(equalTo: backgroundContainer.trailingAnchor),
-            top.topAnchor.constraint(equalTo: backgroundContainer.topAnchor),
-            top.leadingAnchor.constraint(equalTo: backgroundContainer.leadingAnchor),
-            top.trailingAnchor.constraint(equalTo: backgroundContainer.trailingAnchor),
-            top.heightAnchor.constraint(equalToConstant: 260),
-            bottom.bottomAnchor.constraint(equalTo: backgroundContainer.bottomAnchor),
-            bottom.leadingAnchor.constraint(equalTo: backgroundContainer.leadingAnchor),
-            bottom.trailingAnchor.constraint(equalTo: backgroundContainer.trailingAnchor),
-            bottom.heightAnchor.constraint(equalToConstant: 360),
-        ])
-    }
-
-    private func buildHeader() {
-        backButton.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
-
-        let spacer = UIView()
-        let trailingSlot = UIView()
-        trailingSlot.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([trailingSlot.widthAnchor.constraint(equalToConstant: 44),
-                                     trailingSlot.heightAnchor.constraint(equalToConstant: 44)])
-        if let spec = trailingButtonSpec {
-            var config = trailingButton.configuration
-            config?.image = UIImage(systemName: spec.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
-            trailingButton.configuration = config
-            trailingButton.accessibilityLabel = spec.label
-            trailingButton.addAction(UIAction { [weak self] _ in self?.trailingTapped() }, for: .touchUpInside)
-            trailingSlot.addSubview(trailingButton)
-            NSLayoutConstraint.activate([trailingButton.centerXAnchor.constraint(equalTo: trailingSlot.centerXAnchor),
-                                         trailingButton.centerYAnchor.constraint(equalTo: trailingSlot.centerYAnchor)])
-        }
-
-        let brand = JejuUI.brandView()
-        let brandWrap = UIView()
-        brandWrap.translatesAutoresizingMaskIntoConstraints = false
-        brandWrap.addSubview(brand)
-        NSLayoutConstraint.activate([brand.centerXAnchor.constraint(equalTo: brandWrap.centerXAnchor),
-                                     brand.centerYAnchor.constraint(equalTo: brandWrap.centerYAnchor)])
-        _ = spacer
-
-        headerRow.axis = .horizontal
-        headerRow.alignment = .center
-        headerRow.translatesAutoresizingMaskIntoConstraints = false
-        headerRow.addArrangedSubview(backButton)
-        headerRow.addArrangedSubview(brandWrap)
-        headerRow.addArrangedSubview(trailingSlot)
-        view.addSubview(headerRow)
-
-        titleStack.addArrangedSubview(eyebrowLabel)
-        titleStack.addArrangedSubview(titleLabel)
-        view.addSubview(titleStack)
-
-        let guide = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            headerRow.topAnchor.constraint(equalTo: guide.topAnchor, constant: 8),
-            headerRow.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            headerRow.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-            headerRow.heightAnchor.constraint(equalToConstant: 44),
-            titleStack.topAnchor.constraint(equalTo: headerRow.bottomAnchor, constant: 14),
-            titleStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 22),
-            titleStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -22),
-        ])
-    }
-
-    private func buildSheet() {
+        sheetTop = sheet.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 64)
+        sheet.apply(palette)
         sheet.onToggle = { [weak self] in self?.toggleSheet() }
         sheet.onPrimary = { [weak self] in self?.primaryTapped() }
         sheet.setPrimary(title: primaryTitle, symbol: primarySymbol)
-        view.addSubview(sheet)
 
-        let guide = view.safeAreaLayoutGuide
-        sheetHeight = sheet.heightAnchor.constraint(equalToConstant: 112)
-        sheetTop = sheet.topAnchor.constraint(equalTo: guide.topAnchor, constant: 64)
-        NSLayoutConstraint.activate([
-            sheet.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
-            sheet.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
-            sheet.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-            sheetHeight,
-        ])
+        backButton.configuration?.image = UIImage(systemName: "chevron.left")
+        backButton.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
+        if let spec = trailingButtonSpec {
+            trailingButton.configuration?.image = UIImage(systemName: spec.symbol)
+            trailingButton.accessibilityLabel = spec.label
+            trailingButton.addAction(UIAction { [weak self] _ in self?.trailingTapped() }, for: .touchUpInside)
+        } else {
+            trailingButton.isHidden = true
+        }
+        reloadSheet()
     }
 
     /// 시트 내용을 다시 만든다. 선택 상태가 바뀔 때 호출한다.

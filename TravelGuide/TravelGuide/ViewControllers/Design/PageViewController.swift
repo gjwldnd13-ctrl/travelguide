@@ -25,18 +25,23 @@ struct PagePalette {
 /// 위에 머리글(뒤로 가기, 로고)이 있고 아래가 스크롤되는 일반 페이지의 뼈대.
 class PageViewController: ViewController {
     var pagePalette: PagePalette { .cream }
-    var showsBack: Bool { true }
 
     func buildContent() -> [UIView] { [] }
 
-    let scrollView = UIScrollView()
-    let content = JejuUI.stack(.vertical, spacing: 16)
+    @IBOutlet weak var scrollView: UIScrollView!
+    @IBOutlet weak var content: UIStackView!
+    /// 뒤로 가기 버튼. 마이 화면처럼 버튼이 없는 장면에서는 연결하지 않는다.
+    @IBOutlet weak var backButton: UIButton?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = pagePalette.background
-        buildHeader()
-        buildScroll()
+        if let backButton {
+            backButton.configuration?.image = UIImage(systemName: "chevron.left",
+                                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
+            backButton.layer.borderWidth = 1
+            backButton.layer.borderColor = pagePalette.line.cgColor
+            backButton.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -50,63 +55,6 @@ class PageViewController: ViewController {
         if navigationController?.topViewController !== self {
             navigationController?.setNavigationBarHidden(false, animated: animated)
         }
-    }
-
-    private let headerRow = UIView()
-
-    private func buildHeader() {
-        headerRow.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(headerRow)
-
-        let brand = JejuUI.brandView(textColor: pagePalette.ink)
-        headerRow.addSubview(brand)
-        NSLayoutConstraint.activate([
-            headerRow.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
-            headerRow.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            headerRow.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            headerRow.heightAnchor.constraint(equalToConstant: 48),
-            brand.centerXAnchor.constraint(equalTo: headerRow.centerXAnchor),
-            brand.centerYAnchor.constraint(equalTo: headerRow.centerYAnchor),
-        ])
-
-        guard showsBack else { return }
-        var config = UIButton.Configuration.plain()
-        config.image = UIImage(systemName: "chevron.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
-        config.baseForegroundColor = pagePalette.ink
-        let back = UIButton(configuration: config)
-        back.translatesAutoresizingMaskIntoConstraints = false
-        back.layer.cornerRadius = 22
-        back.layer.borderWidth = 1
-        back.layer.borderColor = pagePalette.line.cgColor
-        back.backgroundColor = pagePalette.card.withAlphaComponent(0.7)
-        back.accessibilityLabel = "이전 화면으로 돌아가기"
-        back.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
-        headerRow.addSubview(back)
-        NSLayoutConstraint.activate([
-            back.leadingAnchor.constraint(equalTo: headerRow.leadingAnchor, constant: 20),
-            back.centerYAnchor.constraint(equalTo: headerRow.centerYAnchor),
-            back.widthAnchor.constraint(equalToConstant: 44),
-            back.heightAnchor.constraint(equalToConstant: 44),
-        ])
-    }
-
-    private func buildScroll() {
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.alwaysBounceVertical = true
-        scrollView.keyboardDismissMode = .onDrag
-        view.addSubview(scrollView)
-        scrollView.addSubview(content)
-        NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: headerRow.bottomAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            content.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 12),
-            content.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor, constant: 20),
-            content.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor, constant: -20),
-            content.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -32),
-            content.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -40),
-        ])
     }
 
     /// 내용을 다시 만든다.

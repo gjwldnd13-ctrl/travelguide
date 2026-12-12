@@ -7,6 +7,15 @@ final class WeatherEffectView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        setUp()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setUp()
+    }
+
+    private func setUp() {
         isUserInteractionEnabled = false
         translatesAutoresizingMaskIntoConstraints = false
         tint.translatesAutoresizingMaskIntoConstraints = false
@@ -18,8 +27,6 @@ final class WeatherEffectView: UIView {
         layer.addSublayer(emitter)
         emitter.emitterShape = .line
     }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -100,10 +107,9 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         get { JejuSample.categoryIndex }
         set { JejuSample.categoryIndex = newValue }
     }
-    private let effects = WeatherEffectView()
-    private let readingLabel = JejuUI.label(size: 26, weight: .heavy, color: .white)
-    private let previewLabel = JejuUI.label("날씨 미리보기", size: 14, weight: .semibold, color: .white.withAlphaComponent(0.9))
-    private lazy var readingStack = JejuUI.stack(.vertical, spacing: 2, [readingLabel, previewLabel])
+    @IBOutlet private weak var effects: WeatherEffectView!
+    @IBOutlet private weak var readingLabel: UILabel!
+    @IBOutlet private weak var readingStack: UIStackView!
 
     override var palette: FlowPalette { .cool }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("arrow.clockwise", "시연 날씨 전환") }
@@ -113,26 +119,12 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        backgroundImageView.image = UIImage(named: "ArtCoast")
-        backgroundContainer.insertSubview(effects, aboveSubview: backgroundImageView)
-        NSLayoutConstraint.activate([
-            effects.topAnchor.constraint(equalTo: backgroundContainer.topAnchor),
-            effects.bottomAnchor.constraint(equalTo: backgroundContainer.bottomAnchor),
-            effects.leadingAnchor.constraint(equalTo: backgroundContainer.leadingAnchor),
-            effects.trailingAnchor.constraint(equalTo: backgroundContainer.trailingAnchor),
-        ])
-        view.addSubview(readingStack)
-        NSLayoutConstraint.activate([
-            readingStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 26),
-            readingStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -26),
-            readingStack.bottomAnchor.constraint(equalTo: sheet.topAnchor, constant: -18),
-        ])
         applyWeather()
     }
 
     private func applyWeather() {
         let current = preview
-        eyebrowLabel.text = "날씨 지도 · 제주 현지 위치 기반"
+        eyebrowLabel?.text = "날씨 지도 · 제주 현지 위치 기반"
         titleLabel.text = current.headline
         readingLabel.text = "\(current.temperature)°C · \(current.detail)"
         effects.apply(current.sky)

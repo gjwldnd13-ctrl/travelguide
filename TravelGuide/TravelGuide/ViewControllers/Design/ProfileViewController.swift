@@ -4,8 +4,6 @@ import UIKit
 final class ProfileViewController: PageViewController {
     private static let onboardingSegue = "PRO-VC-001-button-1-segue"
 
-    override var showsBack: Bool { false }
-
     override func buildContent() -> [UIView] {
         let courses = SavedCourses.all
         return [

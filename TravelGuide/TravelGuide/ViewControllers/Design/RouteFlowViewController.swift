@@ -1,4 +1,5 @@
 import UIKit
+import MapKit
 
 /// 코스 화면의 공통 구현. 지도, 이동수단, 경유지 목록을 보여 주고 코스를 저장한다.
 /// `LocalCourseViewController`(로컬 무드)와 `WeatherCourseViewController`(날씨 플랜 A/B)가 상속한다.
@@ -18,10 +19,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     private let startMinutes = 15 * 60 + 30 // 해 질 녘 출발
 
-    private let creditLabel = JejuUI.label(size: 13, weight: .semibold, color: .white.withAlphaComponent(0.9))
-    private let backgroundMap = RouteMapView(showsTerrain: false)
-    private let planBar = UIStackView()
-    private let recenterButton = JejuUI.circleButton(symbol: "scope", label: "지도 중심으로")
+    @IBOutlet private weak var creditLabel: UILabel!
+    @IBOutlet private weak var backgroundMap: CourseMapView!
+    /// 플랜 A/B 선택 막대. 날씨 코스 화면에만 있다.
+    @IBOutlet private weak var planBar: UIStackView?
+    @IBOutlet private weak var recenterButton: UIButton!
 
     override var palette: FlowPalette { isWeather ? .cool : .warm }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "코스 저장") }
@@ -61,37 +63,14 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        backgroundImageView.image = UIImage(named: "ArtTerrain")
-
-        // 제목, 위치 순서로 보여 주려고 순서를 바꾼다.
-        titleStack.removeArrangedSubview(eyebrowLabel)
-        eyebrowLabel.removeFromSuperview()
-        creditLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleStack.addArrangedSubview(creditLabel)
-        titleLabel.font = .systemFont(ofSize: 34, weight: .heavy)
-
-        if isWeather { buildPlanBar() }
-        buildMap()
+        recenterButton.accessibilityLabel = "지도 중심으로"
+        recenterButton.addAction(UIAction { [weak self] _ in self?.backgroundMap.recenterOnCourse() }, for: .touchUpInside)
+        rebuildPlanBar()
         refresh()
     }
 
-    private func buildPlanBar() {
-        planBar.axis = .horizontal
-        planBar.spacing = 4
-        planBar.distribution = .fillEqually
-        planBar.isLayoutMarginsRelativeArrangement = true
-        planBar.layoutMargins = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
-        planBar.backgroundColor = UIColor(hex: 0x1B2530, alpha: 0.78)
-        planBar.layer.cornerRadius = 14
-        planBar.translatesAutoresizingMaskIntoConstraints = false
-        titleStack.insertArrangedSubview(planBar, at: 0)
-        titleStack.setCustomSpacing(12, after: planBar)
-        planBar.widthAnchor.constraint(equalToConstant: 168).isActive = true
-        planBar.heightAnchor.constraint(equalToConstant: 46).isActive = true
-        rebuildPlanBar()
-    }
-
     private func rebuildPlanBar() {
+        guard let planBar else { return }
         planBar.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for key in ["A", "B"] {
             let button = OptionButton(title: "플랜 \(key)", palette: .cool, height: 38)
@@ -101,29 +80,13 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         }
     }
 
-    private func buildMap() {
-        backgroundMap.lineColor = isWeather ? UIColor(hex: 0x9BBFFF) : UIColor(hex: 0xE8731F)
-        backgroundMap.pinColor = isWeather ? UIColor(hex: 0x9BBFFF) : UIColor(hex: 0xF29A55)
-        backgroundContainer.insertSubview(backgroundMap, aboveSubview: backgroundImageView)
-        view.insertSubview(recenterButton, belowSubview: sheet)
-        let guide = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            backgroundMap.topAnchor.constraint(equalTo: guide.topAnchor, constant: 200),
-            backgroundMap.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -150),
-            backgroundMap.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            backgroundMap.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-            recenterButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-            recenterButton.bottomAnchor.constraint(equalTo: sheet.topAnchor, constant: -14),
-        ])
-    }
-
     // MARK: 갱신
 
     func selectPlan(_ key: String) {
         guard plan != key else { return }
         plan = key
         customIDs = nil
-        if isWeather { rebuildPlanBar() }
+        rebuildPlanBar()
         refresh()
     }
 
@@ -139,8 +102,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     func refresh() {
         titleLabel.text = courseTitle
         creditLabel.text = "애월 · 시연 경로"
-        backgroundMap.stops = ids.map { JejuSample.place($0) }
-        backgroundMap.transport = transport
+        backgroundMap.showCourse(ids.map { JejuSample.place($0) })
         updateSavedButton()
         reloadSheet()
     }
@@ -227,12 +189,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     private func embeddedMap() -> UIView {
-        let map = RouteMapView(showsTerrain: true)
+        let map = CourseMapView()
         map.layer.cornerRadius = 18
-        map.lineColor = backgroundMap.lineColor
-        map.pinColor = backgroundMap.pinColor
-        map.transport = transport
-        map.stops = ids.map { JejuSample.place($0) }
+        map.clipsToBounds = true
+        map.showCourse(ids.map { JejuSample.place($0) })
         map.heightAnchor.constraint(equalToConstant: 210).isActive = true
         return map
     }
