@@ -3,6 +3,9 @@ import UIKit
 /// 홈(제주 지도) 화면. 권역 칩이나 지도의 이름표로 권역을 고르면
 /// 제주 전역(케이크)과 권역 지도 사이를 전환하고 기온, 하단 시트 문구를 갱신한다.
 final class HomeViewController: ViewController {
+    /// 홈은 지도를 크게 보여 주려고 탭 바를 숨긴다.
+    override var hidesJourneyBar: Bool { true }
+
     @IBOutlet private weak var sunView: UIView!
     @IBOutlet private weak var cakeImageView: UIImageView!
     @IBOutlet private weak var mapView: IslandMapView!

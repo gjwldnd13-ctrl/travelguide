@@ -23,6 +23,8 @@ struct FlowPalette {
     let cta: UIColor
     let ctaText: UIColor
     let hero: UIColor
+    /// 시트 안 하단 탭 바에서 현재 탭을 칠하는 색.
+    var selected: UIColor = UIColor(hex: 0xFAE0CE)
 
     static let warm = FlowPalette(
         sheet: UIColor(hex: 0xFFFAF0), ink: UIColor(hex: 0x231F2B), muted: UIColor(hex: 0x6E626B),
@@ -34,7 +36,7 @@ struct FlowPalette {
         sheet: UIColor(hex: 0xEEF3FC), ink: UIColor(hex: 0x18293F), muted: UIColor(hex: 0x4E6079),
         line: UIColor(hex: 0xC5D3E8), option: UIColor(hex: 0xDCE6F5), card: UIColor(hex: 0xF7FAFF),
         accent: UIColor(hex: 0xA9D4FF), accentText: UIColor(hex: 0x18293F),
-        cta: UIColor(hex: 0xA9D4FF), ctaText: UIColor(hex: 0x18293F), hero: UIColor(hex: 0x1F3A68))
+        cta: UIColor(hex: 0xA9D4FF), ctaText: UIColor(hex: 0x18293F), hero: UIColor(hex: 0x1F3A68), selected: UIColor(hex: 0xCEE5FC))
 }
 
 enum JejuUI {

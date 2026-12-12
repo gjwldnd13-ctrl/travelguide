@@ -2,6 +2,9 @@ import UIKit
 
 /// 여행코스 만들기 첫 화면. 카드 두 장(제주 로컬 무드, 날씨 지도) 중 하나를 고른다.
 final class CourseStartViewController: ViewController {
+    /// 코스 만들기 시작 화면은 탭 바 없이 보여 준다.
+    override var hidesJourneyBar: Bool { true }
+
     private enum Tag {
         static let cards = [101, 102]
         static let imageOffset = 100

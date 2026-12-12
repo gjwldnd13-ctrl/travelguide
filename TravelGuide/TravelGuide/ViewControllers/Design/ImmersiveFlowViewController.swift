@@ -3,6 +3,9 @@ import UIKit
 /// 전체 화면 사진·지도 위에 머리글과 바텀 시트를 올리는 화면의 공통 뼈대.
 /// 발견(로컬 무드), 날씨 지도, 코스 화면이 이 클래스를 상속한다.
 class ImmersiveFlowViewController: ViewController {
+    /// 시트가 있는 화면은 탭 바를 시트 안에 넣는다.
+    override var hidesJourneyBar: Bool { true }
+
     // MARK: 하위 클래스가 정하는 값
 
     var palette: FlowPalette { .warm }
@@ -27,6 +30,9 @@ class ImmersiveFlowViewController: ViewController {
     @IBOutlet weak var sheet: FlowSheetView!
     /// 접힌 시트의 높이. 펼치면 끈다.
     @IBOutlet var sheetHeight: NSLayoutConstraint!
+    /// 스토리보드의 시트 아래 제약(안전 영역 기준). 시트를 화면 맨 아래에 붙이려고 끄고 대신 아래 제약을 쓴다.
+    @IBOutlet var sheetBottom: NSLayoutConstraint!
+    private var tabBarChild: JourneyBarViewController?
     /// 펼친 시트의 위쪽 간격. 펼칠 때만 켠다.
     private var sheetTop: NSLayoutConstraint!
 
@@ -35,6 +41,9 @@ class ImmersiveFlowViewController: ViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         sheetTop = sheet.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 64)
+        sheetBottom.isActive = false
+        sheet.bottomAnchor.constraint(equalTo: view.bottomAnchor).isActive = true
+        embedTabBar()
         sheet.apply(palette)
         sheet.onToggle = { [weak self] in self?.toggleSheet() }
         sheet.onPrimary = { [weak self] in self?.primaryTapped() }
@@ -76,6 +85,32 @@ class ImmersiveFlowViewController: ViewController {
         }
     }
 
+    /// 시트 안 탭 바 자리에 하단 바 화면을 넣는다. 일반 화면 아래의 바와 같은 화면이다.
+    private func embedTabBar() {
+        guard let child = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "journeyBar") as? JourneyBarViewController else { return }
+        addChild(child)
+        child.view.translatesAutoresizingMaskIntoConstraints = false
+        sheet.tabNav.addSubview(child.view)
+        NSLayoutConstraint.activate([
+            child.view.topAnchor.constraint(equalTo: sheet.tabNav.topAnchor),
+            child.view.leadingAnchor.constraint(equalTo: sheet.tabNav.leadingAnchor),
+            child.view.trailingAnchor.constraint(equalTo: sheet.tabNav.trailingAnchor),
+            child.view.heightAnchor.constraint(equalToConstant: FlowSheetView.tabNavExpandedHeight),
+        ])
+        child.didMove(toParent: self)
+        child.useSheetStyle(palette)
+        child.onSelect = { [weak self] index in self?.tabBarController?.selectedIndex = index }
+        tabBarChild = child
+    }
+
+    /// 접힌 시트 높이에 아래 안전 영역(홈 인디케이터)을 더한다.
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        sheetHeight.constant = Self.collapsedSheetHeight + view.safeAreaInsets.bottom
+    }
+
+    private static let collapsedSheetHeight: CGFloat = 112
+
     /// 시트가 펼쳐지거나 접힐 때 화면 위 요소를 정리한다.
     func sheetStateChanged(_ expanded: Bool) {
         titleStack.alpha = expanded ? 0 : 1
@@ -102,6 +137,7 @@ class ImmersiveFlowViewController: ViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
+        tabBarChild?.update(selectedIndex: tabBarController?.selectedIndex ?? 0)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
