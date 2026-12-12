@@ -8,6 +8,12 @@ final class FlowSheetView: UIView {
     @IBOutlet weak var scrollView: UIScrollView!
     @IBOutlet weak var content: UIStackView!
     @IBOutlet weak var footerButton: UIButton!
+    /// 하단 탭 바가 들어가는 자리. 펼쳤을 때만 높이가 생긴다.
+    @IBOutlet weak var tabNav: UIView!
+    @IBOutlet weak var tabNavHeight: NSLayoutConstraint!
+
+    /// 시트 안 탭 바 높이(시안의 61pt).
+    static let tabNavExpandedHeight: CGFloat = 61
 
     var onToggle: (() -> Void)?
     var onPrimary: (() -> Void)?
@@ -51,6 +57,7 @@ final class FlowSheetView: UIView {
 
     func setExpanded(_ expanded: Bool) {
         isExpanded = expanded
+        tabNavHeight.constant = expanded ? Self.tabNavExpandedHeight : 0
         scrollView.alpha = expanded ? 1 : 0
         scrollView.isUserInteractionEnabled = expanded
         handleButton.accessibilityLabel = expanded ? "옵션 접기" : "옵션 펼치기"

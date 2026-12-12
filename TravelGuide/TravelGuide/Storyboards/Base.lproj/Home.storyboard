@@ -211,11 +211,11 @@
                                 <color key="backgroundColor" red="0.99199999999999999" green="0.98399999999999999" blue="0.95699999999999996" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="HOM-VC-001-area" firstAttribute="leading" secondItem="HOM-VC-001-sheet" secondAttribute="leading" constant="24" id="HOM-VC-001-c22"/>
-                                    <constraint firstItem="HOM-VC-001-area" firstAttribute="centerY" secondItem="HOM-VC-001-sheet" secondAttribute="centerY" constant="-4" id="HOM-VC-001-c23"/>
+                                    <constraint firstItem="HOM-VC-001-area" firstAttribute="centerY" secondItem="HOM-VC-001-course" secondAttribute="centerY" id="HOM-VC-001-c23"/>
                                     <constraint firstItem="HOM-VC-001-course" firstAttribute="trailing" secondItem="HOM-VC-001-sheet" secondAttribute="trailing" constant="-16" id="HOM-VC-001-c24"/>
-                                    <constraint firstItem="HOM-VC-001-course" firstAttribute="centerY" secondItem="HOM-VC-001-sheet" secondAttribute="centerY" constant="-4" id="HOM-VC-001-c25"/>
+                                    <constraint firstItem="HOM-VC-001-course" firstAttribute="top" secondItem="HOM-VC-001-sheet" secondAttribute="top" constant="12" id="HOM-VC-001-c25"/>
                                     <constraint firstItem="HOM-VC-001-course" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="HOM-VC-001-area" secondAttribute="trailing" constant="12" id="HOM-VC-001-c26"/>
-                                    <constraint firstAttribute="height" constant="84" id="HOM-VC-001-c27"/>
+                                    <constraint firstAttribute="bottom" secondItem="HOM-VC-001-course" secondAttribute="bottom" constant="54" id="HOM-VC-001-c27"/>
                                 </constraints>
                             </view>
                         </subviews>
@@ -231,7 +231,7 @@
                             <constraint firstItem="HOM-VC-001-safe" firstAttribute="trailing" secondItem="HOM-VC-001-header" secondAttribute="trailing" constant="16" id="HOM-VC-001-c34"/>
                             <constraint firstItem="HOM-VC-001-sheet" firstAttribute="leading" secondItem="HOM-VC-001-safe" secondAttribute="leading" id="HOM-VC-001-c35"/>
                             <constraint firstItem="HOM-VC-001-safe" firstAttribute="trailing" secondItem="HOM-VC-001-sheet" secondAttribute="trailing" id="HOM-VC-001-c36"/>
-                            <constraint firstItem="HOM-VC-001-safe" firstAttribute="bottom" secondItem="HOM-VC-001-sheet" secondAttribute="bottom" id="HOM-VC-001-c37"/>
+                            <constraint firstAttribute="bottom" secondItem="HOM-VC-001-sheet" secondAttribute="bottom" id="HOM-VC-001-c37"/>
                             <constraint firstItem="HOM-VC-001-chips" firstAttribute="leading" secondItem="HOM-VC-001-safe" secondAttribute="leading" id="HOM-VC-001-c38"/>
                             <constraint firstItem="HOM-VC-001-safe" firstAttribute="trailing" secondItem="HOM-VC-001-chips" secondAttribute="trailing" id="HOM-VC-001-c39"/>
                             <constraint firstItem="HOM-VC-001-sheet" firstAttribute="top" secondItem="HOM-VC-001-chips" secondAttribute="bottom" constant="8" id="HOM-VC-001-c40"/>

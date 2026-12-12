@@ -151,6 +151,73 @@
             </objects>
             <point key="canvasLocation" x="3214" y="1060"/>
         </scene>
+        <!--하단 탭 바-->
+        <scene sceneID="BAR-VC-001-scene">
+            <objects>
+                <viewController storyboardIdentifier="journeyBar" id="BAR-VC-001" customClass="JourneyBarViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="BAR-VC-001-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="83"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="BAR-VC-001-line">
+                                <rect key="frame" x="0.0" y="0.0" width="393" height="1"/>
+                                <color key="backgroundColor" red="0.9059" green="0.8667" blue="0.8157" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="1" id="BAR-VC-001-line-h"/>
+                                </constraints>
+                            </view>
+                            <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="3" translatesAutoresizingMaskIntoConstraints="NO" id="BAR-VC-001-stack">
+                                <rect key="frame" x="7" y="5" width="379" height="56"/>
+                                <subviews>
+                                    <button opaque="NO" tag="0" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BAR-VC-001-tab-0">
+                                        <rect key="frame" x="0.0" y="0.0" width="60" height="44"/>
+                                        <buttonConfiguration key="configuration" style="plain" title="홈" imagePlacement="top" imagePadding="3"/>
+                                    </button>
+                                    <button opaque="NO" tag="1" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BAR-VC-001-tab-1">
+                                        <rect key="frame" x="0.0" y="0.0" width="60" height="44"/>
+                                        <buttonConfiguration key="configuration" style="plain" title="발견" imagePlacement="top" imagePadding="3"/>
+                                    </button>
+                                    <button opaque="NO" tag="2" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BAR-VC-001-tab-2">
+                                        <rect key="frame" x="0.0" y="0.0" width="60" height="44"/>
+                                        <buttonConfiguration key="configuration" style="plain" title="코스" imagePlacement="top" imagePadding="3"/>
+                                    </button>
+                                    <button opaque="NO" tag="3" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BAR-VC-001-tab-3">
+                                        <rect key="frame" x="0.0" y="0.0" width="60" height="44"/>
+                                        <buttonConfiguration key="configuration" style="plain" title="저장" imagePlacement="top" imagePadding="3"/>
+                                    </button>
+                                    <button opaque="NO" tag="4" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="BAR-VC-001-tab-4">
+                                        <rect key="frame" x="0.0" y="0.0" width="60" height="44"/>
+                                        <buttonConfiguration key="configuration" style="plain" title="마이" imagePlacement="top" imagePadding="3"/>
+                                    </button>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="56" id="BAR-VC-001-stack-h"/>
+                                </constraints>
+                            </stackView>
+                        </subviews>
+                        <color key="backgroundColor" red="1.0" green="0.9804" blue="0.9529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="BAR-VC-001-line" firstAttribute="top" secondItem="BAR-VC-001-view" secondAttribute="top" id="BAR-VC-001-line-t"/>
+                            <constraint firstItem="BAR-VC-001-line" firstAttribute="leading" secondItem="BAR-VC-001-view" secondAttribute="leading" id="BAR-VC-001-line-l"/>
+                            <constraint firstAttribute="trailing" secondItem="BAR-VC-001-line" secondAttribute="trailing" id="BAR-VC-001-line-r"/>
+                            <constraint firstItem="BAR-VC-001-stack" firstAttribute="top" secondItem="BAR-VC-001-line" secondAttribute="bottom" constant="4" id="BAR-VC-001-stack-t"/>
+                            <constraint firstItem="BAR-VC-001-stack" firstAttribute="leading" secondItem="BAR-VC-001-view" secondAttribute="leading" constant="7" id="BAR-VC-001-stack-l"/>
+                            <constraint firstAttribute="trailing" secondItem="BAR-VC-001-stack" secondAttribute="trailing" constant="7" id="BAR-VC-001-stack-r"/>
+                        </constraints>
+                    </view>
+                    <connections>
+                        <outlet property="line" destination="BAR-VC-001-line" id="BAR-VC-001-o-line"/>
+                        <outletCollection property="tabButtons" destination="BAR-VC-001-tab-0" collectionClass="NSMutableArray" id="BAR-VC-001-o-tab-0"/>
+                        <outletCollection property="tabButtons" destination="BAR-VC-001-tab-1" collectionClass="NSMutableArray" id="BAR-VC-001-o-tab-1"/>
+                        <outletCollection property="tabButtons" destination="BAR-VC-001-tab-2" collectionClass="NSMutableArray" id="BAR-VC-001-o-tab-2"/>
+                        <outletCollection property="tabButtons" destination="BAR-VC-001-tab-3" collectionClass="NSMutableArray" id="BAR-VC-001-o-tab-3"/>
+                        <outletCollection property="tabButtons" destination="BAR-VC-001-tab-4" collectionClass="NSMutableArray" id="BAR-VC-001-o-tab-4"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="BAR-VC-001-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="3214" y="1500"/>
+        </scene>
     </scenes>
     <resources>
         <image name="heart" width="128" height="128"/>
