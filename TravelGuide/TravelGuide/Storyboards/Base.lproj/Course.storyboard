@@ -11,80 +11,18 @@
         <!--내 맞춤 코스-->
         <scene sceneID="COU-VC-001-scene">
             <objects>
-                <viewController restorationIdentifier="localCourse" storyboardIdentifier="localCourse" title="내 맞춤 코스" id="COU-VC-001" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="localCourse" storyboardIdentifier="localCourse" title="내 맞춤 코스" id="COU-VC-001" customClass="LocalCourseViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="COU-VC-001-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-scroll">
-                                <rect key="frame" x="0.0" y="59" width="393" height="759"/>
-                                <subviews>
-                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-stack">
-                                        <rect key="frame" x="20" y="23.999999999999986" width="353" height="213.66666666666663"/>
-                                        <subviews>
-                                            <label opaque="NO" contentMode="scaleToFill" text="내 맞춤 코스" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-heading">
-                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
-                                            </label>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-button-1">
-                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="COU-VC-001-button-1-height"/>
-                                                </constraints>
-                                                <state key="normal" title="경유지 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="경유지 보기"/>
-                                                <connections>
-                                                    <segue destination="COU-RF-001" kind="presentation" id="COU-VC-001-button-1-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-button-2">
-                                                <rect key="frame" x="0.0" y="105.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="COU-VC-001-button-2-height"/>
-                                                </constraints>
-                                                <state key="normal" title="장소 더 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="장소 더 보기"/>
-                                                <connections>
-                                                    <segue destination="COU-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="COU-VC-001-button-2-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-button-3">
-                                                <rect key="frame" x="0.0" y="165.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="COU-VC-001-button-3-height"/>
-                                                </constraints>
-                                                <state key="normal" title="저장함 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="저장함 보기"/>
-                                                <connections>
-                                                    <segue destination="COU-RF-003" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="COU-VC-001-button-3-segue"/>
-                                                </connections>
-                                            </button>
-                                        </subviews>
-                                    </stackView>
-                                </subviews>
-                                <constraints>
-                                    <constraint firstItem="COU-VC-001-content" firstAttribute="bottom" secondItem="COU-VC-001-stack" secondAttribute="bottom" constant="24" id="COU-VC-001-stack-bottom"/>
-                                    <constraint firstItem="COU-VC-001-stack" firstAttribute="leading" secondItem="COU-VC-001-content" secondAttribute="leading" constant="20" id="COU-VC-001-stack-leading"/>
-                                    <constraint firstItem="COU-VC-001-stack" firstAttribute="top" secondItem="COU-VC-001-content" secondAttribute="top" constant="24" id="COU-VC-001-stack-top"/>
-                                    <constraint firstItem="COU-VC-001-content" firstAttribute="trailing" secondItem="COU-VC-001-stack" secondAttribute="trailing" constant="20" id="COU-VC-001-stack-trailing"/>
-                                    <constraint firstItem="COU-VC-001-frame" firstAttribute="width" secondItem="COU-VC-001-stack" secondAttribute="width" constant="40" id="COU-VC-001-stack-width"/>
-                                </constraints>
-                                <viewLayoutGuide key="contentLayoutGuide" id="COU-VC-001-content"/>
-                                <viewLayoutGuide key="frameLayoutGuide" id="COU-VC-001-frame"/>
-                            </scrollView>
-                        </subviews>
                         <viewLayoutGuide key="safeArea" id="COU-VC-001-safe"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                        <constraints>
-                            <constraint firstItem="COU-VC-001-scroll" firstAttribute="bottom" secondItem="COU-VC-001-safe" secondAttribute="bottom" id="COU-VC-001-scroll-bottom"/>
-                            <constraint firstItem="COU-VC-001-scroll" firstAttribute="leading" secondItem="COU-VC-001-safe" secondAttribute="leading" id="COU-VC-001-scroll-leading"/>
-                            <constraint firstItem="COU-VC-001-scroll" firstAttribute="top" secondItem="COU-VC-001-safe" secondAttribute="top" id="COU-VC-001-scroll-top"/>
-                            <constraint firstItem="COU-VC-001-scroll" firstAttribute="trailing" secondItem="COU-VC-001-safe" secondAttribute="trailing" id="COU-VC-001-scroll-trailing"/>
-                        </constraints>
+                        <color key="backgroundColor" red="0.063" green="0.094" blue="0.125" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     </view>
                     <navigationItem key="navigationItem" id="COU-VC-001-navigationItem"/>
                     <connections>
-                        <outlet property="headingLabel" destination="COU-VC-001-heading" id="COU-VC-001-heading-outlet"/>
+                        <segue destination="COU-RF-001" kind="presentation" identifier="COU-VC-001-button-1-segue" id="COU-VC-001-button-1-segue"/>
+                        <segue destination="COU-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="COU-VC-001-button-2-segue" id="COU-VC-001-button-2-segue"/>
+                        <segue destination="COU-RF-003" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="COU-VC-001-button-3-segue" id="COU-VC-001-button-3-segue"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="COU-VC-001-firstResponder" sceneMemberID="firstResponder"/>
@@ -94,91 +32,17 @@
         <!--날씨 맞춤 코스 · 플랜 A-->
         <scene sceneID="COU-VC-002-scene">
             <objects>
-                <viewController restorationIdentifier="weatherCourse" storyboardIdentifier="weatherCourse" title="날씨 맞춤 코스 · 플랜 A" id="COU-VC-002" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="weatherCourse" storyboardIdentifier="weatherCourse" title="날씨 맞춤 코스 · 플랜 A" id="COU-VC-002" customClass="WeatherCourseViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="COU-VC-002-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <subviews>
-                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-scroll">
-                                <rect key="frame" x="0.0" y="59" width="393" height="759"/>
-                                <subviews>
-                                    <stackView contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-stack">
-                                        <rect key="frame" x="20" y="24" width="353" height="273.66666666666669"/>
-                                        <subviews>
-                                            <label opaque="NO" contentMode="scaleToFill" text="날씨 맞춤 코스 · 플랜 A" lineBreakMode="tailTruncation" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-heading">
-                                                <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
-                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
-                                            </label>
-                                            <button opaque="NO" tag="1" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-button-1">
-                                                <rect key="frame" x="0.0" y="45.666666666666657" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="COU-VC-002-button-1-height"/>
-                                                </constraints>
-                                                <state key="normal" title="플랜 A"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="플랜 A"/>
-                                                <connections>
-                                                    <action selector="choosePlan:" destination="COU-VC-002" eventType="touchUpInside" id="COU-VC-002-button-1-action"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" tag="2" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-button-2">
-                                                <rect key="frame" x="0.0" y="105.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="COU-VC-002-button-2-height"/>
-                                                </constraints>
-                                                <state key="normal" title="플랜 B"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="플랜 B"/>
-                                                <connections>
-                                                    <action selector="choosePlan:" destination="COU-VC-002" eventType="touchUpInside" id="COU-VC-002-button-2-action"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-button-3">
-                                                <rect key="frame" x="0.0" y="165.66666666666666" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="COU-VC-002-button-3-height"/>
-                                                </constraints>
-                                                <state key="normal" title="경유지 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="경유지 보기"/>
-                                                <connections>
-                                                    <segue destination="COU-RF-004" kind="show" id="COU-VC-002-button-3-segue"/>
-                                                </connections>
-                                            </button>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-button-4">
-                                                <rect key="frame" x="0.0" y="225.66666666666669" width="353" height="48"/>
-                                                <constraints>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="COU-VC-002-button-4-height"/>
-                                                </constraints>
-                                                <state key="normal" title="저장함 보기"/>
-                                                <buttonConfiguration key="configuration" style="tinted" title="저장함 보기"/>
-                                                <connections>
-                                                    <segue destination="COU-RF-003" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="COU-VC-002-button-4-segue"/>
-                                                </connections>
-                                            </button>
-                                        </subviews>
-                                    </stackView>
-                                </subviews>
-                                <constraints>
-                                    <constraint firstItem="COU-VC-002-content" firstAttribute="bottom" secondItem="COU-VC-002-stack" secondAttribute="bottom" constant="24" id="COU-VC-002-stack-bottom"/>
-                                    <constraint firstItem="COU-VC-002-stack" firstAttribute="leading" secondItem="COU-VC-002-content" secondAttribute="leading" constant="20" id="COU-VC-002-stack-leading"/>
-                                    <constraint firstItem="COU-VC-002-stack" firstAttribute="top" secondItem="COU-VC-002-content" secondAttribute="top" constant="24" id="COU-VC-002-stack-top"/>
-                                    <constraint firstItem="COU-VC-002-content" firstAttribute="trailing" secondItem="COU-VC-002-stack" secondAttribute="trailing" constant="20" id="COU-VC-002-stack-trailing"/>
-                                    <constraint firstItem="COU-VC-002-frame" firstAttribute="width" secondItem="COU-VC-002-stack" secondAttribute="width" constant="40" id="COU-VC-002-stack-width"/>
-                                </constraints>
-                                <viewLayoutGuide key="contentLayoutGuide" id="COU-VC-002-content"/>
-                                <viewLayoutGuide key="frameLayoutGuide" id="COU-VC-002-frame"/>
-                            </scrollView>
-                        </subviews>
                         <viewLayoutGuide key="safeArea" id="COU-VC-002-safe"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                        <constraints>
-                            <constraint firstItem="COU-VC-002-scroll" firstAttribute="bottom" secondItem="COU-VC-002-safe" secondAttribute="bottom" id="COU-VC-002-scroll-bottom"/>
-                            <constraint firstItem="COU-VC-002-scroll" firstAttribute="leading" secondItem="COU-VC-002-safe" secondAttribute="leading" id="COU-VC-002-scroll-leading"/>
-                            <constraint firstItem="COU-VC-002-scroll" firstAttribute="top" secondItem="COU-VC-002-safe" secondAttribute="top" id="COU-VC-002-scroll-top"/>
-                            <constraint firstItem="COU-VC-002-scroll" firstAttribute="trailing" secondItem="COU-VC-002-safe" secondAttribute="trailing" id="COU-VC-002-scroll-trailing"/>
-                        </constraints>
+                        <color key="backgroundColor" red="0.063" green="0.094" blue="0.125" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                     </view>
                     <navigationItem key="navigationItem" id="COU-VC-002-navigationItem"/>
                     <connections>
-                        <outlet property="headingLabel" destination="COU-VC-002-heading" id="COU-VC-002-heading-outlet"/>
+                        <segue destination="COU-RF-004" kind="show" identifier="COU-VC-002-button-3-segue" id="COU-VC-002-button-3-segue"/>
+                        <segue destination="COU-RF-003" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="COU-VC-002-button-4-segue" id="COU-VC-002-button-4-segue"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="COU-VC-002-firstResponder" sceneMemberID="firstResponder"/>
