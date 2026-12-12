@@ -5,7 +5,7 @@ import UIKit
 /// 홈 화면의 권역. `overview`는 제주 전역(케이크 화면)이다.
 /// 좌표와 외곽선은 시안(jeju-region-map.html)의 값을 그대로 옮겼다. 모두 지도 이미지 기준 비율(0...1)이다.
 enum JejuRegion: Int, CaseIterable {
-    case overview, east, north, west, south
+    case overview, east, north, west, south, hallasan
 
     var chipTitle: String {
         switch self {
@@ -14,6 +14,7 @@ enum JejuRegion: Int, CaseIterable {
         case .north: "북부권"
         case .west: "서부권"
         case .south: "남부권"
+        case .hallasan: "한라산"
         }
     }
 
@@ -24,6 +25,7 @@ enum JejuRegion: Int, CaseIterable {
         case .north: "북쪽 · 제주시"
         case .west: "서쪽 · 애월"
         case .south: "남쪽 · 서귀포"
+        case .hallasan: "중앙 · 한라산"
         }
     }
 
@@ -39,6 +41,7 @@ enum JejuRegion: Int, CaseIterable {
         case .north: 9.3
         case .west: 10.1
         case .south: 10.8
+        case .hallasan: 2.0
         }
     }
 
@@ -50,6 +53,7 @@ enum JejuRegion: Int, CaseIterable {
         case .north: SampleWeather(cloudCover: 65, windFrom: 340, windSpeed: 6.3, gustSpeed: 11.4)
         case .west: SampleWeather(cloudCover: 20, windFrom: 310, windSpeed: 7.0, gustSpeed: 12.6)
         case .south: SampleWeather(cloudCover: 80, windFrom: 10, windSpeed: 3.8, gustSpeed: 7.2)
+        case .hallasan: SampleWeather(cloudCover: 74, windFrom: 300, windSpeed: 6.8, gustSpeed: 10.0)
         }
     }
 
@@ -60,7 +64,16 @@ enum JejuRegion: Int, CaseIterable {
         case .east: CGPoint(x: 0.77, y: 0.42)
         case .west: CGPoint(x: 0.24, y: 0.60)
         case .south: CGPoint(x: 0.52, y: 0.69)
-        case .north: CGPoint(x: 0.48, y: 0.34)
+        case .north: CGPoint(x: 0.60, y: 0.22)
+        case .hallasan: CGPoint(x: 0.50, y: 0.43)
+        }
+    }
+
+    /// 카메라가 맞추는 지점. 날씨 카드가 지도 아래쪽을 가리므로 북부권은 지도를 위로 올려 남부권 핀이 카드 위에 보이게 한다.
+    var cameraAnchor: CGPoint? {
+        switch self {
+        case .north: CGPoint(x: 0.60, y: 0.38)
+        default: anchor
         }
     }
 
@@ -77,6 +90,8 @@ enum JejuRegion: Int, CaseIterable {
             text = "5 85, 10 79, 14 75, 23 74, 28 71, 32 64, 36 60, 42 63, 48 59, 54 60, 60 61, 65 59, 70 57, 74 59, 78 63, 84 67, 80 72, 74 76, 65 83, 58 84, 49 87, 42 91, 32 94, 20 96, 10 98, 4 96"
         case .north:
             text = "20 34, 25 24, 38 12, 47 7, 59 4, 91 4, 89 8, 84 19, 72 24, 69 31, 66 39, 61 43, 56 39, 51 38, 47 42, 43 46, 37 50, 33 52, 32 47, 29 42, 26 39, 24 33"
+        case .hallasan:
+            text = "33 52, 37 50, 43 46, 47 42, 51 38, 56 39, 61 43, 62 49, 65 54, 70 58, 65 59, 60 61, 54 60, 48 59, 42 63, 36 60, 32 64, 31 57"
         }
         return text.components(separatedBy: ",").compactMap { pair in
             let numbers = pair.split(separator: " ").compactMap { Double($0) }
@@ -373,7 +388,7 @@ final class IslandMapView: UIView {
     /// 권역의 대표 지점이 화면 중앙에 오도록 카메라를 옮긴다.
     private func applyCamera(for region: JejuRegion?) {
         let size = mapSize
-        guard let anchor = region?.anchor else {
+        guard let anchor = region?.cameraAnchor else {
             content.transform = .identity
             placePins(zoom: 1, offset: .zero, size: size, selected: nil)
             return
