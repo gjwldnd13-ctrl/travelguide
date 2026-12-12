@@ -230,7 +230,7 @@ private final class ReliefView: UIView {
         addSubview(face)
         // 그림자는 잘라 낸 모양을 따라가도록 마스크가 없는 바깥 레이어에 준다.
         layer.shadowColor = UIColor(red: 0.07, green: 0.21, blue: 0.18, alpha: 1).cgColor
-        layer.shadowOpacity = 0.5
+        layer.shadowOpacity = 0 // 떠오른 동안에만 보인다.
         layer.shadowOffset = CGSize(width: 0, height: 7)
         layer.shadowRadius = 3
     }
@@ -264,7 +264,18 @@ private final class ReliefView: UIView {
         return path
     }
 
-    func setLifted(_ lifted: Bool, height: CGFloat, depth: CGFloat) {
+    func setLifted(_ lifted: Bool, height: CGFloat, depth: CGFloat, shadowDuration: CFTimeInterval? = nil) {
+        // 그림자도 조각이 오르내리는 만큼 서서히 나타나고 사라지게 한다.
+        let target: Float = lifted ? 0.5 : 0
+        if let shadowDuration {
+            let fade = CABasicAnimation(keyPath: "shadowOpacity")
+            fade.fromValue = layer.presentation()?.shadowOpacity ?? layer.shadowOpacity
+            fade.toValue = target
+            fade.duration = shadowDuration
+            fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(fade, forKey: "shadowOpacity")
+        }
+        layer.shadowOpacity = target
         self.lifted = lifted
         liftHeight = height
         liftDepth = depth
@@ -421,13 +432,17 @@ final class IslandMapView: UIView {
             applyCamera(for: region)
             reliefs[region]?.setLifted(false, height: reliefHeight, depth: reliefDepth)
         }
-        if let region { reliefs[region]?.isHidden = false }
+        if let region, let relief = reliefs[region] {
+            relief.isHidden = false
+            content.bringSubviewToFront(relief) // 새로 떠오르는 권역이 이웃 권역에 가려지지 않게 맨 위로 올린다.
+        }
 
         let height = reliefHeight, depth = reliefDepth
+        let fade: CFTimeInterval? = (animated && !UIAccessibility.isReduceMotionEnabled) ? 0.5 : nil
         let changes = { [self] in
             if previous != nil { applyCamera(for: region) }
-            if let region { reliefs[region]?.setLifted(true, height: height, depth: depth) }
-            if let previous, previous != region { reliefs[previous]?.setLifted(false, height: height, depth: depth) }
+            if let region { reliefs[region]?.setLifted(true, height: height, depth: depth, shadowDuration: fade) }
+            if let previous, previous != region { reliefs[previous]?.setLifted(false, height: height, depth: depth, shadowDuration: fade) }
             content.alpha = region == nil ? 0 : 1
             for pin in pins.values { pin.alpha = region == nil ? 0 : 1 }
         }
