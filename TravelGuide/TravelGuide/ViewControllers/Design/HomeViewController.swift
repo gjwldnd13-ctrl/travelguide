@@ -115,6 +115,7 @@ final class HomeViewController: ViewController {
         }
         savedButton.configuration = saved
         savedButton.accessibilityLabel = "저장한 장소 0개"
+        savedButton.addAction(UIAction { [weak self] _ in self?.openSavedTab() }, for: .touchUpInside)
     }
 
     private func configureSheet() {

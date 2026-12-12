@@ -47,7 +47,7 @@ final class CourseStartViewController: ViewController {
         navigationItem.compactAppearance = appearance
 
         let saved = UIBarButtonItem(image: UIImage(systemName: "heart"), primaryAction: UIAction { [weak self] _ in
-            self?.tabBarController?.selectedIndex = 3
+            self?.openSavedTab()
         })
         saved.tintColor = ink
         saved.accessibilityLabel = "저장한 코스"

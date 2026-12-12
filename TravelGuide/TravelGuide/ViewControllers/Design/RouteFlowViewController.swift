@@ -26,9 +26,9 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     @IBOutlet private weak var recenterButton: UIButton!
 
     override var palette: FlowPalette { isWeather ? .cool : .warm }
-    override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "코스 저장") }
-    override var primaryTitle: String { isSaved ? "저장한 코스 보기" : "코스 저장" }
-    override var primarySymbol: String? { isSaved ? "arrow.right" : "heart" }
+    override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "저장한 코스 보기") }
+    override var primaryTitle: String { isSaved ? "저장 해제" : "코스 저장" }
+    override var primarySymbol: String? { isSaved ? "heart.slash" : "heart" }
 
     // MARK: 계산값
 
@@ -112,7 +112,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         config?.image = UIImage(systemName: isSaved ? "heart.fill" : "heart",
                                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
         trailingButton.configuration = config
-        trailingButton.accessibilityLabel = isSaved ? "저장한 코스 보기" : "코스 저장"
+        trailingButton.accessibilityLabel = "저장한 코스 보기"
     }
 
     // MARK: 동작
@@ -122,10 +122,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         refresh()
     }
 
-    override func trailingTapped() { toggleSaved() }
+    /// 상단 하트는 저장 여부와 관계없이 저장 화면으로 이동한다. 저장은 시트의 버튼으로 한다.
+    override func trailingTapped() { openSavedTab() }
 
     override func primaryTapped() {
-        if isSaved { go(savedSegue) } else { toggleSaved() }
+        toggleSaved() // 저장되어 있으면 해제하고, 아니면 저장한다.
     }
 
     override func sheetStateChanged(_ expanded: Bool) {
