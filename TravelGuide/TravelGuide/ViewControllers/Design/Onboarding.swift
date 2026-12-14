@@ -62,15 +62,15 @@ final class PreferenceCell: UICollectionViewCell {
 final class PreferencesViewController: OnboardingStepViewController {
     private struct Option {
         let emoji: String
-        let title: String
+        let preference: TravelPreference
         let detail: String
     }
 
     private let options = [
-        Option(emoji: "🍊", title: "로컬 맛집", detail: "지역의 맛을 발견해요"),
-        Option(emoji: "🌿", title: "힐링 · 웰니스", detail: "편안히 쉬어가는 여행"),
-        Option(emoji: "🥾", title: "트레킹 · 액티비티", detail: "자연 속을 가까이"),
-        Option(emoji: "🎨", title: "문화 · 공간", detail: "동네와 이야기를 만나요")
+        Option(emoji: "🍊", preference: .food, detail: "지역의 맛을 발견해요"),
+        Option(emoji: "🌿", preference: .rest, detail: "편안히 쉬어가는 여행"),
+        Option(emoji: "🥾", preference: .activity, detail: "자연 속을 가까이"),
+        Option(emoji: "🎨", preference: .culture, detail: "동네와 이야기를 만나요")
     ]
     private let spacing: CGFloat = 12
     private let itemHeight: CGFloat = 120
@@ -80,10 +80,17 @@ final class PreferencesViewController: OnboardingStepViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         collectionView.allowsMultipleSelection = true
-        // 시안 기본값: 로컬 맛집, 힐링 · 웰니스 선택
-        for item in 0..<2 {
+        let selected = TravelPreference.selected
+        for item in options.indices where selected.contains(options[item].preference) {
             collectionView.selectItem(at: IndexPath(item: item, section: 0), animated: false, scrollPosition: [])
         }
+    }
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        guard segue.destination is TravelSetupViewController else { return }
+        let selected = collectionView.indexPathsForSelectedItems ?? []
+        TravelPreference.selected = Set(selected.map { options[$0.item].preference })
     }
 }
 
@@ -96,7 +103,7 @@ extension PreferencesViewController: UICollectionViewDataSource, UICollectionVie
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "PreferenceCell", for: indexPath)
         if let cell = cell as? PreferenceCell {
             let option = options[indexPath.item]
-            cell.configure(emoji: option.emoji, title: option.title, detail: option.detail)
+            cell.configure(emoji: option.emoji, title: option.preference.title, detail: option.detail)
         }
         return cell
     }

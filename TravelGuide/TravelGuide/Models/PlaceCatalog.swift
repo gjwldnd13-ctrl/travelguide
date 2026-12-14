@@ -1,18 +1,33 @@
 import Foundation
 
-/// 배포 원본을 한 번만 읽고, 목록과 저장소가 같은 ID로 장소를 찾게 한다.
-struct PlaceCatalog {
-    static let shared: PlaceCatalog = {
-        do {
-            guard let url = Bundle.main.url(forResource: "places", withExtension: "json") else {
-                throw CocoaError(.fileNoSuchFile)
-            }
-            return try PlaceCatalog(data: Data(contentsOf: url))
-        } catch {
-            print("장소 데이터 읽기 실패", error)
-            return PlaceCatalog()
+/// 번들 또는 마지막으로 검증된 서버 목록. 화면에서는 항상 현재 목록의 ID를 사용한다.
+nonisolated struct PlaceCatalog: Sendable {
+    @MainActor static private(set) var shared = initial()
+    static let didChange = Notification.Name("JejuPlaceCatalogDidChange")
+    static let cacheURL = URL.applicationSupportDirectory.appendingPathComponent("public-places-v1.json")
+    let revision = UUID()
+
+    private static func initial() -> PlaceCatalog {
+        if let data = try? Data(contentsOf: cacheURL), let cached = try? PlaceCatalog(data: data, fromServer: true) {
+            return cached
         }
-    }()
+        if let url = Bundle.main.url(forResource: "places", withExtension: "json"),
+           let data = try? Data(contentsOf: url), let bundled = try? PlaceCatalog(data: data) {
+            return bundled
+        }
+        return PlaceCatalog()
+    }
+
+    @MainActor static func refresh() async {
+        do {
+            if let catalog = try await CatalogSync.shared.download() {
+                shared = catalog
+                NotificationCenter.default.post(name: didChange, object: nil)
+            }
+        } catch {
+            print("장소 갱신 실패. 기존 목록 유지", error.localizedDescription)
+        }
+    }
 
     let places: [Place]
     let byID: [String: Place]
@@ -22,15 +37,18 @@ struct PlaceCatalog {
         byID = [:]
     }
 
-    init(data: Data) throws {
+    init(data: Data, fromServer: Bool = false) throws {
         let export = try JSONDecoder().decode(PlaceExport.self, from: data)
-        guard export.documentCount == export.places.count, !export.places.isEmpty else {
+        guard !fromServer || (export.projectId == "jeju-sai-dev-8a076" && export.collection == "places"),
+              export.documentCount == export.places.count, !export.places.isEmpty else {
             throw CocoaError(.fileReadCorruptFile)
         }
         var index: [String: Place] = [:]
         for document in export.places {
             let place = document.fields
-            guard document.documentId == place.id, !place.id.isEmpty, index[place.id] == nil else {
+            guard document.documentId == place.id, !place.id.isEmpty, index[place.id] == nil,
+                  !place.name.isEmpty, !place.address.isEmpty,
+                  (32...35).contains(place.latitude), (125...128).contains(place.longitude) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             index[place.id] = place
@@ -44,7 +62,7 @@ struct PlaceCatalog {
     }
 }
 
-extension Place {
+nonisolated extension Place {
     fileprivate var displayOrder: Int {
         if moodTags.contains("지역 맛집") { return 0 }
         if !moodTags.isEmpty { return 1 }
@@ -73,11 +91,12 @@ extension Place {
     var filter: String {
         if area == "central" { return "한라산" }
         switch category {
-        case "restaurant", "market": return "맛집·시장"
-        case "cafe", "park": return "카페·공원"
-        case "walkingTrail", "sportsFacility", "beach": return "산책·액티비티"
-        case "museum", "touristAttraction": return "문화·관광"
-        case "lodging": return "숙소"
+        case "restaurant", "cafe": return "맛집·카페"
+        case "park", "touristAttraction", "beach": return "자연·관광"
+        case "market", "museum": return "문화·시장"
+        case "walkingTrail", "sportsFacility": return "산책·액티비티"
+        case "lodging": return "숙박"
+        case "parking", "gasStation": return "교통·주차"
         default: return "편의시설"
         }
     }

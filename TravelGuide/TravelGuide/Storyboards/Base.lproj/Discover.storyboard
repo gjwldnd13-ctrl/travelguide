@@ -511,6 +511,107 @@
             </objects>
             <point key="canvasLocation" x="-2074" y="623"/>
         </scene>
+        <!--추천 이유-->
+        <scene sceneID="DIS-REC-scene">
+            <objects>
+                <viewController restorationIdentifier="recommendation" storyboardIdentifier="recommendation" title="추천 이유" id="DIS-REC-000" customClass="RecommendationViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="DIS-REC-001">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="793"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-002">
+                                <rect key="frame" x="0.0" y="65" width="393" height="48"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-003">
+                                        <rect key="frame" x="152.66666666666666" y="12" width="87.666666666666657" height="24"/>
+                                        <subviews>
+                                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-004">
+                                                <rect key="frame" x="0.0" y="0.0" width="24" height="24"/>
+                                                <color key="backgroundColor" red="0.94899999999999995" green="0.60389999999999999" blue="0.33329999999999999" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="24" id="DIS-REC-005"/>
+                                                    <constraint firstAttribute="width" constant="24" id="DIS-REC-006"/>
+                                                </constraints>
+                                                <userDefinedRuntimeAttributes>
+                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                        <integer key="value" value="7"/>
+                                                    </userDefinedRuntimeAttribute>
+                                                </userDefinedRuntimeAttributes>
+                                            </view>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-007">
+                                                <rect key="frame" x="31.999999999999996" y="2.3333333333333286" width="55.666666666666657" height="19.333333333333332"/>
+                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="16"/>
+                                                <color key="textColor" red="0.13730000000000001" green="0.1216" blue="0.1686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                        <accessibility key="accessibilityConfiguration" label="제주사이"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-008">
+                                        <rect key="frame" x="20" y="2" width="44" height="44"/>
+                                        <color key="backgroundColor" red="0.98819999999999997" green="0.96860000000000002" blue="0.94120000000000004" alpha="0.69999999999999996" colorSpace="custom" customColorSpace="sRGB"/>
+                                        <accessibility key="accessibilityConfiguration" label="이전 화면으로 돌아가기"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="44" id="DIS-REC-009"/>
+                                            <constraint firstAttribute="width" constant="44" id="DIS-REC-010"/>
+                                        </constraints>
+                                        <buttonConfiguration key="configuration" style="plain">
+                                            <color key="baseForegroundColor" red="0.13730000000000001" green="0.1216" blue="0.1686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                        </buttonConfiguration>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <integer key="value" value="22"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
+                                    </button>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="DIS-REC-008" firstAttribute="centerY" secondItem="DIS-REC-002" secondAttribute="centerY" id="DIS-REC-011"/>
+                                    <constraint firstItem="DIS-REC-008" firstAttribute="leading" secondItem="DIS-REC-002" secondAttribute="leading" constant="20" id="DIS-REC-012"/>
+                                    <constraint firstItem="DIS-REC-003" firstAttribute="centerX" secondItem="DIS-REC-002" secondAttribute="centerX" id="DIS-REC-013"/>
+                                    <constraint firstItem="DIS-REC-003" firstAttribute="centerY" secondItem="DIS-REC-002" secondAttribute="centerY" id="DIS-REC-014"/>
+                                    <constraint firstAttribute="height" constant="48" id="DIS-REC-015"/>
+                                </constraints>
+                            </view>
+                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" ambiguous="YES" alwaysBounceVertical="YES" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-016">
+                                <rect key="frame" x="0.0" y="107" width="393" height="711"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-017">
+                                        <rect key="frame" x="20" y="12" width="353" height="40"/>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstAttribute="bottom" secondItem="DIS-REC-017" secondAttribute="bottom" constant="32" id="DIS-REC-018"/>
+                                    <constraint firstItem="DIS-REC-017" firstAttribute="leading" secondItem="DIS-REC-016" secondAttribute="leading" constant="20" id="DIS-REC-019"/>
+                                    <constraint firstAttribute="trailing" secondItem="DIS-REC-017" secondAttribute="trailing" constant="20" id="DIS-REC-020"/>
+                                    <constraint firstItem="DIS-REC-017" firstAttribute="top" secondItem="DIS-REC-016" secondAttribute="top" constant="12" id="DIS-REC-021"/>
+                                    <constraint firstItem="DIS-REC-017" firstAttribute="width" secondItem="DIS-REC-016" secondAttribute="width" constant="-40" id="DIS-REC-022"/>
+                                </constraints>
+                            </scrollView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="DIS-REC-023"/>
+                        <color key="backgroundColor" red="0.9647" green="0.94120000000000004" blue="0.90200000000000002" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="DIS-REC-002" firstAttribute="leading" secondItem="DIS-REC-001" secondAttribute="leading" id="DIS-REC-024"/>
+                            <constraint firstAttribute="trailing" secondItem="DIS-REC-002" secondAttribute="trailing" id="DIS-REC-025"/>
+                            <constraint firstItem="DIS-REC-002" firstAttribute="top" secondItem="DIS-REC-023" secondAttribute="top" constant="6" id="DIS-REC-026"/>
+                            <constraint firstItem="DIS-REC-023" firstAttribute="bottom" secondItem="DIS-REC-016" secondAttribute="bottom" id="DIS-REC-027"/>
+                            <constraint firstItem="DIS-REC-016" firstAttribute="leading" secondItem="DIS-REC-001" secondAttribute="leading" id="DIS-REC-028"/>
+                            <constraint firstAttribute="trailing" secondItem="DIS-REC-016" secondAttribute="trailing" id="DIS-REC-029"/>
+                            <constraint firstItem="DIS-REC-016" firstAttribute="top" secondItem="DIS-REC-002" secondAttribute="bottom" id="DIS-REC-030"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" id="DIS-REC-031"/>
+                    <connections>
+                        <outlet property="backButton" destination="DIS-REC-008" id="DIS-REC-032"/>
+                        <outlet property="content" destination="DIS-REC-017" id="DIS-REC-033"/>
+                        <outlet property="scrollView" destination="DIS-REC-016" id="DIS-REC-034"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="DIS-REC-035" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="2300" y="1500"/>
+        </scene>
     </scenes>
     <inferredMetricsTieBreakers>
         <segue reference="DIS-VC-001-button-1-segue"/>

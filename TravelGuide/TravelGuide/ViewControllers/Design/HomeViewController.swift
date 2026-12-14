@@ -65,11 +65,11 @@ final class HomeViewController: ViewController {
         statusLabel.accessibilityLabel = text
     }
 
-    /// 하트 옆 숫자는 저장 화면에 보이는 저장한 코스와 좋아요한 장소의 합이다.
+    /// 하트 옆 숫자는 기기에 저장한(JourneyStore) 좋아요한 장소와 저장한 코스의 합이다.
     private func updateSavedCount() {
-        let count = SavedCourses.all.count + FavoritePlaces.entries.count
+        let count = JourneyStore.shared.ids(.favorite).count + JourneyStore.shared.courses.count
         savedButton.configuration?.title = "\(count)"
-        savedButton.accessibilityLabel = "저장한 코스와 장소 \(count)개"
+        savedButton.accessibilityLabel = "저장한 장소와 코스 \(count)개"
     }
 
     /// 코스 만들기(한라산 정보 포함)로 넘어갈 때 출발 정보를 남긴다.

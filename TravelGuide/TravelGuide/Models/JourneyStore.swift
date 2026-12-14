@@ -43,11 +43,18 @@ final class JourneyStore {
             .filter { PlaceCatalog.shared.byID[$0] != nil }
     }
 
+    private func isAvailable(_ course: SavedCourse) -> Bool {
+        if let halla = course.halla {
+            return DemoHallaData().courses.contains { $0.id == halla.courseID }
+        }
+        return !course.ids.isEmpty && course.ids.allSatisfy { PlaceCatalog.shared.byID[$0] != nil }
+    }
+
     var courses: [SavedCourse] {
         items[.course, default: []].compactMap { item in
             guard let data = item.value(forKey: "course") as? Data,
                   let course = try? JSONDecoder().decode(SavedCourse.self, from: data),
-                  !course.ids.isEmpty, course.ids.allSatisfy({ PlaceCatalog.shared.byID[$0] != nil }) else { return nil }
+                  isAvailable(course) else { return nil }
             return course
         }
     }
@@ -103,7 +110,7 @@ final class JourneyStore {
            let previous = try? JSONDecoder().decode([SavedCourse].self, from: data) {
             var seen = Set(courses.map(\.key))
             for course in previous
-                where !course.ids.isEmpty && course.ids.allSatisfy({ PlaceCatalog.shared.byID[$0] != nil }) && seen.insert(course.key).inserted {
+                where isAvailable(course) && seen.insert(course.key).inserted {
                 let item = try insert(.course, id: course.key, course: course)
                 items[.course, default: []].append(item)
             }
