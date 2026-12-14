@@ -105,6 +105,7 @@
                         <outlet property="backButton" destination="SAV-VC-001-back" id="SAV-VC-001-o-backButton"/>
                         <segue destination="SAV-RF-001" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="SAV-VC-001-button-1-segue" id="SAV-VC-001-button-1-segue"/>
                         <segue destination="SAV-RF-002" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="SAV-VC-001-button-2-segue" id="SAV-VC-001-button-2-segue"/>
+                        <segue destination="SAV-RF-003" kind="custom" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" identifier="SAV-VC-001-discover" id="SAV-VC-001-discover"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="SAV-VC-001-firstResponder" sceneMemberID="firstResponder"/>
@@ -126,6 +127,13 @@
                 <placeholder placeholderIdentifier="IBFirstResponder" id="SAV-RF-002-firstResponder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="330" y="680"/>
+        </scene>
+        <scene sceneID="SAV-RF-003-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="Discover" referencedIdentifier="discover" id="SAV-RF-003" sceneMemberID="viewController"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="SAV-RF-003-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="920" y="680"/>
         </scene>
     </scenes>
     <resources>

@@ -71,6 +71,10 @@ final class JourneyStore {
 
     func toggle(_ kind: Kind, id: String, course: SavedCourse? = nil) {
         guard errorMessage == nil else { return }
+        // 일반 코스는 장소가 필요하고 한라산은 전용 코스 ID로 확인한다.
+        if kind == .course {
+            guard let course, course.key == id, isAvailable(course) else { return }
+        }
         do {
             if let index = items[kind]?.firstIndex(where: { $0.value(forKey: "itemID") as? String == id }),
                let item = items[kind]?[index] {

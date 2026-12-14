@@ -3,6 +3,7 @@ import UIKit
 /// 저장한 코스와 좋아요한 장소를 모아 보여 주는 화면.
 final class SavedViewController: PageViewController {
     private enum Segue {
+        static let discover = "SAV-VC-001-discover"
         static let themes = "SAV-VC-001-button-1-segue"
         static let home = "SAV-VC-001-button-2-segue"
     }
@@ -25,7 +26,8 @@ final class SavedViewController: PageViewController {
         if let error = JourneyStore.shared.errorMessage { views.append(bodyText(error)) }
         let courses = SavedCourses.all
         if courses.isEmpty {
-            views.append(bodyText("저장한 코스가 없어요.", size: 17))
+            views.append(emptyCard("아직 저장한 코스가 없어요", hint: "마음에 드는 코스를 만들어 저장해 보세요.",
+                                   action: "코스 만들기", segue: Segue.themes))
         } else {
             views.append(contentsOf: AdaptiveCardRow.rows(courses.map(courseCard)))
         }
@@ -45,17 +47,28 @@ final class SavedViewController: PageViewController {
         let favorites = PlaceCatalog.shared.resolve(FavoritePlaces.ids)
         views.append(countHeading("좋아요한 장소", count: favorites.count))
         if favorites.isEmpty {
-            views.append(bodyText("좋아요한 장소가 없어요. 발견에서 ♡를 눌러 보세요.", size: 16))
+            views.append(emptyCard("좋아요한 장소가 없어요", hint: "발견에서 ♡를 눌러 장소를 모아 보세요.",
+                                   action: "발견 보기", segue: Segue.discover))
         } else {
-            views.append(contentsOf: AdaptiveCardRow.rows(favorites.map { placeRow($0, kind: .favorite) }))
+            let included = Set(itinerary.map(\.id))
+            let rows = favorites.map { placeRow($0, kind: .favorite, included: included.contains($0.id)) }
+            views.append(contentsOf: AdaptiveCardRow.rows(rows))
         }
 
-        let actions = JejuUI.stack(.horizontal, spacing: 10, [
-            largeButton("다른 테마 보기", filled: true) { [weak self] in self?.go(Segue.themes) },
-            largeButton("메인 지도", filled: false) { [weak self] in self?.go(Segue.home) },
-        ]).distributed()
-        views.append(actions)
+        var actions: [UIView] = []
+        if !courses.isEmpty {
+            actions.append(largeButton("다른 테마 보기", filled: true) { [weak self] in self?.go(Segue.themes) })
+        }
+        actions.append(largeButton("메인 지도", filled: false) { [weak self] in self?.go(Segue.home) })
+        views.append(JejuUI.stack(.horizontal, spacing: 10, actions).distributed())
         return views
+    }
+
+    private func emptyCard(_ title: String, hint: String, action: String, segue: String) -> UIView {
+        let button = largeButton(action, filled: true) { [weak self] in self?.go(segue) }
+        return cardContainer(JejuUI.stack(.vertical, spacing: 10, [
+            heading(title, size: 18), bodyText(hint), button
+        ]))
     }
 
     private func countHeading(_ title: String, count: Int) -> UIView {
@@ -108,7 +121,7 @@ final class SavedViewController: PageViewController {
         return card
     }
 
-    private func placeRow(_ entry: Place, kind: JourneyStore.Kind) -> UIView {
+    private func placeRow(_ entry: Place, kind: JourneyStore.Kind, included: Bool = false) -> UIView {
         let image = UIImageView()
         PlacePhoto.show(entry, in: image)
         image.contentMode = .scaleAspectFill
@@ -130,6 +143,20 @@ final class SavedViewController: PageViewController {
             self?.reload()
         }, for: .touchUpInside)
         let text = JejuUI.stack(.vertical, spacing: 2, [title, detail])
+        if favorite {
+            let label = included ? "일정에서 빼기" : "일정에 담기"
+            let button = UIButton(type: .system)
+            button.setTitle(label, for: .normal)
+            button.accessibilityLabel = entry.name + " " + label
+            button.contentHorizontalAlignment = .leading
+            button.tintColor = pagePalette.accent
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            button.addAction(UIAction { [weak self] _ in
+                JourneyStore.shared.toggle(.itinerary, id: entry.id)
+                self?.reload()
+            }, for: .touchUpInside)
+            text.addArrangedSubview(button)
+        }
         let row = JejuUI.stack(.horizontal, spacing: 12, [image, text, remove])
         row.alignment = .center
         return cardContainer(row, padding: 10, radius: 16)
