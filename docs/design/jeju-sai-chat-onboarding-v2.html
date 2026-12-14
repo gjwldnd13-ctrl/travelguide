@@ -363,9 +363,9 @@ body[data-atlas-theme="light"]{
   background:var(--page-bg);
 }
 body[data-atlas-theme="dark"]{
-  --page-bg:#15191d;--panel-bg:#222020;--panel-ink:#fff2e8;--panel-line:#fff5ed38;
-  --panel-soft:#342e2a;--panel-raised:#2e2724;--panel-accent:#ffaf7c;
-  --panel-selected:#533422;--panel-button:#a43f15;--panel-map:brightness(.92) saturate(.88);
+  --page-bg:#101a22;--panel-bg:#17232c;--panel-ink:#f5faff;--panel-line:#527384aa;
+  --panel-soft:#1d303c;--panel-raised:#233743;--panel-accent:#ffab6e;
+  --panel-selected:#35505f;--panel-button:#a43f15;--panel-map:brightness(.92) saturate(.88);
   background:var(--page-bg);
 }
 body[data-atlas-theme="light"][data-demo="weather"]{
@@ -380,9 +380,7 @@ body[data-atlas-theme="dark"][data-demo="weather"]{
 }
 body[data-atlas-theme] .shell,
 body[data-atlas-theme] .shell[data-screen^="route"],
-body[data-atlas-theme] .shell[data-screen="choices"],
-body[data-atlas-theme] .shell[data-screen="saved"]{background:var(--panel-bg);color:var(--panel-ink)}
-body[data-atlas-theme] .shell[data-screen="saved"] .saved-card,
+body[data-atlas-theme] .shell[data-screen="choices"]{background:var(--panel-bg);color:var(--panel-ink)}
 body[data-atlas-theme] dialog{background:var(--panel-raised);color:var(--panel-ink);border-color:var(--panel-line)}
 body[data-atlas-theme] .flow-dock,
 body[data-atlas-theme] .immersion .flow-dock.shown{
@@ -598,14 +596,7 @@ body[data-common-ui] :is(a,button,select,input):focus-visible{
 }
 
 
-/* The original local-mood palette is applied without changing the shared layout. */
-body[data-atlas-theme="dark"][data-common-ui]:has(.shell:is([data-screen="mood"],[data-screen="route-mood"])){
-  --jeju-page:#1c1f23;--jeju-surface:#211a16;--jeju-raised:#30241d;--jeju-secondary:#2a211c;
-  --jeju-text:#fcf9ee;--jeju-muted:#f4ead9c8;--jeju-line:#ffffff40;
-  --jeju-action:#ffa05d;--jeju-action-ink:#322013;
-  --jeju-selected:#ffa05d;--jeju-selected-line:#ffbc91;--jeju-selected-ink:#332116;
-  --jeju-route:#ffc17b;
-}
+/* Dark mode uses one sea-navy palette on every screen (local mood included). */
 body[data-common-ui] .shell[data-screen="choices"] .top{border-bottom:0}
 body[data-common-ui][data-atlas-theme] .shell[data-screen="choices"] .option{border:0}
 body[data-common-ui] .shell[data-screen="choices"] :is(.top .icon,.option i){border-color:transparent}
@@ -701,13 +692,13 @@ body[data-journey-ready] #notice{bottom:calc(var(--journey-nav-height) + 12px)}
 .journey-nav a[aria-current="page"]{color:#3049d8;background:#eef0fe}
 body[data-atlas-theme="dark"] .journey-nav{background:#1d2730;color:#d4d9df;border-color:#50616c}
 body[data-atlas-theme="dark"] .journey-nav a[aria-current="page"]{background:#293750;color:#c7d4ff}
-body .shell:is([data-screen="discover"],[data-screen="avoid"],[data-screen="places"],[data-screen="place"],[data-screen="hcourse"],[data-screen="hdiscover"],[data-screen="my"]){
+body .shell:is([data-screen="discover"],[data-screen="avoid"],[data-screen="places"],[data-screen="place"],[data-screen="hcourse"],[data-screen="hdiscover"],[data-screen="my"],[data-screen="saved"]){
   --journey-paper:#f6f0e6;--journey-card:#fcf7f0;--journey-ink:#231f2b;
   --journey-muted:#6e626b;--journey-line:#e5d9c8;--journey-option:#f2ebe3;
   --journey-blue:#3049d8;--journey-route:#26296c;
   background:var(--journey-paper);color:var(--journey-ink);
 }
-body[data-atlas-theme="dark"] .shell:is([data-screen="discover"],[data-screen="avoid"],[data-screen="places"],[data-screen="place"],[data-screen="hcourse"],[data-screen="hdiscover"],[data-screen="my"]){
+body[data-atlas-theme="dark"] .shell:is([data-screen="discover"],[data-screen="avoid"],[data-screen="places"],[data-screen="place"],[data-screen="hcourse"],[data-screen="hdiscover"],[data-screen="my"],[data-screen="saved"]){
   --journey-paper:#17232c;--journey-card:#22333e;--journey-ink:#f7f5ef;
   --journey-muted:#c2d1d8;--journey-line:#455861;--journey-option:#2a3d49;
   --journey-blue:#8b9dff;--journey-route:#252c78;
@@ -936,8 +927,84 @@ li.hl-after.dragging{position:relative;z-index:5;cursor:grabbing;background:var(
 .my2-danger{width:100%;min-height:44px;margin-top:10px;border:1px solid #e5392b66;border-radius:12px;background:transparent;color:#c0261a;font:inherit;font-weight:900}
 .my2-ver{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--journey-muted)}
 .notice-undo{margin-left:6px;padding:4px 10px;border:0;border-radius:8px;background:#ffb88a;color:#2b1a0d;font:inherit;font-weight:900}
+/* Course sheet: the map stays visible behind the raised sheet, like the discover screens. */
+.route-bg{object-position:center 44%;filter:brightness(.86) saturate(.92)}
+body[data-atlas-theme="dark"] .route-bg{filter:brightness(.62) saturate(.85)}
+/* Saved and my: clear separation between page, tabs and cards in both themes. */
+.sv-tabs{background:#ece1d0;border:1px solid #dccdb6}
+.sv-tabs button{border:1px solid transparent;color:#6e626b}
+.sv-tabs button[aria-pressed="true"]{background:#fffdf8;border-color:#d4c3a8;color:#231f2b;box-shadow:0 2px 6px #5b3a1a1f}
+body[data-atlas-theme="dark"] .sv-tabs{background:#0f1a21;border-color:#34495a}
+body[data-atlas-theme="dark"] .sv-tabs button{color:#a9bcc6}
+body[data-atlas-theme="dark"] .sv-tabs button[aria-pressed="true"]{background:#2f4756;border-color:#6a8798;color:#fff;box-shadow:0 2px 8px #0006}
+.sv-card,.sv-place,.my-card{border:1px solid var(--journey-line);box-shadow:0 1px 2px #5b3a1a14,0 6px 16px #5b3a1a0d}
+body[data-atlas-theme="dark"] .sv-card,body[data-atlas-theme="dark"] .sv-place,body[data-atlas-theme="dark"] .my-card{box-shadow:0 6px 16px #0003}
+.sv-chip{border-color:var(--journey-line)}
+body[data-atlas-theme="dark"] .sv-chip{background:#1d303c;color:#e3eef4}
+body[data-atlas-theme="dark"] .sv-chip[aria-pressed="true"]{background:#4a63ea;border-color:#8b9dff;color:#fff}
+body[data-atlas-theme="dark"] .sv-badge{background:#26325f;color:#c7d4ff}
+body[data-atlas-theme="dark"] .sv-badge.w{background:#1f3a2c;color:#9fe0b4}
+body[data-atlas-theme="dark"] .sv-badge.h{background:#4a3020;color:#ffc9a0}
+body[data-atlas-theme="dark"] .sv-ok{background:#1f3a2c;color:#9fe0b4}
+body[data-atlas-theme="dark"] :is(.sv-card,.my2) :is(.route-alert,.my2-warn){background:#4a2420;color:#ffb4a8}
+body[data-atlas-theme="dark"] .my2-loc{color:#9fe0b4}
+body[data-atlas-theme="dark"] .my2-next{background:#26325f;color:#c7d4ff}
+body[data-atlas-theme="dark"] .sv-btns button{background:#1d303c}
+body[data-atlas-theme="dark"] .sv-btns .sv-go{background:#ff9f66;color:#2b1a0d}
+body[data-atlas-theme="dark"] .sv-menu{background:#1d303c}
+body[data-atlas-theme="dark"] .my-stats button,body[data-atlas-theme="dark"] .sv-mini{background:var(--journey-card)}
+body[data-atlas-theme="dark"] .my2-danger{border-color:#ff8a7a66;color:#ffb4a8}
+.sv-circle-img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--journey-line);box-shadow:0 6px 16px #0002}
+.sv-place{display:grid;grid-template-columns:1fr;gap:10px}
+.sv-place-top{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.sv-place-main{grid-template-columns:64px 1fr}
+.sv-place-main img{width:64px;height:64px}
+.sv-place-main small{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sv-btns a.sv-link{display:grid;place-items:center;min-height:44px;border:1px solid var(--journey-line);border-radius:12px;background:var(--journey-option);color:inherit;font:inherit;font-weight:900;text-decoration:none}
+.sv-btns.three{grid-template-columns:repeat(3,1fr)}
+.sv-btns.three button,.sv-btns.three a{font-size:12.5px}
+.my2-h{margin:8px 0 -2px;font-size:16px;font-weight:900;letter-spacing:-.04em}
+.my2-rows{padding:2px 14px}
+.my2-set.stack{display:grid;justify-content:stretch;gap:8px}
+.my2-set .sv-chips{justify-content:flex-end}
+.my2-set.stack .sv-chips{justify-content:flex-start}
+.my2-fold summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0;border-bottom:1px solid var(--journey-line)}
+.my2-fold summary::-webkit-details-marker{display:none}
+.my2-fold summary::after{content:"›";color:var(--journey-muted);font-size:20px;transition:transform .15s}
+.my2-fold[open] summary::after{transform:rotate(90deg)}
+.my2-fold .my-notes{padding:10px 0}
+.my2-reset{width:100%;border:0;border-bottom:1px solid var(--journey-line);background:none;color:#c0261a;font:inherit}
+.my2-reset small{color:inherit;font-size:20px}
+body[data-atlas-theme="dark"] .my2-reset{color:#ffb4a8}
+body[data-atlas-theme="dark"] .sv-btns a.sv-link{background:#1d303c}
+.notice-undo{padding:0 0 0 8px;background:none;color:#ffb88a;text-decoration:underline}
+.sv-card header{grid-template-columns:1fr auto}
+.sv-head{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.sv-head .sv-main{display:block}
+.sv-bottom{display:grid;gap:8px;padding-top:10px;border-top:1px dashed var(--journey-line)}
+.sv-card:not(.open) .sv-head::after{content:none}
+.sv-card.open{border-color:#8b9dff88}
+/* Light mode: outlines only on the chips (전체, 맛집 ...). Cards, tabs and buttons are separated by shading. */
+body[data-atlas-theme="light"] :is(.sv-card,.sv-place,.my-card,.my-stats button){border:0;background:#fffdf8;box-shadow:0 2px 6px #5b3a1a1a,0 10px 24px #5b3a1a12}
+body[data-atlas-theme="light"] .sv-card.open{box-shadow:0 0 0 2px #3049d822,0 10px 26px #3049d81f}
+body[data-atlas-theme="light"] .sv-tabs{border:0;background:#e9dcc8;box-shadow:inset 0 1px 3px #5b3a1a26}
+body[data-atlas-theme="light"] .sv-tabs button{border:0}
+body[data-atlas-theme="light"] .sv-tabs button[aria-pressed="true"]{border:0;background:#fffdf8;box-shadow:0 2px 6px #5b3a1a2e}
+body[data-atlas-theme="light"] :is(.sv-btns button,.sv-btns a.sv-link){border:0;background:#efe6d8}
+body[data-atlas-theme="light"] .sv-btns .sv-go{background:#ff9f66}
+body[data-atlas-theme="light"] .sv-menu{border:0;background:#f3eadc;box-shadow:0 4px 14px #5b3a1a1f}
+body[data-atlas-theme="light"] .sv-circle-img{border:0;box-shadow:0 6px 18px #5b3a1a2e}
+body[data-atlas-theme="light"] :is(.my2-set,.my2-fold summary,.my2-reset,.my-row){border-color:#5b3a1a14}
+body[data-atlas-theme="light"] .sv-rename input{border:0;background:#f3eadc}
+/* The edit menu opens as a small dropdown on the card, so the card keeps its height. */
+.sv-card{position:relative}
+.sv-menu{position:absolute;top:44px;right:10px;z-index:6;width:156px;margin:0;padding:4px;box-shadow:0 10px 26px #0003}
+.sv-menu button{min-height:38px;font-size:13.5px}
+body[data-atlas-theme="dark"] .sv-menu{background:#243947;border-color:#5f7b8b;box-shadow:0 10px 26px #0008}
+.sv-chip.fixed{background:var(--journey-option);color:var(--journey-ink);cursor:default}
+.my2-edit{justify-self:start;min-height:34px;padding:0;border:0;background:none;color:var(--journey-blue);font:inherit;font-size:12.5px;font-weight:850;text-decoration:underline}
 .hl-saved-line{margin:6px 0 0;font-size:12.5px;line-height:1.6}
-.my-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.my-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .my-stats a{display:grid;justify-items:center;gap:2px;padding:14px 6px;border:1px solid var(--journey-line);border-radius:16px;background:var(--journey-card);color:var(--journey-ink);text-decoration:none}
 .my-stats strong{font-size:24px;font-weight:930;letter-spacing:-.05em;color:#3049d8}
 .my-stats span{font-size:11px;font-weight:800;color:var(--journey-muted)}
@@ -1492,6 +1559,11 @@ const I18N_TOKENS4 = [
 ["지난번 취향","Your last taste","前回の好み"],["지금 출발해도 운영 중이에요","Everything is open if you leave now","今出発しても営業中です"],["일부 장소를 찾을 수 없어요","Some places could not be found","一部の場所が見つかりません"],
 ["예약 인원, 주차 자리, 숙박·식당 정보는 시연용 예시 값이에요.","Reservation counts, parking spaces, lodging and restaurant info are demo values.","予約人数、駐車スペース、宿泊・食堂の情報はデモ用の例です。"],
 ["날씨:","Weather:","天気:"],["지명:","Place names:","地名:"],["한라산 입산 시각:","Hallasan entry times:","漢拏山の入山時刻:"],["한라산 탐방예약시스템","Hallasan Visit Reservation System","漢拏山探訪予約システム"],
+["아직 저장한 장소가 없어요","You have no saved places yet","まだ保存した場所がありません"],["길찾기","Directions","道案内"],["앱 버전","App version","アプリバージョン"],["지금 컨디션","Condition now","今のコンディション"],["남은 여행 시간","Time left","残り旅行時間"],["목표","Goal","目標"],["출발 시각","Start time","出発時刻"],["한라산 기본 설정","Hallasan defaults","漢拏山の基本設定"],["상세 정보 보기","See details","詳細を見る"],
+["취향 바꾸기","Change taste","好みを変更"],["선택 완료","Done","選択完了"],["내가 고른 취향","My chosen taste","選んだ好み"],
+["수정 내용 저장","Save changes","変更内容を保存"],["저장한 코스를 수정했어요.","Updated your saved course.","保存したコースを更新しました。"],
+["내 취향의 로컬 발견으로 이동","Go to Local picks for your taste","私の好みのローカル発見へ移動"],["취향에 맞는 장소를 둘러보고 ♡로 모아 보세요","Browse places for your taste and collect them with ♡","好みに合う場所を見て♡で集めましょう"],
+["이 흐름에는 아직 저장한 코스가 없어요","No saved courses in this flow yet","このフローにはまだ保存したコースがありません"],["다른 흐름을 보거나 새 코스를 만들어 저장해 보세요.","Check another flow or create and save a new course.","他のフローを見るか、新しいコースを作って保存しましょう。"],
 ];
 (() => {
   const ROWS = [...I18N_ROWS, ...I18N_ROWS2, ...I18N_ROWS3, ...I18N_ROWS4];
@@ -1532,6 +1604,8 @@ const I18N_TOKENS4 = [
     [/^(편도 [\d.]+km) · (왕복 약 .+)$/, (m,L,tr) => `${tr(m[1])} · ${tr(m[2])}`],
     [/^(\d+\. )?(.+) 복귀$/, (m,L,tr) => (m[1]??"") + (L==="en" ? `Return to ${tr(m[2])}` : `${tr(m[2])}に戻る`)],
     [/^(자동차|버스|도보|자전거) · 이동 약 (\d+)분 · (\d+)곳$/, (m,L,tr) => L==="en" ? `${tr(m[1])} · ~${m[2]} min travel · ${m[3]} stops` : `${tr(m[1])} · 移動 約${m[2]}分 · ${m[3]}か所`],
+    [/^(실내|야외) · 체류 (\d+)분$/, (m,L,tr) => L==="en" ? `${tr(m[1])} · ${m[2]} min stay` : `${tr(m[1])} · 滞在${m[2]}分`],
+    [/^(.+) 상세 (접기|펼치기)$/, (m,L,tr) => L==="en" ? `${tr(m[1])} details, ${m[2]==="접기"?"collapse":"expand"}` : `${tr(m[1])} 詳細を${m[2]==="접기"?"閉じる":"開く"}`],
     [/^지난번 취향 · (.+)$/, (m,L,tr) => `${L==="en"?"Last time":"前回の好み"} · ${m[1].split(", ").map(tr).join(", ")}`],
     [/^다음 취향 확인 · (오늘|내일) (\d\d:\d\d)$/, (m,L) => L==="en" ? `Next taste check · ${m[1]==="오늘"?"today":"tomorrow"} ${m[2]}` : `次の好み確認 · ${m[1]==="오늘"?"今日":"明日"} ${m[2]}`],
     [/^(코스|장소) (\d+)$/, (m,L) => L==="en" ? `${m[1]==="코스"?"Courses":"Places"} ${m[2]}` : `${m[1]==="코스"?"コース":"場所"} ${m[2]}`],
@@ -1906,7 +1980,7 @@ let discoverFilter = "all";
 let discoverQuery = "";
 const state = {weather:0, tags:["해안"], radius:"20", time:"해 질 녘", category:"액티비티", plan:"B", duration:{mood:"기본",weather:"기본"}, transport:{mood:"자동차",weather:"자동차"}, custom:{mood:[],weather:[]}};
 // Courses saved by earlier drafts use the old duration label in the record and key.
-let routes = read(courseStorageKey, []).map(item=>{
+let routes = read(courseStorageKey, []).map(item=>item.id ? item : {...item, id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}).map(item=>{
   if(item.transport==="렌터카")item={...item,transport:"자동차",key:item.key.replace(":렌터카:",":자동차:")};
   const legacy=["반일","반나절"];
   if(!legacy.includes(item.duration)&&!legacy.some(word=>item.title.includes(word)))return item;
@@ -2237,6 +2311,7 @@ function flowRoute() {
   const homeScreen = modes[flow].home;
   const item = course(flow);
   const saved = routes.some(route=>route.key===item.key);
+  const isEdit = !saved && Boolean(editingSaved());
   const title = item.title.replace(/ · 플랜 [AB]$/,"");
   const timing = state.time==="해 질 녘" ? "노을 17:28" : state.time;
   const summary = `${item.duration} · ${item.transport} · 이동 약 ${item.minutes}분`;
@@ -2255,8 +2330,8 @@ function flowRoute() {
     ${!isCool&&state.time==="해 질 녘"&&item.ids.includes("sunset")?`<p class="timing local-timing">☀ ${timing}</p>`:""}
     ${editableWaypoints(item)}
   </section>`;
-  const action = `<button class="cta" type="button" data-action="${saved?"saved":"save"}">${saved?"저장한 코스 보기":"코스 저장"} <span aria-hidden="true">${saved?"→":"♡"}</span></button>`;
-  const collapsedMap = sheetOpen ? "" : `${flowMap(item)}<button class="icon route-reset" type="button" data-action="center" aria-label="지도 중심으로">◎</button>`;
+  const action = `<button class="cta" type="button" data-action="${saved?"saved":"save"}">${saved?"저장한 코스 보기":(isEdit?"수정 내용 저장":"코스 저장")} <span aria-hidden="true">${saved?"→":(isEdit?"✓":"♡")}</span></button>`;
+  const collapsedMap = sheetOpen ? `<img class="cover-art route-bg" src="${art.terrain}" alt="">` : `${flowMap(item)}<button class="icon route-reset" type="button" data-action="center" aria-label="지도 중심으로">◎</button>`;
   return `<section class="immersion route-flow ${isCool?"cool":""}">
     ${collapsedMap}
     <header class="immersion-head" ${sheetOpen?"inert":""}><div class="rail">${back}
@@ -2274,6 +2349,10 @@ let savedFilter = ["all","mood","weather","hallasan"].includes(savedUi.filter) ?
 let savedSort = savedUi.sort==="name" ? "name" : "recent";
 let savedPlaceFilter = "all";
 let savedMenuOpen = -1;
+let savedOpen;
+let savedEditId = null;
+let pendingEditSheet = null;
+
 let renameIndex = -1;
 let evictProceed = null;
 let undoAction = null;
@@ -2321,38 +2400,41 @@ function savedStatus(item) {
     return lines.length ? lines.join("") : '<p class="sv-ok">✓ 지금 출발해도 운영 중이에요</p>';
   }catch{ return ""; }
 }
-function savedCard(item, index) {
+const savedId = item => item.id ?? item.key;
+const editingSaved = () => savedEditId ? routes.find(route => savedId(route) === savedEditId) : undefined;
+function savedCard(item, index, expanded) {
   const open = savedMenuOpen === index;
-  return `<article class="sv-card"><header>
-    <img class="sv-thumb" src="${savedThumb(item)}" alt="">
-    <div class="sv-main"><h2>${escHtml(savedName(item))}</h2><p><span class="sv-badge ${item.mode==="hallasan"?"h":item.mode==="weather"?"w":""}">${savedBadgeText(item)}</span> ${savedMetaLine(item)}</p><small>${savedDateText(item)}</small></div>
+  const bottom = expanded ? `<div class="sv-bottom">${savedStatus(item)}<div class="sv-btns"><button type="button" class="sv-go" data-action="saved-go" data-idx="${index}">이 코스로 출발</button><button type="button" data-open-saved="${index}">열기</button></div></div>` : "";
+  return `<article class="sv-card ${expanded ? "open" : ""}"><header>
+    <button type="button" class="sv-head" data-action="saved-expand" data-idx="${index}" aria-expanded="${expanded}" aria-label="${escHtml(savedName(item))} 상세 ${expanded ? "접기" : "펼치기"}">
+      <img class="sv-thumb" src="${savedThumb(item)}" alt="">
+      <span class="sv-main"><h2>${escHtml(savedName(item))}</h2><p><span class="sv-badge ${item.mode==="hallasan"?"h":item.mode==="weather"?"w":""}">${savedBadgeText(item)}</span> ${savedMetaLine(item)}</p><small>${savedDateText(item)}</small></span>
+    </button>
     <button type="button" class="sv-more" data-action="saved-menu" data-idx="${index}" aria-expanded="${open}" aria-label="더보기">⋯</button>
   </header>
   ${open ? `<ul class="sv-menu"><li><button type="button" data-action="saved-rename" data-idx="${index}">이름 바꾸기</button></li><li><button type="button" data-action="saved-dup" data-idx="${index}">복제해서 편집</button></li><li><button type="button" class="danger" data-action="saved-delete" data-idx="${index}">삭제</button></li></ul>` : ""}
-  ${savedStatus(item)}
-  <div class="sv-btns"><button type="button" class="sv-go" data-action="saved-go" data-idx="${index}">이 코스로 출발</button><button type="button" data-open-saved="${index}">열기</button></div></article>`;
+  ${bottom}</article>`;
 }
 function savedPlaceRows() {
-  const hallasanFlow = lastFlow === "hallasan";
   const rows = [];
+  const badgeClass = {food:"h", wellness:"w"};
   for(const id of discoverFavorites){
     const item = discoverPlaces.find(entry => entry.id === id);
     if(!item) continue;
     if(savedPlaceFilter !== "all" && item.category !== savedPlaceFilter) continue;
     const theme = discoverThemes[item.category];
     const key = "dc:" + id;
-    const adds = hallasanFlow
-      ? `<button type="button" class="sv-mini" data-action="saved-halla-add" data-pos="before" data-key="${key}">산행 전에</button><button type="button" class="sv-mini" data-action="saved-halla-add" data-pos="after" data-key="${key}">하산 후에</button>`
-      : `<button type="button" class="sv-mini" data-action="dc-add" data-id="${id}">코스에 추가</button>`;
-    rows.push(`<li class="sv-place"><button type="button" class="sv-place-main" data-action="dc-why" data-id="${id}"><img src="${art[discoverArt[item.image]]}" alt=""><span><strong>${item.title}</strong><small>${theme.name} · ${item.indoor ? "실내" : "야외"}</small></span></button>
-      <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="dc" data-id="${id}" aria-label="좋아요 해제">♥</button><div class="sv-place-actions">${adds}</div></li>`);
+    const go = `<a class="sv-link" href="https://map.kakao.com/link/search/${encodeURIComponent(item.title)}" target="_blank" rel="noopener">길찾기</a>`;
+    const adds = `<div class="sv-btns"><button type="button" class="sv-go" data-action="dc-add" data-id="${id}">코스에 추가</button>${go}</div>`;
+    rows.push(`<li class="sv-place"><div class="sv-place-top"><button type="button" class="sv-place-main" data-action="dc-why" data-id="${id}"><img src="${art[discoverArt[item.image]]}" alt=""><span><strong>${item.title}</strong><small><span class="sv-badge ${badgeClass[item.category] ?? ""}">${theme.name}</span>${item.indoor ? "실내" : "야외"} · 체류 ${item.stay}분</small></span></button>
+      <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="dc" data-id="${id}" aria-label="좋아요 해제">♥</button></div>${adds}</li>`);
   }
   if(savedPlaceFilter === "all"){
     for(const id of rainFavorites){
       const spot = rainSpots.find(entry => entry.id === id);
       if(!spot) continue;
-      rows.push(`<li class="sv-place"><button type="button" class="sv-place-main" data-action="rain-spot" data-key="${id}"><img src="${rainPicture(spot)}" alt=""><span><strong>${spot.name}</strong><small>${spot.tag} · 상세 정보 보기</small></span></button>
-        <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="rain" data-id="${id}" aria-label="좋아요 해제">♥</button></li>`);
+      rows.push(`<li class="sv-place"><div class="sv-place-top"><button type="button" class="sv-place-main" data-action="rain-spot" data-key="${id}"><img src="${rainPicture(spot)}" alt=""><span><strong>${spot.name}</strong><small><span class="sv-badge w">${spot.tag}</span>상세 정보 보기</small></span></button>
+        <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="rain" data-id="${id}" aria-label="좋아요 해제">♥</button></div></li>`);
     }
   }
   return rows;
@@ -2362,20 +2444,20 @@ function flowSaved() {
     .filter(({item}) => savedFilter === "all" || item.mode === savedFilter)
     .sort((a, b) => savedSort === "name" ? savedName(a.item).localeCompare(savedName(b.item), "ko") : (b.item.savedAt ?? 0) - (a.item.savedAt ?? 0) || a.index - b.index);
   const placeCount = discoverFavorites.length + rainFavorites.length;
+  const openId = savedOpen === null ? null : (view.some(({item}) => savedId(item) === savedOpen) ? savedOpen : (view[0] ? savedId(view[0].item) : null));
   const flows = [["all","전체"],["mood","로컬 무드"],["weather","날씨"],["hallasan","한라산"]];
   const cats = [["all","전체"],["food","맛집"],["wellness","웰니스"],["activity","액티비티"],["culture","문화"]];
   let body;
   if(savedTab === "courses"){
     body = `<div class="sv-chips" role="group" aria-label="흐름 필터">${flows.map(([key,label]) => `<button type="button" class="sv-chip" data-action="saved-filter" data-key="${key}" aria-pressed="${savedFilter===key}">${label}</button>`).join("")}</div>`
-      + (view.length ? view.map(({item, index}) => savedCard(item, index)).join("")
-        : routes.length ? '<p class="sv-empty-line">이 흐름에 저장한 코스가 없어요.</p>'
-        : '<div class="sv-empty"><div class="sv-circle" aria-hidden="true">🍊</div><strong>아직 저장한 코스가 없어요</strong><p>마음에 드는 코스를 만들어 저장해 보세요.</p><a class="sv-cta" href="#home">코스 만들기</a></div>');
+      + (view.length ? view.map(({item, index}) => savedCard(item, index, savedId(item) === openId)).join("")
+        : routes.length ? `<div class="sv-empty"><img class="sv-circle-img" src="${art.coast}" alt=""><strong>이 흐름에는 아직 저장한 코스가 없어요</strong><p>다른 흐름을 보거나 새 코스를 만들어 저장해 보세요.</p><a class="sv-cta" href="#home">코스 만들기</a></div>`
+        : `<div class="sv-empty"><img class="sv-circle-img" src="${art.coast}" alt=""><strong>아직 저장한 코스가 없어요</strong><p>마음에 드는 코스를 만들어 저장해 보세요.</p><a class="sv-cta" href="#home">코스 만들기</a></div>`);
   }else{
     const rows = savedPlaceRows();
     body = `<div class="sv-chips" role="group" aria-label="카테고리">${cats.map(([key,label]) => `<button type="button" class="sv-chip" data-action="saved-place-filter" data-key="${key}" aria-pressed="${savedPlaceFilter===key}">${label}</button>`).join("")}</div>`
       + (rows.length ? `<ul class="sv-places">${rows.join("")}</ul>`
-        : placeCount ? '<p class="sv-empty-line">이 카테고리에 좋아요한 장소가 없어요.</p>'
-        : '<div class="sv-empty"><div class="sv-circle" aria-hidden="true">♡</div><strong>좋아요한 장소가 없어요</strong><p>발견에서 ♡를 눌러 장소를 모아 보세요.</p><a class="sv-cta" href="#discover">발견 보기</a></div>');
+        : `<div class="sv-empty"><img class="sv-circle-img" src="${art.food}" alt=""><strong>아직 저장한 장소가 없어요</strong><p>발견에서 ♡를 눌러 장소를 모아 보세요.</p><a class="sv-cta" href="#discover">발견 보기</a></div>`);
   }
   return `<section class="journey-page sv-page">
     <header class="dc-head"><button class="icon" type="button" data-action="back" aria-label="이전 화면으로 돌아가기">‹</button><span class="brand rail-brand"><span class="brand-mark" aria-hidden="true"><i></i></span>제주사이</span><button class="icon" type="button" data-action="saved-sort" aria-label="${savedSort==="recent"?"정렬: 최근 저장순":"정렬: 이름순"}">⇅</button></header>
@@ -3395,6 +3477,7 @@ function renderHallaCourse() {
   const course = hallaCurrent();
   const item = {key:hallaItemKey(course)};
   const saved = routes.some(route => route.key === item.key);
+  const isEdit = !saved && Boolean(editingSaved());
   const stages = hallaStages(course);
   const bookmark = `<button class="icon" type="button" data-action="${saved ? "saved" : "hl-save"}" aria-label="${saved ? "저장 목록" : "코스 저장"}">${saved ? "♥" : "♡"}</button>`;
   const options = `<section class="reference-panel hl-sheet">
@@ -3408,8 +3491,8 @@ function renderHallaCourse() {
     <ul class="hl-courses">${hallaCourses.map(c => hallaCourseCard(c, recommended, course)).join("")}</ul>
     <p class="dc-micro">※ 거리와 소요 시간은 대략값이에요. 입산 시각은 한라산탐방 예약시스템 안내(계절별)를 기준으로 했어요.</p>
   </section>`;
-  const action = `<button class="cta" type="button" data-action="${saved ? "saved" : "hl-save"}">${saved ? "저장한 코스 보기" : "코스 저장"} <span aria-hidden="true">${saved ? "→" : "♡"}</span></button>`;
-  const collapsedMap = sheetOpen ? "" : `${hallaMap(course, false, hallaBefore.length)}<button class="icon route-reset" type="button" data-action="center" aria-label="지도 중심으로">◎</button>`;
+  const action = `<button class="cta" type="button" data-action="${saved ? "saved" : "hl-save"}">${saved ? "저장한 코스 보기" : (isEdit ? "수정 내용 저장" : "코스 저장")} <span aria-hidden="true">${saved ? "→" : (isEdit ? "✓" : "♡")}</span></button>`;
+  const collapsedMap = sheetOpen ? `<img class="cover-art route-bg" src="${art.terrain}" alt="">` : `${hallaMap(course, false, hallaBefore.length)}<button class="icon route-reset" type="button" data-action="center" aria-label="지도 중심으로">◎</button>`;
   return `<section class="immersion route-flow">
     ${collapsedMap}
     ${hallaHead(course.name, "", bookmark).replace('<p class="location"></p>', `<p class="map-credit">한라산 · 시연 경로</p>`)}
@@ -3420,6 +3503,13 @@ function saveHalla(forced = false) {
   const course = hallaCurrent();
   const key = hallaItemKey(course);
   const exists = routes.some(route => route.key === key);
+  const edit = editingSaved();
+  if(edit && !exists && edit.mode === "hallasan"){
+    routes = routes.map(route => route === edit ? {...edit, key, title:`한라산 ${course.name}`, minutes:course.total, hallaId:course.id, start:hallaStart, after:[...hallaAfter], before:[...hallaBefore]} : route);
+    persist(courseStorageKey, routes); syncAtlas(); render();
+    showToast("저장한 코스를 수정했어요.", '<a href="#saved">저장 보기</a>');
+    return;
+  }
   if(!exists && !forced && routes.length >= SAVE_LIMIT){ confirmEvict(() => saveHalla(true)); return; }
   if(!exists){
     routes = [{mode:"hallasan", key, title:`한라산 ${course.name}`, district, duration:"기본", transport:"도보", minutes:course.total, ids:[], hallaId:course.id, start:hallaStart, after:[...hallaAfter], before:[...hallaBefore], id:newId(), savedAt:Date.now(), place:placeName ?? ""}, ...routes];
@@ -3475,42 +3565,44 @@ function showGeoHelp() {
   dialog.showModal();
 }
 function renderJourneyMy() {
-  const preview = weatherPreviews[state.weather];
   const geoLabel = {granted:"허용됨", denied:"거부됨"}[geoPermission] ?? "확인 필요";
   const latest = routes.slice(0,2);
   const recentMeta = item => item.mode==="hallasan" ? savedMetaLine(item) : `${savedBadgeText(item)} · ${savedMetaLine(item)}`;
+  const chips = (action, entries, selected, extra = "") => entries.map(([key,label]) => `<button type="button" class="sv-chip" ${extra?`data-journey-condition="${extra}" data-value`:`data-action="${action}" data-key`}="${key}" aria-pressed="${selected(key)}">${label}</button>`).join("");
   return `<section class="journey-page journey-my my2">${topBar()}
   <h1 class="sv-title" tabindex="-1">마이</h1>
-  <section class="my-card my2-taste" aria-labelledby="my-taste-title">
-    <h2 id="my-taste-title">내 여행 취향</h2>
+  <section class="my-card my2-taste" aria-label="내 여행 취향">
     <p class="my2-loc">⌖ ${escHtml(placeName ?? "제주 현지 위치 기반")}</p>
     ${geoPermission==="denied" ? '<p class="my2-warn">위치 권한이 꺼져 있어요. 기본 위치(제주 서부) 기준으로 추천해요.</p>' : ""}
-    <div class="sv-chips" role="group" aria-label="여행 취향">${Object.entries(referenceThemes).map(([key,theme])=>`<button type="button" class="sv-chip" data-action="my-theme" data-key="${key}" aria-pressed="${onboardingPreferences.themes.includes(key)}">${theme.icon} ${theme.label}</button>`).join("")}</div>
-    <div class="sv-chips" role="group" aria-label="이동수단">${Object.entries(referenceTransport).map(([key,label])=>`<button type="button" class="sv-chip" data-action="my-transport" data-key="${key}" aria-pressed="${onboardingPreferences.transport===key}">${label}</button>`).join("")}</div>
+    <div class="sv-chips" aria-label="내가 고른 취향">${onboardingPreferences.themes.map(key=>`<span class="sv-chip fixed">${referenceThemes[key].icon} ${referenceThemes[key].label}</span>`).join("")}<span class="sv-chip fixed">${referenceTransport[onboardingPreferences.transport]}</span></div>
     <p class="my2-next">다음 취향 확인 · ${nextCheckText()}</p>
     <button type="button" class="sv-cta" data-action="journey-replay">취향 다시 설정</button>
   </section>
   <div class="my-stats" aria-label="내 활동 요약">
     <button type="button" data-action="my-stat" data-tab="courses"><strong>${routes.length}</strong><span>저장한 코스</span></button>
     <button type="button" data-action="my-stat" data-tab="places"><strong>${discoverFavorites.length+rainFavorites.length}</strong><span>좋아요한 장소</span></button>
-    <button type="button" data-action="my-stat" data-tab="places"><strong>${itinerary.size}</strong><span>담은 일정</span></button>
   </div>
-  <section class="my-card" aria-labelledby="my-latest-title"><h2 id="my-latest-title">최근 저장한 코스</h2>
+  <h2 class="my2-h">최근 저장한 코스</h2>
+  <section class="my-card" aria-label="최근 저장한 코스">
     ${latest.length?latest.map(item=>`<button type="button" class="my-row" data-open-saved="${routes.indexOf(item)}"><span><strong>${escHtml(savedName(item))}</strong><small>${recentMeta(item)}</small></span><i aria-hidden="true">›</i></button>`).join(""):'<p class="my-empty">아직 저장한 코스가 없어요. 코스 화면에서 ♡를 눌러 저장해 보세요.</p>'}
   </section>
-  <section class="my-card" aria-labelledby="my-default-title"><h2 id="my-default-title">여행 기본 설정</h2>
-    ${journeyCondition("지금 컨디션","pace",{calm:"🌿 여유롭게",active:"⚡ 활동적으로"},journeyPace)}
-    ${journeyCondition("남은 여행 시간","hours",{2:"2시간",4:"4시간",6:"6시간"},journeyHours)}
-    <fieldset><legend>한라산 목표</legend><div class="journey-options">${Object.entries(hallaGoals).map(([key,label])=>`<button type="button" data-action="hl-goal" data-key="${key}" aria-pressed="${hallaGoal===key}">${label}</button>`).join("")}</div></fieldset>
-    <fieldset><legend>한라산 출발 시각</legend><div class="journey-options">${hallaStarts.map(hour=>`<button type="button" data-action="hl-start" data-key="${hour}" aria-pressed="${hallaStart===hour}">${String(hour).padStart(2,"0")}:00</button>`).join("")}</div></fieldset>
+  <h2 class="my2-h">여행 기본 설정</h2>
+  <section class="my-card my2-rows" aria-label="여행 기본 설정">
+    <div class="my2-set"><span>지금 컨디션</span><span class="sv-chips">${chips("",[["calm","🌿 여유롭게"],["active","⚡ 활동적으로"]],key=>journeyPace===key,"pace")}</span></div>
+    <div class="my2-set"><span>남은 여행 시간</span><span class="sv-chips">${chips("",[["2","2시간"],["4","4시간"],["6","6시간"]],key=>String(journeyHours)===key,"hours")}</span></div>
   </section>
-  <section class="my-card" aria-labelledby="my-app-title"><h2 id="my-app-title">앱 설정</h2>
+  <h2 class="my2-h">한라산 기본 설정</h2>
+  <section class="my-card my2-rows" aria-label="한라산 기본 설정">
+    <div class="my2-set stack"><span>목표</span><span class="sv-chips">${chips("hl-goal",Object.entries(hallaGoals),key=>hallaGoal===key)}</span></div>
+    <div class="my2-set stack"><span>출발 시각</span><span class="sv-chips">${chips("hl-start",hallaStarts.map(hour=>[hour,`${String(hour).padStart(2,"0")}:00`]),key=>String(hallaStart)===String(key))}</span></div>
+  </section>
+  <h2 class="my2-h">앱 설정</h2>
+  <section class="my-card my2-rows" aria-label="앱 설정">
     <div class="my2-set"><span>언어</span>${JejuI18n.switcherHtml("in-my")}</div>
-    <div class="my2-set"><span>화면</span><span class="sv-chips"><button type="button" class="sv-chip" data-action="my-appearance" data-key="light" aria-pressed="${appearance==="light"}">라이트</button><button type="button" class="sv-chip" data-action="my-appearance" data-key="dark" aria-pressed="${appearance==="dark"}">다크</button></span></div>
+    <div class="my2-set"><span>화면</span><span class="sv-chips">${chips("my-appearance",[["light","라이트"],["dark","다크"]],key=>appearance===key)}</span></div>
     <div class="my2-set"><span>위치 권한</span><button type="button" class="sv-chip" data-action="my-geo">${geoLabel} ›</button></div>
-    <div class="my2-set"><span>날씨 기준</span><span>${escHtml(placeName ?? "제주 현지 위치 기반")} · ${preview.label} ${linkedTemperature ?? preview.temperature}°C</span></div>
   </section>
-  <section class="my-card" aria-labelledby="my-info-title"><h2 id="my-info-title">안내와 데이터</h2>
+  <section class="my-card my2-rows" aria-label="안내와 데이터">
     <details class="my2-fold"><summary>꼭 확인해 주세요</summary>
       <ul class="my-notes">
         <li><b>운영 시간</b> 장소의 운영 시간과 설명은 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요.</li>
@@ -3525,8 +3617,8 @@ function renderJourneyMy() {
         <li>지명: <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noopener">OpenStreetMap Nominatim</a></li>
         <li>한라산 입산 시각: <a href="https://visithalla.jeju.go.kr" target="_blank" rel="noopener">한라산 탐방예약시스템</a></li>
       </ul></details>
-    <button type="button" class="my2-danger" data-action="journey-reset">데이터 초기화</button>
-    <p class="my2-ver">앱 버전 2.0.0</p>
+    <button type="button" class="my2-set my2-reset" data-action="journey-reset"><span>데이터 초기화</span><small>›</small></button>
+    <div class="my2-set"><span>앱 버전</span><small>1.0.0</small></div>
   </section></section>`;
 }
 
@@ -3671,6 +3763,9 @@ function screenChanged() {
   else if(["mood","route-mood"].includes(next))lastFlow="mood";
   else if(["hcourse","hdiscover"].includes(next))lastFlow="hallasan";
   sheetOpen=reopenSheetFor===next&&["weather","mood"].includes(next);
+  if(next==="saved"){savedFilter="all";savedPlaceFilter="all";savedMenuOpen=-1;persistSavedUi();}
+  if(pendingEditSheet===next){sheetOpen=true;pendingEditSheet=null;}
+  if(!["route-mood","route-weather","hcourse","discover","places","place","saved","avoid"].includes(next)){savedEditId=null;pendingEditSheet=null;}
   if(sheetOpen||!["weather","mood","avoid","places","place","discover"].includes(next))reopenSheetFor=null;
   routeAddOpen=false;
   journeyMenuOpen=false;
@@ -3875,9 +3970,11 @@ app.addEventListener("keydown",event=>{
   [next[from],next[to]]=[next[to],next[from]];
   setRouteStops(next,id);
 });
-function openSavedCourse(index) {
+function openSavedCourse(index, openSheet=true) {
   const item=routes[index];
   if(!item)return;
+  savedEditId=item.id ?? item.key;
+  pendingEditSheet=openSheet ? (item.mode==="hallasan" ? "hcourse" : `route-${item.mode}`) : null;
   if(item.mode==="hallasan"){hallaPicked=item.hallaId;hallaStart=item.start;hallaAfter=[...(item.after??[])];hallaBefore=[...(item.before??[])];persistHalla();lastFlow="hallasan";location.hash="hcourse";return;}
   if(Object.hasOwn(districts,item.district))district=item.district;
   if(item.mode==="weather"){
@@ -3900,6 +3997,13 @@ function openSavedCourse(index) {
 function saveCourse(forced=false) {
   const item=course(current==="route-mood"?"mood":"weather");
   const exists=routes.some(route=>route.key===item.key);
+  const edit=editingSaved();
+  if(edit&&!exists&&edit.mode===item.mode){
+    routes=routes.map(route=>route===edit?{...edit,...item,plan:state.plan,category:state.category,id:edit.id}:route);
+    persist(courseStorageKey,routes);syncAtlas();render();
+    showToast("저장한 코스를 수정했어요.",'<a href="#saved">저장 보기</a>');
+    return;
+  }
   if(!exists&&!forced&&routes.length>=SAVE_LIMIT){confirmEvict(()=>saveCourse(true));return;}
   if(!exists){
     routes=[{...item,plan:state.plan,category:state.category,id:newId(),savedAt:Date.now(),place:placeName??""},...routes];
@@ -3943,16 +4047,24 @@ app.addEventListener("click",event=>{
     return;
   }
   if(action==="my-stat"){savedTab=button.dataset.tab;persistSavedUi();location.hash="saved";return;}
-  if(action==="saved-tab"){savedTab=button.dataset.key;savedMenuOpen=-1;persistSavedUi();render({key:"key",value:button.dataset.key});return;}
+  if(action==="saved-tab"){savedTab=button.dataset.key;if(savedTab==="places")savedPlaceFilter="all";else savedFilter="all";savedMenuOpen=-1;persistSavedUi();render({key:"key",value:button.dataset.key});return;}
   if(action==="saved-filter"){savedFilter=button.dataset.key;savedMenuOpen=-1;persistSavedUi();render({key:"key",value:button.dataset.key});return;}
   if(action==="saved-place-filter"){savedPlaceFilter=button.dataset.key;render({key:"key",value:button.dataset.key});return;}
   if(action==="saved-sort"){savedSort=savedSort==="recent"?"name":"recent";persistSavedUi();render({key:"action",value:"saved-sort"});return;}
+  if(action==="saved-expand"){
+    const item = routes[Number(button.dataset.idx)];
+    if(!item)return;
+    const view = routes.filter(entry => savedFilter === "all" || entry.mode === savedFilter);
+    const current = savedOpen === null ? null : (view.some(entry => savedId(entry) === savedOpen) ? savedOpen : (view[0] ? savedId(view[0]) : null));
+    savedOpen = current === savedId(item) ? null : savedId(item);
+    render({key:"idx",value:button.dataset.idx});return;
+  }
   if(action==="saved-menu"){const idx=Number(button.dataset.idx);savedMenuOpen=savedMenuOpen===idx?-1:idx;render({key:"idx",value:String(idx)});return;}
   if(action==="saved-go"){
     const idx=Number(button.dataset.idx);
     const item=routes[idx];
     if(!item)return;
-    openSavedCourse(idx);
+    openSavedCourse(idx,false);
     state.time=nowSlot();
     if(item.mode==="hallasan"){hallaStart=hallaNowStart();persistHalla();}
     return;
@@ -4155,6 +4267,11 @@ dialog.addEventListener("click",event=>{
   if(itinerary.has(key))itinerary.delete(key);else itinerary.add(key);
   persist(itineraryStorageKey,[...itinerary]);render();showPlace(id,region);
   dialog.querySelector("[data-itinerary]").focus();
+});
+document.addEventListener("click",event=>{
+  if(savedMenuOpen<0||current!=="saved")return;
+  if(event.target.closest(".sv-menu,[data-action='saved-menu']"))return;
+  savedMenuOpen=-1;render();
 });
 notice.addEventListener("click",event=>{
   if(event.target.closest("[data-undo]")){const restore=undoAction;undoAction=null;restore?.();notice.hidden=true;return;}
