@@ -85,18 +85,13 @@
                                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-brand">
                                         <rect key="frame" x="0.0" y="7" width="107.33333333333333" height="30"/>
                                         <subviews>
-                                            <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-logo">
+                                            <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-logo" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
                                                 <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
-                                                <color key="backgroundColor" red="0.95999999999999996" green="0.64000000000000001" blue="0.35999999999999999" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
                                                     <constraint firstAttribute="width" constant="30" id="HOM-VC-001-c7"/>
                                                     <constraint firstAttribute="height" constant="30" id="HOM-VC-001-c8"/>
                                                 </constraints>
-                                                <userDefinedRuntimeAttributes>
-                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                        <real key="value" value="9"/>
-                                                    </userDefinedRuntimeAttribute>
-                                                </userDefinedRuntimeAttributes>
                                             </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-brand-label">
                                                 <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
