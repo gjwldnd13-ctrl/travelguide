@@ -146,6 +146,15 @@ final class HomeViewController: ViewController {
 
     // MARK: - 권역 선택
 
+    private static let hallasanSegue = "HOM-VC-001-hallasan-segue"
+
+    /// 한라산 권역에서는 코스 버튼이 일반 코스 만들기 대신 한라산 정보 화면으로 이동한다.
+    override func shouldPerformSegue(withIdentifier identifier: String, sender: Any?) -> Bool {
+        guard currentRegion == .hallasan, identifier != Self.hallasanSegue else { return true }
+        performSegue(withIdentifier: Self.hallasanSegue, sender: sender)
+        return false
+    }
+
     private func select(_ region: JejuRegion) {
         guard region != currentRegion else { return }
         chipsCollectionView.selectItem(at: IndexPath(item: region.rawValue, section: 0),

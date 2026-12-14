@@ -351,7 +351,7 @@ final class RainyPlacesViewController: PlaceListViewController {
     override var segmentTitles: [String]? { ["즐기기", "쉬기"] }
 
     override func entries(forSegment index: Int) -> [Place] {
-        index == 0 ? JejuSample.rainEntries : JejuSample.indoorEntries
+        index == 0 ? JejuSample.rainPlaces : JejuSample.indoorEntries
     }
 
     /// 날씨 지도에서 "쉬기"로 들어오면 쉬기 탭부터 보여 준다.

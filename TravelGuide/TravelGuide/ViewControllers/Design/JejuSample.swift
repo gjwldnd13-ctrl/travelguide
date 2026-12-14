@@ -1,13 +1,47 @@
 import UIKit
 import CoreLocation
 
+struct HallaSaved: Codable, Equatable {
+    let courseID: String
+    let startHour: Int
+    let before: [String]
+    let after: [String]
+}
+
+/// 저장한 코스. JourneyStore가 Core Data에 저장한다.
 struct SavedCourse: Codable, Equatable {
     let key: String
     let title: String
     let mode: String
     let transport: String
     let ids: [String]
+    /// 한라산 코스일 때만 있다. 이전에 저장한 코스에는 없으므로 옵셔널이다.
+    var halla: HallaSaved? = nil
 }
+
+extension SavedCourse {
+    /// 저장 목록과 마이 화면에 보여 주는 경로 요약.
+    var routeSummary: String {
+        guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
+            return PlaceCatalog.shared.resolve(ids).map(\.name).joined(separator: " → ")
+        }
+        func names(_ ids: [String]) -> String { ids.compactMap { HallaExtras.resolve($0)?.title }.joined(separator: " → ") }
+        var lines: [String] = []
+        if !halla.before.isEmpty { lines.append("산행 전 · \(names(halla.before))") }
+        lines.append("\(course.trailhead) → \(course.gateName) → \(course.downName)")
+        if !halla.after.isEmpty { lines.append("하산 후 · \(names(halla.after))") }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 요약 아래 한 줄. 한라산은 출발 시각과 거리, 그 밖의 코스는 이동수단과 이동 시간.
+    var factsLine: String {
+        guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
+            return "\(transport) · 이동 약 \(JejuSample.totalMinutes(ids: ids, transport: transport))분 · \(ids.count)곳"
+        }
+        return "한라산 · \(String(format: "%02d", halla.startHour)):00 출발 · 편도 \(course.km)km · 왕복 약 \(HallaPlanner.duration(course.totalMinutes))"
+    }
+}
+
 
 extension Place {
     func distance(to other: Place) -> Double {
@@ -31,12 +65,15 @@ struct JejuWeatherPreview {
 enum JejuSample {
     static var selectedPlace: Place?
     // 기존 화면의 표시 형식을 유지하고 장소 원본은 ID로 다시 찾는다.
-    static var selectedEntry: LegacyPlaceEntry? {
-        guard let place = selectedPlace else { return nil }
-        return LegacyPlaceEntry(place: PlaceCatalog.shared.byID[place.id] ?? place)
+    static var selectedEntry: PlaceEntry? {
+        get {
+            guard let place = selectedPlace else { return nil }
+            return PlaceEntry(place: PlaceCatalog.shared.byID[place.id] ?? place)
+        }
+        set { selectedPlace = newValue?.place }
     }
-    static var discoverEntries: [LegacyPlaceEntry] {
-        [LegacyPlaceEntry(place: catalogPlaces.first)]
+    static var discoverEntries: [PlaceEntry] {
+        [PlaceEntry(place: catalogPlaces.first)]
     }
     static var weatherIndex = 0
     static var categoryIndex = 0
@@ -44,7 +81,10 @@ enum JejuSample {
 
     static var catalogPlaces: [Place] { PlaceCatalog.shared.places }
     static let discoverFilters = ["전체", "맛집·시장", "카페·공원", "산책·액티비티", "문화·관광", "한라산", "숙소", "편의시설"]
-    static var rainEntries: [Place] { catalogPlaces.filter { $0.moodTags.contains("비 오는 날에 좋음") } }
+    static var rainEntries: (enjoy: [PlaceEntry], rest: [PlaceEntry]) {
+        (rainPlaces.map { PlaceEntry(place: $0) }, indoorEntries.map { PlaceEntry(place: $0) })
+    }
+    static var rainPlaces: [Place] { catalogPlaces.filter { $0.moodTags.contains("비 오는 날에 좋음") } }
     static var indoorEntries: [Place] { catalogPlaces.filter { $0.isIndoor == true } }
 
     private static var destinations: [Place] {
@@ -75,8 +115,8 @@ enum JejuSample {
         var ids = [first.id]
         for (place, _) in nearby {
             if ids.count == count { break }
-            let stops = schedule(ids: ids + [place.id], transport: transport, start: 0)
-            if let last = stops.last, last.arrive + last.stay <= hours * 60 { ids.append(place.id) }
+            let next = schedule(ids: ids + [place.id], transport: transport, start: 0)
+            if let last = next.stops.last, last.arrive + last.stay <= hours * 60 { ids.append(place.id) }
         }
         return ids
     }
@@ -98,11 +138,19 @@ enum JejuSample {
         let arrive: Int
     }
 
+    struct Schedule {
+        let stops: [Stop]
+
+        var travelMinutes: Int {
+            stops.reduce(0) { total, stop in total + stop.travel }
+        }
+    }
+
     /// 출발 위치가 없는 시연 경로는 첫 장소에서 시작한다. 직선거리 기준의 예시 시간이다.
-    static func schedule(ids: [String], transport: String, start: Int) -> [Stop] {
+    static func schedule(ids: [String], transport: String, start: Int) -> Schedule {
         var clock = start
         var previous: Place?
-        return PlaceCatalog.shared.resolve(ids).map { place in
+        let stops = PlaceCatalog.shared.resolve(ids).map { place in
             let meters = previous?.distance(to: place) ?? 0
             let travel = Int(ceil(meters / 500 * factor(transport)))
             let stay = Int(place.expectedVisitMinutes ?? 55)
@@ -111,10 +159,11 @@ enum JejuSample {
             clock = stop.arrive + stay
             return stop
         }
+        return Schedule(stops: stops)
     }
 
     static func totalMinutes(ids: [String], transport: String) -> Int {
-        schedule(ids: ids, transport: transport, start: 0).reduce(0) { $0 + $1.travel }
+        schedule(ids: ids, transport: transport, start: 0).travelMinutes
     }
 
     static let weatherPreviews: [JejuWeatherPreview] = [
@@ -147,11 +196,15 @@ enum JejuSample {
 }
 
 /// 기존 샘플 모델을 참조하는 화면의 호환용 값. 목록 전체를 복제하지 않는다.
-struct LegacyPlaceEntry {
+struct PlaceEntry {
     let place: Place?
     var id: String { place?.id ?? "" }
     var title: String { place?.name ?? "장소 정보 없음" }
     var image: UIImage? { place?.image }
+    static func find(_ id: String) -> PlaceEntry? {
+        PlaceCatalog.shared.byID[id].map { PlaceEntry(place: $0) }
+    }
+    var filter: String { place?.filter ?? "" }
     var badge: String { place?.categoryName ?? "미확인" }
     var isIndoor: Bool { place?.isIndoor == true }
     var stayMinutes: Int64 { place?.expectedVisitMinutes ?? 55 }
@@ -165,4 +218,21 @@ enum Itinerary {
         guard PlaceCatalog.shared.byID[id] != nil else { return }
         JourneyStore.shared.toggle(.itinerary, id: id)
     }
+}
+
+/// 한라산과 일반 코스가 같은 저장 목록을 사용한다.
+enum SavedCourses {
+    static var all: [SavedCourse] { JourneyStore.shared.courses }
+    static func contains(_ key: String) -> Bool { all.contains { $0.key == key } }
+
+    @discardableResult
+    static func toggle(_ course: SavedCourse) -> Bool {
+        JourneyStore.shared.toggle(.course, id: course.key, course: course)
+        return contains(course.key)
+    }
+}
+
+enum FavoritePlaces {
+    static var ids: [String] { JourneyStore.shared.ids(.favorite) }
+    static var entries: [PlaceEntry] { ids.compactMap { PlaceEntry.find($0) } }
 }

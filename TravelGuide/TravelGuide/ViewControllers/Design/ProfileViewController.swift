@@ -5,10 +5,10 @@ final class ProfileViewController: PageViewController {
     private static let onboardingSegue = "PRO-VC-001-button-1-segue"
 
     override func buildContent() -> [UIView] {
-        let courses = JourneyStore.shared.courses
+        let courses = SavedCourses.all
         return [
             heading("마이", size: 34),
-            stats(courses: courses.count, places: JourneyStore.shared.ids(.favorite).count, itinerary: JourneyStore.shared.ids(.itinerary).count),
+            stats(courses: courses.count, places: FavoritePlaces.ids.count, itinerary: JourneyStore.shared.ids(.itinerary).count),
             recentCourse(courses.last),
             preferenceCard(),
             notesCard(),
@@ -35,7 +35,7 @@ final class ProfileViewController: PageViewController {
         let title = JejuUI.label("최근 저장한 코스", size: 18, weight: .heavy, color: pagePalette.ink)
         let body: UILabel
         if let course {
-            body = bodyText("\(course.title)\n\(PlaceCatalog.shared.resolve(course.ids).map(\.name).joined(separator: " → "))", size: 14)
+            body = bodyText("\(course.title)\n\(course.routeSummary)", size: 14)
         } else {
             body = bodyText("아직 저장한 코스가 없어요. 코스 화면에서 ‘코스 저장’을 눌러 보세요.", size: 14)
         }
