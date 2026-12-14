@@ -96,6 +96,13 @@ struct HallaFacility {
     let kind: Kind
 }
 
+/// 코스 일정의 한 단계(출발, 입산 마감 지점, 하산 시작 지점, 복귀).
+struct HallaStage {
+    let name: String
+    let note: String
+    let art: String
+}
+
 /// 출발 시각과 계절로 계산한 입산 상태.
 struct HallaEntry {
     /// 입산 마감 시각(예: "12:00").
@@ -154,6 +161,19 @@ struct HallaPlanner {
                           late: reachTop > downLimit)
     }
 
+    /// 코스의 4단계 일정. 시각은 출발 시각에 오르는 시간과 왕복 시간을 더해 계산한다.
+    func stages(for course: HallaCourse) -> [HallaStage] {
+        let start = startHour * 60
+        let index = season.rawValue
+        return [
+            HallaStage(name: course.trailhead, note: "출발 \(Self.clock(start))", art: course.art),
+            HallaStage(name: course.gateName, note: "입산 마감 \(course.gate[index])", art: "ArtForest"),
+            HallaStage(name: course.downName,
+                       note: "도착 예상 \(Self.clock(start + course.upMinutes)) · 하산 시작 마감 \(course.down[index])", art: "ArtTerrain"),
+            HallaStage(name: "\(course.trailhead) 복귀", note: "복귀 예상 \(Self.clock(start + course.totalMinutes))", art: course.art),
+        ]
+    }
+
     /// 목표에 맞는 코스를 고른다. 입산할 수 있는 첫 코스를 쓰고, 없으면 가장 짧은 코스로 돌아간다.
     func recommended() -> HallaCourse {
         let fallback = data.courses.last!
@@ -177,7 +197,8 @@ struct HallaPlanner {
     }
 
     static func clock(_ total: Int) -> String {
-        String(format: "%02d:%02d", total / 60, total % 60)
+        let day = ((total % 1440) + 1440) % 1440
+        return String(format: "%02d:%02d", day / 60, day % 60)
     }
 
     static func duration(_ minutes: Int) -> String {

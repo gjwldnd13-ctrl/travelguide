@@ -50,9 +50,13 @@ final class SavedViewController: PageViewController {
 
     private func courseCard(_ course: SavedCourse) -> UIView {
         let title = JejuUI.label(course.title, size: 18, weight: .heavy, color: pagePalette.ink, lines: 0)
-        let route = bodyText(course.ids.map { JejuSample.place($0).name }.joined(separator: " → "), size: 14)
-        let minutes = JejuSample.totalMinutes(ids: course.ids, transport: course.transport)
-        let facts = bodyText("\(course.transport) · 이동 약 \(minutes)분 · \(course.ids.count)곳", size: 13)
+        let routeLines = course.routeSummary.components(separatedBy: "\n").map { line -> UILabel in
+            let label = bodyText(line, size: 14)
+            label.setContentCompressionResistancePriority(.required, for: .vertical)
+            return label
+        }
+        let route = JejuUI.stack(.vertical, spacing: 2, routeLines)
+        let facts = bodyText(course.factsLine, size: 13)
 
         var config = UIButton.Configuration.plain()
         config.image = UIImage(systemName: "heart.fill", withConfiguration: UIImage.SymbolConfiguration(weight: .bold))
@@ -65,10 +69,20 @@ final class SavedViewController: PageViewController {
         }, for: .touchUpInside)
         remove.setContentHuggingPriority(.required, for: .horizontal)
 
+        // 글이 길어도 카드 너비에 맞춰 줄바꿈되도록 글 묶음을 카드에 바로 붙이고, 하트는 오른쪽 위에 겹쳐 둔다.
         let text = JejuUI.stack(.vertical, spacing: 4, [title, route, facts])
-        let row = JejuUI.stack(.horizontal, spacing: 8, [text, remove])
-        row.alignment = .top
-        return cardContainer(row)
+        text.isLayoutMarginsRelativeArrangement = true
+        text.layoutMargins = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 40)
+        let card = cardContainer(text)
+        remove.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(remove)
+        NSLayoutConstraint.activate([
+            remove.topAnchor.constraint(equalTo: card.topAnchor, constant: 6),
+            remove.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -6),
+            remove.widthAnchor.constraint(equalToConstant: 44),
+            remove.heightAnchor.constraint(equalToConstant: 44),
+        ])
+        return card
     }
 
     private func placeRow(_ entry: PlaceEntry) -> UIView {
