@@ -1,4 +1,5 @@
 import UIKit
+import MapKit
 
 /// 장소 카드 목록 화면의 공통 구현. 제목, 검색, 분류 칩, 카드 목록으로 구성된다.
 /// `DiscoverListViewController`(내 취향의 로컬 발견)와 `RainyPlacesViewController`(비 오는 날 갈 곳)가 상속한다.
@@ -33,14 +34,41 @@ class PlaceListViewController: PageViewController {
     private var query = ""
     private var page = 0
     func resetPage() { page = 0 }
-    private let pageSize = 12
+    private var discovery: DiscoverListViewController? { self as? DiscoverListViewController }
+    private var pageSize: Int { discovery == nil ? 12 : 10 }
+    private var currentTheme: TravelPreference? {
+        guard discovery != nil, filterIndex > 0 else { return nil }
+        return TravelPreference.allCases[filterIndex - 1]
+    }
+    private var photoHeights: [NSLayoutConstraint] = []
+    private var cardPhotoHeight: CGFloat {
+        guard discovery != nil else { return 190 }
+        return view.bounds.width >= 730 && view.bounds.height <= 850 ? 118 : 158
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // iPad 가로에서 첫 카드의 버튼까지 보이게 하고 회전해도 이미지 선택은 유지한다.
+        let height = cardPhotoHeight
+        for constraint in photoHeights where constraint.constant != height { constraint.constant = height }
+    }
+
     private let listStack = JejuUI.stack(.vertical, spacing: 16)
     private let countLabel = JejuUI.label(size: 20, weight: .heavy, color: .black)
 
     private var visibleEntries: [Place] {
         let name = filters.isEmpty ? "전체" : filters[filterIndex]
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        return entries(forSegment: segmentIndex).filter { entry in
+        let entries = entries(forSegment: segmentIndex)
+        if let discovery {
+            let theme = currentTheme
+            if theme == nil && trimmed.isEmpty { return entries }
+            return entries.filter { place in
+                guard theme?.matches(place) ?? true else { return false }
+                return trimmed.isEmpty || discovery.matches(place, query: trimmed)
+            }
+        }
+        return entries.filter { entry in
             (name == "전체" || entry.filter == name) &&
             entry.matches(trimmed)
         }
@@ -49,11 +77,14 @@ class PlaceListViewController: PageViewController {
     // MARK: 내용
 
     override func buildContent() -> [UIView] {
-        let eyebrowLabel = JejuUI.label(eyebrow, size: 13, weight: .heavy, color: pagePalette.highlight)
-        eyebrowLabel.attributedText = NSAttributedString(string: eyebrow, attributes: [
-            .kern: 2.2, .font: UIFont.systemFont(ofSize: 13, weight: .heavy), .foregroundColor: pagePalette.highlight,
-        ])
-        var views: [UIView] = [eyebrowLabel, heading(headline, size: 32), bodyText(subtitle, size: 14)]
+        var views = [UIView]()
+        if discovery == nil {
+            let eyebrowLabel = JejuUI.label(eyebrow, size: 13, weight: .heavy, color: pagePalette.highlight)
+            eyebrowLabel.attributedText = NSAttributedString(string: eyebrow, attributes: [
+                .kern: 2.2, .font: UIFont.systemFont(ofSize: 13, weight: .heavy), .foregroundColor: pagePalette.highlight,
+            ])
+            views = [eyebrowLabel, heading(headline, size: 32), bodyText(subtitle, size: 14)]
+        }
         if let titles = segmentTitles { views.append(segment(titles)) }
         views.append(searchBox())
         if filters.count > 1 { views.append(chipScroller()) }
@@ -90,6 +121,10 @@ class PlaceListViewController: PageViewController {
     private func searchBox() -> UIView {
         let field = UITextField()
         field.placeholder = searchPlaceholder
+        if discovery != nil {
+            field.attributedPlaceholder = NSAttributedString(string: searchPlaceholder,
+                                                             attributes: [.foregroundColor: pagePalette.muted])
+        }
         field.font = .systemFont(ofSize: 15)
         field.textColor = pagePalette.ink
         field.text = query
@@ -100,7 +135,14 @@ class PlaceListViewController: PageViewController {
         icon.tintColor = pagePalette.muted
         icon.contentMode = .center
         icon.frame = CGRect(x: 0, y: 0, width: 30, height: 20)
-        field.leftView = icon
+        if discovery != nil {
+            let spacer = UIView(frame: CGRect(x: 0, y: 0, width: 30, height: 22))
+            spacer.addSubview(icon)
+            icon.frame = CGRect(x: 0, y: 2, width: 18, height: 18)
+            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 13)
+            field.leftView = spacer
+        }
+        if discovery == nil { field.leftView = icon }
         field.accessibilityLabel = searchPlaceholder
         field.addAction(UIAction { [weak self, weak field] _ in
             self?.page = 0
@@ -108,39 +150,57 @@ class PlaceListViewController: PageViewController {
             self?.updateList()
         }, for: .editingChanged)
         field.addAction(UIAction { [weak field] _ in field?.resignFirstResponder() }, for: .editingDidEndOnExit)
-        let box = cardContainer(field, padding: 14, radius: 26)
-        box.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
+        let box = cardContainer(field, padding: discovery == nil ? 14 : 11, radius: discovery == nil ? 26 : 16)
+        box.heightAnchor.constraint(greaterThanOrEqualToConstant: discovery == nil ? 54 : 48).isActive = true
         return box
     }
+
+    private var chipButtons = [UIButton]()
 
     private func chipScroller() -> UIView {
         let scroll = UIScrollView()
         scroll.showsHorizontalScrollIndicator = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
         let row = JejuUI.stack(.horizontal, spacing: 8)
+        var buttons = [UIButton]()
         for (index, name) in filters.enumerated() {
             var config = UIButton.Configuration.filled()
             config.cornerStyle = .capsule
             config.baseBackgroundColor = index == filterIndex ? pagePalette.accent : UIColor(hex: 0xF2EBE3)
             config.baseForegroundColor = index == filterIndex ? .white : pagePalette.ink
-            config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 18, bottom: 12, trailing: 18)
+            config.contentInsets = NSDirectionalEdgeInsets(top: 9, leading: 13, bottom: 9, trailing: 13)
             config.background.strokeColor = index == filterIndex ? pagePalette.accent : pagePalette.line
             config.background.strokeWidth = 1
             var title = AttributedString(name)
-            title.font = .systemFont(ofSize: 15, weight: .heavy)
+            title.font = .systemFont(ofSize: 13, weight: .heavy)
             config.attributedTitle = title
             let button = UIButton(configuration: config)
-            button.addAction(UIAction { [weak self] _ in
-                self?.page = 0
-                self?.filterIndex = index
-                self?.reload()
+            let width = (name as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 13, weight: .heavy)]).width
+            button.widthAnchor.constraint(equalToConstant: ceil(width) + 28).isActive = true
+            button.addAction(UIAction { [weak self, weak scroll, weak button] _ in
+                guard let self else { return }
+                if let scroll, let button {
+                    scroll.scrollRectToVisible(button.convert(button.bounds, to: scroll).insetBy(dx: -4, dy: 0), animated: true)
+                }
+                self.page = 0
+                self.filterIndex = index
+                for (position, item) in self.chipButtons.enumerated() {
+                    let selected = position == index
+                    item.configuration?.baseBackgroundColor = selected ? self.pagePalette.accent : UIColor(hex: 0xF2EBE3)
+                    item.configuration?.baseForegroundColor = selected ? .white : self.pagePalette.ink
+                    item.configuration?.background.strokeColor = selected ? self.pagePalette.accent : self.pagePalette.line
+                    item.accessibilityTraits = selected ? [.button, .selected] : .button
+                }
+                self.updateList()
             }, for: .touchUpInside)
             button.accessibilityTraits = index == filterIndex ? [.button, .selected] : .button
+            buttons.append(button)
             row.addArrangedSubview(button)
         }
+        chipButtons = buttons
         scroll.addSubview(row)
         NSLayoutConstraint.activate([
-            scroll.heightAnchor.constraint(equalToConstant: 48),
+            scroll.heightAnchor.constraint(equalToConstant: 40),
             row.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             row.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
             row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
@@ -151,19 +211,44 @@ class PlaceListViewController: PageViewController {
     }
 
     private func countHeader() -> UIView {
+        if discovery != nil {
+            let group = JejuUI.stack(.vertical, spacing: 4, [countLabel, bodyText(listHint, size: 13)])
+            group.isLayoutMarginsRelativeArrangement = true
+            group.layoutMargins = UIEdgeInsets(top: 9, left: 14, bottom: 9, right: 14)
+            group.backgroundColor = pagePalette.card.withAlphaComponent(0.93)
+            group.layer.cornerRadius = 15
+            return group
+        }
         countLabel.textColor = pagePalette.ink
         return JejuUI.stack(.vertical, spacing: 4, [countLabel, bodyText(listHint, size: 14)])
     }
 
     fileprivate func updateList() {
-        let items = visibleEntries
+        var items = visibleEntries
+        if let discovery {
+            // 예: 성산일출봉을 검색하면 주변 상점도 나오므로 정확히 일치하는 지명을 우선한다.
+            let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            let exact = term.isEmpty ? [] : Array(items.indices.lazy.filter { items[$0].name == term }.prefix(2))
+            if exact.count == 1, let index = exact.first, index != 0 {
+                let match = items.remove(at: index)
+                items.insert(match, at: 0)
+            }
+            let hasMatch = items.count == 1 || exact.count == 1
+            discovery.updateBackdrop(theme: currentTheme, place: hasMatch ? items.first : nil)
+        }
+        let lastPage = max(0, (items.count - 1) / pageSize)
+        page = min(page, lastPage)
+        let visible = items.dropFirst(page * pageSize).prefix(pageSize)
+        let count = items.count
+        let size: CGFloat = discovery == nil ? 22 : 18
         let text = NSMutableAttributedString(string: "당신을 위한 장소 ", attributes: [
-            .font: UIFont.systemFont(ofSize: 22, weight: .heavy), .foregroundColor: pagePalette.ink,
+            .font: UIFont.systemFont(ofSize: size, weight: .heavy), .foregroundColor: pagePalette.ink,
         ])
-        text.append(NSAttributedString(string: "\(items.count)", attributes: [
-            .font: UIFont.systemFont(ofSize: 22, weight: .heavy), .foregroundColor: pagePalette.highlight,
+        text.append(NSAttributedString(string: "\(count)", attributes: [
+            .font: UIFont.systemFont(ofSize: size, weight: .heavy), .foregroundColor: pagePalette.highlight,
         ]))
         countLabel.attributedText = text
+        photoHeights.removeAll()
         listStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let error = JourneyStore.shared.errorMessage { listStack.addArrangedSubview(bodyText(error)) }
         if PlaceCatalog.shared.places.isEmpty {
@@ -171,11 +256,23 @@ class PlaceListViewController: PageViewController {
             return
         }
         if items.isEmpty {
-            listStack.addArrangedSubview(bodyText("조건에 맞는 장소가 없어요. 다른 분류를 골라 보세요."))
+            if discovery != nil {
+                let reset = actionButton("검색어와 테마 초기화", filled: false) { [weak self] in
+                    guard let self else { return }
+                    self.query = ""
+                    self.filterIndex = 0
+                    self.resetPage()
+                    self.reload()
+                    self.scrollView.setContentOffset(.zero, animated: false)
+                }
+                let empty = JejuUI.stack(.vertical, spacing: 14, [bodyText("검색 결과가 없어요", size: 17), reset])
+                listStack.addArrangedSubview(cardContainer(empty))
+            } else {
+                listStack.addArrangedSubview(bodyText("조건에 맞는 장소가 없어요. 다른 분류를 골라 보세요."))
+            }
+            return
         }
-        let lastPage = max(0, (items.count - 1) / pageSize)
-        page = min(page, lastPage)
-        let cards = items.dropFirst(page * pageSize).prefix(pageSize).map(placeCard)
+        let cards = visible.map(placeCard)
         let rows = self is DiscoverListViewController ? AdaptiveCardRow.rows(cards) : cards
         rows.forEach { listStack.addArrangedSubview($0) }
         if lastPage > 0 {
@@ -183,9 +280,11 @@ class PlaceListViewController: PageViewController {
             let next = actionButton("다음", filled: true) { [weak self] in self?.movePage(1) }
             previous.isEnabled = page > 0
             next.isEnabled = page < lastPage
-            let label = bodyText("\(page + 1) / \(lastPage + 1)")
+            let total = discovery == nil ? "" : "전체 \(items.count)곳\n"
+            let label = bodyText(total + "\(page + 1) / \(lastPage + 1)")
             label.textAlignment = .center
-            listStack.addArrangedSubview(JejuUI.stack(.horizontal, spacing: 8, [previous, label, next]).distributed())
+            let controls = JejuUI.stack(.horizontal, spacing: 8, [previous, label, next]).distributed()
+            listStack.addArrangedSubview(discovery == nil ? controls : cardContainer(controls, padding: 10))
         }
     }
 
@@ -210,24 +309,32 @@ class PlaceListViewController: PageViewController {
         photo.clipsToBounds = true
         photo.translatesAutoresizingMaskIntoConstraints = false
 
-        let badge = PaddedLabel(text: entry.categoryName + " · 대표 이미지", size: 13, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9))
-        PlacePhoto.show(entry, in: photo, seed: photoSeed) { [weak badge] in
-            badge?.setText(entry.categoryName)
+        let theme = currentTheme ?? TravelPreference.allCases.first { $0.matches(entry) }
+        let badgeTitle = discovery == nil ? entry.categoryName : (theme?.badgeTitle ?? entry.categoryName)
+        let badge = PaddedLabel(text: discovery == nil ? entry.categoryName + " · 대표 이미지" : badgeTitle, size: 13, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9))
+        let credit = PaddedLabel(text: "대표 이미지", size: 10, weight: .medium, color: .white, background: .black.withAlphaComponent(0.55))
+        credit.translatesAutoresizingMaskIntoConstraints = false
+        credit.isHidden = discovery == nil
+        PlacePhoto.show(entry, in: photo, seed: photoSeed) { [weak badge, weak credit] in
+            badge?.setText(badgeTitle)
+            credit?.isHidden = true
         }
         badge.layer.cornerRadius = 16
         badge.translatesAutoresizingMaskIntoConstraints = false
         let heart = favoriteButton(entry)
 
-        let title = JejuUI.label(entry.name, size: 20, weight: .heavy, color: pagePalette.ink, lines: 0)
+        let title = JejuUI.label(entry.name, size: discovery == nil ? 20 : 17, weight: .heavy, color: pagePalette.ink, lines: 0)
         let place = PaddedLabel(text: entry.indoorLabel, size: 12, weight: .heavy,
                                 color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFEBDD))
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let titleRow = JejuUI.stack(.horizontal, spacing: 8, [title, place])
         titleRow.alignment = .center
-        let summary = bodyText(entry.address, size: 14)
+        let summary = bodyText(discovery?.summary(for: entry) ?? entry.address, size: discovery == nil ? 14 : 13)
+        if discovery != nil { summary.numberOfLines = 2 }
+        let secondaryTag = discovery == nil ? (entry.district ?? entry.categoryName) : "로컬 큐레이션"
         let tags = JejuUI.stack(.horizontal, spacing: 6, [
             PaddedLabel(text: entry.visitLabel, size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xEFE9E0)),
-            PaddedLabel(text: entry.district ?? entry.categoryName, size: 12, weight: .heavy, color: pagePalette.accent, background: UIColor(hex: 0xE8EBFF)),
+            PaddedLabel(text: secondaryTag, size: 12, weight: .heavy, color: pagePalette.accent, background: UIColor(hex: 0xE8EBFF)),
             UIView(),
         ])
 
@@ -243,29 +350,43 @@ class PlaceListViewController: PageViewController {
                     as? RecommendationViewController else { return openDetail() }
             sheet.entry = entry
             sheet.seed = self.photoSeed
+            sheet.owner = self.discovery
             sheet.detail = openDetail
             sheet.changed = { [weak self] in self?.updateList() }
             sheet.modalPresentationStyle = .formSheet
             sheet.preferredContentSize = CGSize(width: 490, height: 720)
             self.present(sheet, animated: true)
         }
-        let added = JourneyStore.shared.ids(.itinerary).contains(entry.id)
+        let ids = discovery?.courseIDs ?? JourneyStore.shared.ids(.itinerary)
+        let added = ids.contains(entry.id)
         let add = actionButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true) { [weak self] in
-            JourneyStore.shared.toggle(.itinerary, id: entry.id)
-            self?.updateList()
+            if let discovery = self?.discovery {
+                discovery.changeCourse(entry.id)
+            } else {
+                JourneyStore.shared.toggle(.itinerary, id: entry.id)
+                self?.updateList()
+            }
         }
+        add.isEnabled = !(discover && added && ids.count == 1)
         let buttons = JejuUI.stack(.horizontal, spacing: 10, [why, add]).distributed()
 
-        let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags, buttons])
+        let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags])
+        if discover { body.addArrangedSubview(discoveryHours(entry)) }
+        body.addArrangedSubview(buttons)
         body.isLayoutMarginsRelativeArrangement = true
-        body.layoutMargins = UIEdgeInsets(top: 16, left: 18, bottom: 18, right: 18)
+        body.layoutMargins = discover ? UIEdgeInsets(top: 14, left: 15, bottom: 14, right: 15)
+            : UIEdgeInsets(top: 16, left: 18, bottom: 18, right: 18)
 
-        [photo, badge, heart, body].forEach(card.addSubview)
+        let photoHeight = photo.heightAnchor.constraint(equalToConstant: cardPhotoHeight)
+        if discover { photoHeights.append(photoHeight) }
+        [photo, badge, heart, body, credit].forEach(card.addSubview)
         NSLayoutConstraint.activate([
             photo.topAnchor.constraint(equalTo: card.topAnchor),
             photo.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             photo.trailingAnchor.constraint(equalTo: card.trailingAnchor),
-            photo.heightAnchor.constraint(equalToConstant: 190),
+            photoHeight,
+            credit.trailingAnchor.constraint(equalTo: photo.trailingAnchor, constant: -10),
+            credit.bottomAnchor.constraint(equalTo: photo.bottomAnchor, constant: -8),
             badge.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
             badge.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
             heart.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
@@ -283,7 +404,7 @@ class PlaceListViewController: PageViewController {
         let liked = JourneyStore.shared.ids(.favorite).contains(entry.id)
         config.image = UIImage(systemName: liked ? "heart.fill" : "heart", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .bold))
         config.baseBackgroundColor = UIColor(hex: 0xFCF7F0, alpha: 0.92)
-        config.baseForegroundColor = liked ? UIColor(hex: 0xD6336C) : pagePalette.ink
+        config.baseForegroundColor = liked ? (discovery == nil ? UIColor(hex: 0xD6336C) : pagePalette.highlight) : pagePalette.ink
         config.cornerStyle = .capsule
         let button = UIButton(configuration: config)
         button.translatesAutoresizingMaskIntoConstraints = false
@@ -302,11 +423,11 @@ class PlaceListViewController: PageViewController {
         config.baseBackgroundColor = pagePalette.accent
         config.baseForegroundColor = filled ? .white : pagePalette.accent
         var text = AttributedString(title)
-        text.font = .systemFont(ofSize: 15, weight: .heavy)
+        text.font = .systemFont(ofSize: discovery == nil ? 15 : 13, weight: .heavy)
         config.attributedTitle = text
         let button = UIButton(configuration: config)
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        button.heightAnchor.constraint(equalToConstant: discovery == nil ? 52 : 44).isActive = true
         if !filled {
             button.layer.cornerRadius = 16
             button.layer.borderWidth = 1.5
@@ -317,16 +438,148 @@ class PlaceListViewController: PageViewController {
     }
 }
 
+private extension PageViewController {
+    func discoveryHours(_ place: Place) -> UIView {
+        // 로컬 코스 화면의 시연 출발 시간과 같은 제주 시각을 사용한다.
+        let startMinutes = 15 * 60 + 30
+        let start = OpeningHoursWarning.jejuCalendar.startOfDay(for: Date()).addingTimeInterval(TimeInterval(startMinutes * 60))
+        let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: start, stay: place.expectedVisitMinutes)
+        let text = status.text == OpeningHoursWarning.unverified.rawValue || place.openingHours.status == "alwaysOpen"
+            ? status.text : JejuSample.clockText(startMinutes) + " 기준 · " + status.text
+        let color = status.warning ? UIColor(hex: 0xAE302A) : pagePalette.muted
+        return JejuUI.label(text, size: 13, weight: .semibold, color: color, lines: 0)
+    }
+}
+
+private extension TravelPreference {
+    var badgeTitle: String {
+        switch self {
+        case .food: return "🍊 " + title
+        case .rest: return "🌿 " + title
+        case .activity: return "🥾 " + title
+        case .culture: return "🎨 " + title
+        }
+    }
+}
+
 /// 발견 탭의 "내 취향의 로컬 발견" 목록.
 final class DiscoverListViewController: PlaceListViewController {
-    override var eyebrow: String { "LOCAL DISCOVERY" }
-    override var headline: String { "유명한 곳 너머,\n진짜 제주다운 발견." }
+    @IBOutlet private weak var backdrop: UIImageView!
+    @IBOutlet private weak var backdropShade: ScrimView!
+    private var backgroundTask: Task<Void, Never>?
+    private var backgroundKey: String?
+
+    // 목록을 다시 그려도 같은 테마와 장소이면 사진을 바꾸지 않는다.
+    fileprivate func updateBackdrop(theme: TravelPreference?, place: Place?) {
+        let group: String
+        if let place {
+            group = TravelBackground.group(for: place)
+        } else {
+            switch theme {
+            case .food: group = "food"
+            case .activity: group = "activity"
+            case .culture: group = "culture"
+            case .rest, nil: group = "nature"
+            }
+        }
+        let key = [theme?.rawValue ?? "all", group, place?.id, place?.imageURL].compactMap { $0 }.joined(separator: "|")
+        guard backgroundKey != key else { return }
+        backgroundKey = key
+        backgroundTask?.cancel()
+        backgroundTask = TravelBackground.show(group, in: backdrop, place: place)
+    }
+
+    @IBOutlet private weak var contextLabel: UILabel!
+    @IBOutlet private weak var kicker: UILabel!
+
+    @IBOutlet private weak var courseNotice: UIButton!
+    private var noticeTask: Task<Void, Never>?
+    private lazy var suggestedIDs = JejuSample.proposal(active: false, hours: 4)
+
+    // 저장 목록에서 따로 연 일정은 바꾸지 않는다.
+    private var activeCourse: LocalCourseViewController? {
+        let stacks = tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
+        return stacks.flatMap(\.viewControllers).compactMap { $0 as? LocalCourseViewController }
+            .first { $0.itineraryIDs == nil }
+    }
+
+    fileprivate var courseIDs: [String] {
+        activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
+    }
+
+    fileprivate func changeCourse(_ id: String, from sheet: RecommendationViewController? = nil) {
+        let ids = courseIDs
+        let remove = ids.contains(id)
+        let next = remove ? ids.filter { $0 != id } : ids + [id]
+        guard !next.isEmpty else { return }
+        if let route = activeCourse {
+            route.replacePlaceIDs(with: next)
+        } else {
+            JejuSample.routeDraft = next
+        }
+        updateList()
+        sheet?.reload()
+        let button: UIButton = sheet?.courseNotice ?? courseNotice
+        noticeTask?.cancel()
+        courseNotice.isHidden = true
+        let message = remove ? "코스에서 뺐어요." : "코스에 담았어요."
+        button.configuration?.baseBackgroundColor = pagePalette.ink
+        button.configuration?.baseForegroundColor = .white
+        button.configuration?.title = message + "   코스 보기 →"
+        button.accessibilityLabel = "코스 보기"
+        button.accessibilityValue = message
+        button.isHidden = false
+        UIAccessibility.post(notification: .announcement, argument: message + " 코스 보기")
+        noticeTask = Task { [weak button] in
+            try? await Task.sleep(for: .milliseconds(3200))
+            if !Task.isCancelled { button?.isHidden = true }
+        }
+    }
+
+    fileprivate func showCourse() {
+        noticeTask?.cancel()
+        courseNotice.isHidden = true
+        go("DIS-VC-002-button-2-segue")
+    }
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        if let destination = segue.destination as? LocalCourseViewController {
+            destination.replacePlaceIDs(with: courseIDs)
+        }
+    }
+
     private var preferences: Set<TravelPreference>?
     private var rankedPlaces = [Place]()
     private var revision: UUID?
+    private var searchText = [String: String]()
+
+    fileprivate func matches(_ place: Place, query: String) -> Bool {
+        if searchText[place.id] == nil {
+            let themes = TravelPreference.allCases.filter { $0.matches(place) }.map(\.title)
+            searchText[place.id] = ([place.name, summary(for: place), place.address, place.filter] + place.moodTags + themes)
+                .joined(separator: "\n")
+        }
+        return searchText[place.id]?.localizedCaseInsensitiveContains(query) == true
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        courseNotice.addAction(UIAction { [weak self] _ in self?.showCourse() }, for: .touchUpInside)
+        let cream = pagePalette.background
+        backdropShade.configure(colors: [0.92, 0.78, 0.12, 0.04].map { cream.withAlphaComponent($0) },
+                                locations: [0, 0.30, 0.46, 1])
+        kicker.attributedText = NSAttributedString(string: "LOCAL DISCOVERY", attributes: [.kern: 1.8])
+        contextLabel.text = "제주 · 취향 기반 장소"
+        if let start = TripStartStore.current, start.source == .gps {
+            let point = CLLocation(latitude: start.coordinate.latitude, longitude: start.coordinate.longitude)
+            Task { [weak self] in
+                guard let request = MKReverseGeocodingRequest(location: point),
+                      let items = try? await request.mapItems,
+                      let city = items.first?.addressRepresentations?.cityName else { return }
+                self?.contextLabel.text = city + " · 취향 기반 장소"
+            }
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(catalogUpdated),
                                                name: PlaceCatalog.didChange, object: nil)
     }
@@ -338,8 +591,13 @@ final class DiscoverListViewController: PlaceListViewController {
     }
 
     private func rankPlaces() {
+        if revision != PlaceCatalog.shared.revision { searchText.removeAll() }
         revision = PlaceCatalog.shared.revision
-        rankedPlaces = TravelPreference.ranked(PlaceCatalog.shared.places, by: TravelPreference.selected)
+        // 취향 일치도가 같은 경우, 체류 시간과 실내외 정보가 모두 있는 카드부터 보여 준다.
+        let places = PlaceCatalog.shared.places
+        let complete = places.filter { $0.expectedVisitMinutes != nil && $0.isIndoor != nil }
+        let remaining = places.filter { $0.expectedVisitMinutes == nil || $0.isIndoor == nil }
+        rankedPlaces = TravelPreference.ranked(complete + remaining, by: TravelPreference.selected)
     }
 
     override func buildContent() -> [UIView] {
@@ -353,13 +611,16 @@ final class DiscoverListViewController: PlaceListViewController {
         return super.buildContent()
     }
 
-    override var subtitle: String {
-        let names = TravelPreference.allCases.filter { preferences?.contains($0) == true }.map(\.title)
-        return names.isEmpty ? "제주 전역의 여행지와 편의시설" : names.joined(separator: ", ") + " 우선"
+    /// 소개 문장이 없는 장소는 확인된 지명, 분류와 태그만 사용한다.
+    fileprivate func summary(for place: Place) -> String {
+        let facts = place.displayTags.joined(separator: " · ")
+        let locality = place.locality
+        return facts.isEmpty ? "\(locality)의 \(place.categoryName)" : "\(locality) · \(place.categoryName) · \(facts)"
     }
-    override var searchPlaceholder: String { "장소명, 지역, 태그로 검색" }
-    override var filters: [String] { JejuSample.discoverFilters }
-    override var listHint: String { "하트로 저장하거나 내 일정에 담아 보세요." }
+
+    override var searchPlaceholder: String { "책방, 카페, 시장을 찾아보세요" }
+    override var filters: [String] { ["전체"] + TravelPreference.allCases.map(\.title) }
+    override var listHint: String { "인기 순위가 아닌 여행 맥락으로 골랐어요." }
     override var detailSegue: String { "DIS-VC-002-button-1-segue" }
     override func entries(forSegment index: Int) -> [Place] { rankedPlaces }
 }
@@ -435,12 +696,18 @@ final class RainyDetailViewController: PlaceDetailViewController {
 
 final class RecommendationViewController: PageViewController {
     var entry: Place?
+    weak var owner: DiscoverListViewController?
+    @IBOutlet fileprivate weak var courseNotice: UIButton!
     var seed = 0
     var changed: (() -> Void)?
     var detail: (() -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        courseNotice.addAction(UIAction { [weak self] _ in
+            guard let self, let owner = self.owner else { return }
+            self.dismiss(animated: true) { owner.showCourse() }
+        }, for: .touchUpInside)
         backButton?.configuration?.image = UIImage(systemName: "xmark")
         backButton?.accessibilityLabel = "닫기"
     }
@@ -461,7 +728,8 @@ final class RecommendationViewController: PageViewController {
             : "선택한 취향 ‘\(matching.joined(separator: ", "))’에 맞는 \(place.categoryName)입니다."
         let facts = [place.filter, place.indoorLabel, place.visitLabel].joined(separator: "  ·  ")
         let liked = JourneyStore.shared.ids(.favorite).contains(place.id)
-        let added = JourneyStore.shared.ids(.itinerary).contains(place.id)
+        let ids = owner?.courseIDs ?? []
+        let added = ids.contains(place.id)
         let actions = JejuUI.stack(.horizontal, spacing: 8, [
             largeButton(liked ? "저장 취소" : "저장", filled: false, symbol: liked ? "heart.fill" : "heart") { [weak self] in
                 self?.toggle(.favorite)
@@ -470,8 +738,9 @@ final class RecommendationViewController: PageViewController {
                 self?.toggle(.itinerary)
             }
         ]).distributed()
+        (actions.arrangedSubviews.last as? UIButton)?.isEnabled = !(added && ids.count == 1)
         return [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
-                bodyText(facts, size: 14), bodyText(place.address), actions,
+                bodyText(facts, size: 14), discoveryHours(place), bodyText(place.address), actions,
                 largeButton("상세 보기", filled: false) { [weak self] in
                     guard let self else { return }
                     self.dismiss(animated: true, completion: self.detail)
@@ -480,6 +749,10 @@ final class RecommendationViewController: PageViewController {
 
     private func toggle(_ kind: JourneyStore.Kind) {
         guard let entry else { return }
+        if kind == .itinerary {
+            owner?.changeCourse(entry.id, from: self)
+            return
+        }
         JourneyStore.shared.toggle(kind, id: entry.id)
         changed?()
         reload()
