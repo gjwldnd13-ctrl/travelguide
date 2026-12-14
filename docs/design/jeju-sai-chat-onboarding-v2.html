@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>제주사이 — 대화형 온보딩 시안</title>
+<title>제주사이 — 화면설계서 반영 시안 (v2)</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#282019;background:#ece7dd;--orange:#b74316;--blue:#224bbb}
 *{box-sizing:border-box}
@@ -883,6 +883,59 @@ li.hl-after.dragging{position:relative;z-index:5;cursor:grabbing;background:var(
 .route-waypoints.hl-stages li:not(.hl-after-add){display:flex;align-items:center;gap:8px}
 .route-waypoints.hl-stages .wp-text{flex:1;min-width:0}
 .route-waypoints.hl-stages .hl-after-add{display:block}
+.sv-page,.my2{display:grid;gap:12px;align-content:start;padding-bottom:28px}
+.sv-title{margin:0;font-size:30px;font-weight:900;letter-spacing:-.05em}
+.sv-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:var(--journey-option)}
+.sv-tabs button{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--journey-muted);font:inherit;font-weight:850}
+.sv-tabs button[aria-pressed="true"]{background:var(--journey-card);color:var(--journey-ink);box-shadow:0 2px 6px #0002}
+.sv-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sv-chip{min-height:36px;padding:0 13px;border:1px solid var(--journey-line);border-radius:99px;background:var(--journey-option);color:var(--journey-ink);font:inherit;font-size:12.5px;font-weight:850}
+.sv-chip[aria-pressed="true"]{background:#3049d8;border-color:#3049d8;color:#fff}
+.sv-card{display:grid;gap:8px;padding:12px;border:1px solid var(--journey-line);border-radius:18px;background:var(--journey-card);color:var(--journey-ink)}
+.sv-card header{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center}
+.sv-thumb{width:64px;height:64px;border-radius:12px;object-fit:cover}
+.sv-main h2{margin:0;font-size:16px;letter-spacing:-.04em}
+.sv-main p{margin:3px 0 0;font-size:12px;color:var(--journey-muted)}
+.sv-main small{display:block;margin-top:2px;font-size:11.5px;color:var(--journey-muted)}
+.sv-badge{display:inline-block;padding:2px 8px;margin-right:4px;border-radius:99px;background:#e8ebff;color:#3049d8;font-size:11px;font-weight:900}
+.sv-badge.w{background:#e3f1de;color:#2f5b29}.sv-badge.h{background:#ffebdd;color:#8f3c14}
+.sv-more{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--journey-muted);font-size:20px;font-weight:900}
+.sv-menu{display:grid;margin:0;padding:4px;list-style:none;border:1px solid var(--journey-line);border-radius:12px;background:var(--journey-option)}
+.sv-menu button{width:100%;min-height:40px;padding:0 12px;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;text-align:left}
+.sv-menu .danger{color:#c0261a}
+.sv-ok{margin:0;padding:8px 10px;border-radius:10px;background:#e3f1de;color:#2f5b29;font-size:12px;font-weight:850}
+.sv-card .route-alert{margin:0}
+.sv-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sv-btns button{min-height:44px;border:1px solid var(--journey-line);border-radius:12px;background:var(--journey-option);color:inherit;font:inherit;font-weight:900}
+.sv-btns .sv-go{background:#ff9f66;border-color:#ff9f66;color:#2b1a0d}
+.sv-empty{display:grid;justify-items:center;gap:8px;padding:56px 20px;text-align:center}
+.sv-empty p{margin:0;color:var(--journey-muted);font-size:13px}
+.sv-circle{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:var(--journey-option);font-size:44px}
+.sv-cta{display:inline-grid;place-items:center;min-height:46px;padding:0 24px;border:0;border-radius:13px;background:#ff9f66;color:#2b1a0d;font:inherit;font-weight:900;text-decoration:none}
+.sv-empty-line{margin:18px 0;text-align:center;color:var(--journey-muted)}
+.sv-places{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.sv-place{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;padding:10px;border:1px solid var(--journey-line);border-radius:16px;background:var(--journey-card);color:var(--journey-ink)}
+.sv-place-main{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.sv-place-main img{width:56px;height:56px;border-radius:12px;object-fit:cover}
+.sv-place-main strong{display:block;font-size:14.5px;letter-spacing:-.03em}.sv-place-main small{display:block;margin-top:2px;font-size:11.5px;color:var(--journey-muted)}
+.sv-heart{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#ed7640;font-size:20px}
+.sv-place-actions{grid-column:1/-1;display:flex;gap:6px}
+.sv-mini{min-height:36px;padding:0 12px;border:1px solid var(--journey-line);border-radius:10px;background:var(--journey-option);color:inherit;font:inherit;font-size:12px;font-weight:850}
+.sv-rename{display:grid;gap:6px;margin:12px 0;font-size:12px;font-weight:850}
+.sv-rename input{min-height:44px;padding:0 12px;border:1px solid var(--journey-line);border-radius:12px;font:inherit;font-size:15px}
+.my2-taste{display:grid;gap:10px}
+.my2-loc{margin:0;font-size:13px;font-weight:850;color:#2f5b29}
+.my2-warn{margin:0;padding:8px 10px;border-radius:10px;background:#ffe3df;color:#c0261a;font-size:12px;font-weight:850}
+.my2-next{margin:0;padding:9px 12px;border-radius:10px;background:#e8ebff;color:#3049d8;font-size:12.5px;font-weight:850}
+.my2 .sv-cta{width:100%}
+.my-stats button{display:grid;gap:2px;padding:12px 6px;border:1px solid var(--journey-line);border-radius:14px;background:var(--journey-card);color:inherit;font:inherit;text-align:center}
+.my-stats button strong{font-size:22px}.my-stats button span{font-size:11.5px;color:var(--journey-muted)}
+.my2-set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--journey-line);font-weight:800;font-size:13.5px}
+.my2-set:last-child{border-bottom:0}
+.my2-fold{border-bottom:1px solid var(--journey-line);padding:8px 0}.my2-fold summary{font-weight:850;cursor:pointer;min-height:32px}
+.my2-danger{width:100%;min-height:44px;margin-top:10px;border:1px solid #e5392b66;border-radius:12px;background:transparent;color:#c0261a;font:inherit;font-weight:900}
+.my2-ver{margin:8px 0 0;text-align:center;font-size:11.5px;color:var(--journey-muted)}
+.notice-undo{margin-left:6px;padding:4px 10px;border:0;border-radius:8px;background:#ffb88a;color:#2b1a0d;font:inherit;font-weight:900}
 .hl-saved-line{margin:6px 0 0;font-size:12.5px;line-height:1.6}
 .my-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .my-stats a{display:grid;justify-items:center;gap:2px;padding:14px 6px;border:1px solid var(--journey-line);border-radius:16px;background:var(--journey-card);color:var(--journey-ink);text-decoration:none}
@@ -1416,6 +1469,29 @@ const I18N_TOKENS4 = [
 ["바람 따라 걷는 코스","A windy walking course","風に沿って歩くコース"],["천천히 머무는 코스","A slow, lingering course","ゆっくり過ごすコース"],["산행 전 ·","Before the hike ·","登山前 ·"],["하산 후 ·","After the hike ·","下山後 ·"],
 ["산행 코스는 고정이에요. 추가한 장소만 끌어서 산행 앞·뒤로 옮길 수 있어요.","The hiking route is fixed. Drag only the places you added to move them before or after the hike.","登山コースは固定です。追加した場所だけをドラッグして、登山の前後に移動できます。"],
 ["⠿ 장소를 끌어서 순서를 바꿀 수 있어요. 터치는 길게 누른 뒤 끌어 주세요.","⠿ Drag places to reorder them. On touch screens, press and hold, then drag.","⠿ 場所をドラッグして順番を変えられます。タッチ操作は長押ししてからドラッグしてください。"],
+["제주사이 — 화면설계서 반영 시안 (v2)","Jeju Sai — Prototype reflecting the screen spec (v2)","済州サイ — 画面設計書反映試作 (v2)"],
+["그대로 지도 열기","Open map as is","このまま地図を開く"],["오늘도 그대로 갈까?","Same as before today?","今日もそのままでいい?"],
+["저장","Saved","保存"],["로컬 무드","Local mood","ローカルムード"],["날씨","Weather","天気"],["코스 만들기","Create a course","コースを作る"],["발견 보기","See Discover","発見を見る"],
+["정렬: 최근 저장순","Sort: most recent","並び順: 保存が新しい順"],["정렬: 이름순","Sort: by name","並び順: 名前順"],["더보기","More","もっと見る"],["저장 종류","Saved type","保存の種類"],["흐름 필터","Flow filter","フロー絞り込み"],["카테고리","Category","カテゴリ"],
+["이름 바꾸기","Rename","名前を変更"],["복제해서 편집","Duplicate and edit","複製して編集"],["이 코스로 출발","Start with this course","このコースで出発"],["열기","Open","開く"],
+["아직 저장한 코스가 없어요","You have no saved courses yet","まだ保存したコースがありません"],["마음에 드는 코스를 만들어 저장해 보세요.","Create a course you like and save it.","お気に入りのコースを作って保存しましょう。"],
+["이 흐름에 저장한 코스가 없어요.","No saved courses in this flow.","このフローに保存したコースはありません。"],["이 카테고리에 좋아요한 장소가 없어요.","No liked places in this category.","このカテゴリにいいねした場所はありません。"],
+["좋아요한 장소가 없어요","No liked places yet","いいねした場所がありません"],["발견에서 ♡를 눌러 장소를 모아 보세요.","Tap ♡ in Discover to collect places.","発見で♡を押して場所を集めましょう。"],
+["맛집","Restaurants","グルメ"],["웰니스","Wellness","ウェルネス"],["액티비티","Activities","アクティビティ"],["문화","Culture","文化"],
+["산행 전에","Before the hike","登山前に"],["하산 후에","After the hike","下山後に"],["좋아요 해제","Remove like","いいねを解除"],["좋아요를 해제했어요.","Removed from liked places.","いいねを解除しました。"],["되돌리기","Undo","元に戻す"],
+["✓ 지금 출발해도 운영 중이에요","✓ Everything is open if you leave now","✓ 今出発しても営業中です"],["⚠ 일부 장소를 찾을 수 없어요","⚠ Some places could not be found","⚠ 一部の場所が見つかりません"],
+["코스 이름 바꾸기","Rename course","コース名を変更"],["이름","Name","名前"],["저장 공간이 가득 찼어요","Saved courses are full","保存がいっぱいです"],["지우고 저장","Delete oldest and save","削除して保存"],
+["마이","My","マイ"],["내 여행 취향","My travel taste","私の旅行の好み"],["여행 취향","Travel taste","旅行の好み"],["위치 권한이 꺼져 있어요. 기본 위치(제주 서부) 기준으로 추천해요.","Location permission is off. Recommendations use the default position (West Jeju).","位置情報の許可がオフです。既定の位置(済州西部)基準でおすすめします。"],
+["취향 다시 설정","Set taste again","好みを再設定"],["다음 취향 확인 · 지금 다시 확인해 주세요","Next taste check · Please check again now","次の好み確認 · 今すぐ確認してください"],
+["저장한 코스","Saved courses","保存したコース"],["좋아요한 장소","Liked places","いいねした場所"],["담은 일정","Added to itinerary","追加した日程"],["최근 저장한 코스","Recently saved courses","最近保存したコース"],
+["여행 기본 설정","Default travel settings","旅行の基本設定"],["한라산 목표","Hallasan goal","漢拏山の目標"],["한라산 출발 시각","Hallasan start time","漢拏山の出発時刻"],
+["앱 설정","App settings","アプリ設定"],["화면","Display","画面"],["라이트","Light","ライト"],["다크","Dark","ダーク"],["위치 권한","Location permission","位置情報の許可"],["허용됨 ›","Allowed ›","許可 ›"],["거부됨 ›","Denied ›","拒否 ›"],["확인 필요 ›","Needs check ›","確認が必要 ›"],["날씨 기준","Weather basis","天気の基準"],
+["안내와 데이터","Info and data","案内とデータ"],["데이터 출처","Data sources","データ出典"],["데이터 초기화","Reset data","データを初期化"],["앱 버전 2.0.0","App version 2.0.0","アプリバージョン 2.0.0"],
+["위치 권한이 꺼져 있어요","Location permission is off","位置情報の許可がオフです"],["브라우저 주소창 왼쪽의 자물쇠(사이트 설정)에서 위치를 허용으로 바꾼 뒤 새로고침해 주세요. 허용하지 않아도 앱은 쓸 수 있지만, 추천 기준이 기본 위치(제주 서부)가 돼요.","Open the lock icon (site settings) left of the address bar, allow location, then reload. You can use the app without it, but recommendations will use the default position (West Jeju).","アドレスバー左の鍵(サイト設定)で位置情報を許可して再読み込みしてください。許可しなくても使えますが、おすすめの基準は既定の位置(済州西部)になります。"],
+["한라산 출발 시각","Hallasan start time","漢拏山の出発時刻"],
+["지난번 취향","Your last taste","前回の好み"],["지금 출발해도 운영 중이에요","Everything is open if you leave now","今出発しても営業中です"],["일부 장소를 찾을 수 없어요","Some places could not be found","一部の場所が見つかりません"],
+["예약 인원, 주차 자리, 숙박·식당 정보는 시연용 예시 값이에요.","Reservation counts, parking spaces, lodging and restaurant info are demo values.","予約人数、駐車スペース、宿泊・食堂の情報はデモ用の例です。"],
+["날씨:","Weather:","天気:"],["지명:","Place names:","地名:"],["한라산 입산 시각:","Hallasan entry times:","漢拏山の入山時刻:"],["한라산 탐방예약시스템","Hallasan Visit Reservation System","漢拏山探訪予約システム"],
 ];
 (() => {
   const ROWS = [...I18N_ROWS, ...I18N_ROWS2, ...I18N_ROWS3, ...I18N_ROWS4];
@@ -1455,6 +1531,17 @@ const I18N_TOKENS4 = [
     }],
     [/^(편도 [\d.]+km) · (왕복 약 .+)$/, (m,L,tr) => `${tr(m[1])} · ${tr(m[2])}`],
     [/^(\d+\. )?(.+) 복귀$/, (m,L,tr) => (m[1]??"") + (L==="en" ? `Return to ${tr(m[2])}` : `${tr(m[2])}に戻る`)],
+    [/^(자동차|버스|도보|자전거) · 이동 약 (\d+)분 · (\d+)곳$/, (m,L,tr) => L==="en" ? `${tr(m[1])} · ~${m[2]} min travel · ${m[3]} stops` : `${tr(m[1])} · 移動 約${m[2]}分 · ${m[3]}か所`],
+    [/^지난번 취향 · (.+)$/, (m,L,tr) => `${L==="en"?"Last time":"前回の好み"} · ${m[1].split(", ").map(tr).join(", ")}`],
+    [/^다음 취향 확인 · (오늘|내일) (\d\d:\d\d)$/, (m,L) => L==="en" ? `Next taste check · ${m[1]==="오늘"?"today":"tomorrow"} ${m[2]}` : `次の好み確認 · ${m[1]==="오늘"?"今日":"明日"} ${m[2]}`],
+    [/^(코스|장소) (\d+)$/, (m,L) => L==="en" ? `${m[1]==="코스"?"Courses":"Places"} ${m[2]}` : `${m[1]==="코스"?"コース":"場所"} ${m[2]}`],
+    [/^날씨 · 플랜 ([AB])$/, (m,L) => L==="en" ? `Weather · Plan ${m[1]}` : `天気 · プラン ${m[1]}`],
+    [/^(\d+)\.(\d+) 저장$/, (m,L) => L==="en" ? `Saved ${m[1]}.${m[2]}` : `${m[1]}.${m[2]} 保存`],
+    [/^(\d\d:00) 출발 · (편도 [\d.]+km)$/, (m,L,tr) => L==="en" ? `Start ${m[1]} · ${tr(m[2])}` : `${m[1]} 出発 · ${tr(m[2])}`],
+    [/^⚠ 지금은 (.+)이라 플랜 B를 추천해요$/, (m,L,tr) => L==="en" ? `⚠ It is ${tr(m[1]).toLowerCase()} now, so Plan B is recommended` : `⚠ 今は${tr(m[1])}なのでプランBをおすすめします`],
+    [/^‘(.+)’ 코스를 삭제했어요\.$/, (m,L,tr) => L==="en" ? `Deleted "${tr(m[1])}".` : `「${tr(m[1])}」を削除しました。`],
+    [/^코스는 최대 (\d+)개까지 저장돼요\. 가장 오래된 코스를 지우고 저장할까요\?$/, (m,L) => L==="en" ? `You can save up to ${m[1]} courses. Delete the oldest and save this one?` : `コースは最大${m[1]}件まで保存できます。最も古いコースを削除して保存しますか?`],
+    [/^(.+) 복사본$/, (m,L,tr) => L==="en" ? `${tr(m[1])} (copy)` : `${tr(m[1])} (コピー)`],
     [/^편도 ([\d.]+)km$/, (m,L) => L==="en" ? `One way ${m[1]} km` : `片道 ${m[1]}km`],
     [/^왕복 약 (.+)$/, (m,L) => L==="en" ? `Round trip ~${dur(m[1],L)}` : `往復 約${dur(m[1],L)}`],
     [/^입산 시작 전이에요 · (\S+)부터 입산$/, (m,L) => L==="en" ? `Before entry hours · entry from ${m[1]}` : `入山開始前 · ${m[1]}から入山`],
@@ -1726,6 +1813,7 @@ async function lookupPlaceName() {
   }catch{ /* The label falls back to the nearest area name. */ }
 }
 let hallaLocateRequested = false;
+let myLocateRequested = false;
 let locateRequested = false;
 let district = "all";
 let linkedTemperature = null;
@@ -1830,11 +1918,12 @@ let journeyRouteDraft=null;
 let toastTimer;
 let swipe;
 // A new visit always starts in light mode. The map toggle applies to the current visit.
-let appearance="light";
+let appearance=(()=>{try{return localStorage.getItem("jejuopseo-journey-theme")==="dark"?"dark":"light";}catch{return "light";}})();
 
 function applyAppearance(next) {
   if(!["light","dark"].includes(next))return;
   appearance=next;
+  try{localStorage.setItem("jejuopseo-journey-theme",appearance);}catch{}
   document.body.dataset.atlasTheme=appearance;
   document.documentElement.dataset.theme=appearance;
   document.documentElement.style.colorScheme=appearance;
@@ -2179,15 +2268,197 @@ function flowRoute() {
   </section>`;
 }
 
+const savedUi = read("jejusai-saved-ui", {});
+let savedTab = savedUi.tab==="places" ? "places" : "courses";
+let savedFilter = ["all","mood","weather","hallasan"].includes(savedUi.filter) ? savedUi.filter : "all";
+let savedSort = savedUi.sort==="name" ? "name" : "recent";
+let savedPlaceFilter = "all";
+let savedMenuOpen = -1;
+let renameIndex = -1;
+let evictProceed = null;
+let undoAction = null;
+const persistSavedUi = () => persist("jejusai-saved-ui", {tab:savedTab, filter:savedFilter, sort:savedSort});
+const savedName = item => item.name ?? item.title.replace(/\s?(반일|반나절)/g,"");
+const nowSlot = () => { const hour = new Date().getHours(); return hour < 12 ? "오전" : hour < 16 ? "오후" : "해 질 녘"; };
+const hallaNowStart = () => { const hour = new Date().getHours(); return hallaStarts.find(start => start >= hour) ?? hallaStarts.at(-1); };
+function savedBadgeText(item) { return item.mode==="hallasan" ? "한라산" : item.mode==="weather" ? `날씨 · 플랜 ${item.plan ?? "A"}` : "로컬 무드"; }
+function savedMetaLine(item) {
+  if(item.mode==="hallasan"){ const c = hallaCourses.find(x => x.id === item.hallaId); return `${String(item.start).padStart(2,"0")}:00 출발${c ? ` · 편도 ${c.km}km` : ""}`; }
+  return `${item.transport} · 이동 약 ${item.minutes}분 · ${item.ids.length}곳`;
+}
+function savedDateText(item) {
+  const parts = [];
+  if(item.savedAt){ const date = new Date(item.savedAt); parts.push(`${date.getMonth()+1}.${date.getDate()} 저장`); }
+  if(item.place) parts.push(escHtml(item.place));
+  return parts.join(" · ");
+}
+function savedThumb(item) {
+  if(item.mode==="hallasan") return art[hallaThumbArt[item.hallaId] ?? "forest"];
+  const id = item.ids.find(stop => places[stop]);
+  return art[places[id]?.photo ?? "coast"];
+}
+function savedStatus(item) {
+  try{
+    if(item.mode==="hallasan"){
+      const c = hallaCourses.find(x => x.id === item.hallaId);
+      if(!c) return "";
+      const keep = hallaStart;
+      hallaStart = hallaNowStart();
+      const alert = hallaAlert(c), entry = hallaEntry(c);
+      hallaStart = keep;
+      return alert || `<p class="sv-ok">✓ 입산 마감 ${entry.gate} · ${hallaDuration(entry.left)} 남음</p>`;
+    }
+    const live = item.ids.filter(stop => places[stop]);
+    const lines = [];
+    if(live.length < item.ids.length) lines.push('<p class="route-alert">⚠ 일부 장소를 찾을 수 없어요</p>');
+    const keep = state.time;
+    state.time = nowSlot();
+    const alert = live.length ? routeAlert({ids:live, transport:item.transport, mode:item.mode}) : "";
+    state.time = keep;
+    if(alert) lines.push(alert);
+    const preview = weatherPreviews[state.weather];
+    if(item.mode==="weather" && item.plan==="A" && preview.plan==="B") lines.push(`<p class="route-alert">⚠ 지금은 ${preview.label}이라 플랜 B를 추천해요</p>`);
+    return lines.length ? lines.join("") : '<p class="sv-ok">✓ 지금 출발해도 운영 중이에요</p>';
+  }catch{ return ""; }
+}
+function savedCard(item, index) {
+  const open = savedMenuOpen === index;
+  return `<article class="sv-card"><header>
+    <img class="sv-thumb" src="${savedThumb(item)}" alt="">
+    <div class="sv-main"><h2>${escHtml(savedName(item))}</h2><p><span class="sv-badge ${item.mode==="hallasan"?"h":item.mode==="weather"?"w":""}">${savedBadgeText(item)}</span> ${savedMetaLine(item)}</p><small>${savedDateText(item)}</small></div>
+    <button type="button" class="sv-more" data-action="saved-menu" data-idx="${index}" aria-expanded="${open}" aria-label="더보기">⋯</button>
+  </header>
+  ${open ? `<ul class="sv-menu"><li><button type="button" data-action="saved-rename" data-idx="${index}">이름 바꾸기</button></li><li><button type="button" data-action="saved-dup" data-idx="${index}">복제해서 편집</button></li><li><button type="button" class="danger" data-action="saved-delete" data-idx="${index}">삭제</button></li></ul>` : ""}
+  ${savedStatus(item)}
+  <div class="sv-btns"><button type="button" class="sv-go" data-action="saved-go" data-idx="${index}">이 코스로 출발</button><button type="button" data-open-saved="${index}">열기</button></div></article>`;
+}
+function savedPlaceRows() {
+  const hallasanFlow = lastFlow === "hallasan";
+  const rows = [];
+  for(const id of discoverFavorites){
+    const item = discoverPlaces.find(entry => entry.id === id);
+    if(!item) continue;
+    if(savedPlaceFilter !== "all" && item.category !== savedPlaceFilter) continue;
+    const theme = discoverThemes[item.category];
+    const key = "dc:" + id;
+    const adds = hallasanFlow
+      ? `<button type="button" class="sv-mini" data-action="saved-halla-add" data-pos="before" data-key="${key}">산행 전에</button><button type="button" class="sv-mini" data-action="saved-halla-add" data-pos="after" data-key="${key}">하산 후에</button>`
+      : `<button type="button" class="sv-mini" data-action="dc-add" data-id="${id}">코스에 추가</button>`;
+    rows.push(`<li class="sv-place"><button type="button" class="sv-place-main" data-action="dc-why" data-id="${id}"><img src="${art[discoverArt[item.image]]}" alt=""><span><strong>${item.title}</strong><small>${theme.name} · ${item.indoor ? "실내" : "야외"}</small></span></button>
+      <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="dc" data-id="${id}" aria-label="좋아요 해제">♥</button><div class="sv-place-actions">${adds}</div></li>`);
+  }
+  if(savedPlaceFilter === "all"){
+    for(const id of rainFavorites){
+      const spot = rainSpots.find(entry => entry.id === id);
+      if(!spot) continue;
+      rows.push(`<li class="sv-place"><button type="button" class="sv-place-main" data-action="rain-spot" data-key="${id}"><img src="${rainPicture(spot)}" alt=""><span><strong>${spot.name}</strong><small>${spot.tag} · 상세 정보 보기</small></span></button>
+        <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="rain" data-id="${id}" aria-label="좋아요 해제">♥</button></li>`);
+    }
+  }
+  return rows;
+}
 function flowSaved() {
-  const favoritePlaces=discoverFavorites.map(id=>discoverPlaces.find(item=>item.id===id)).filter(Boolean);
-  const rainFavoritePlaces=rainFavorites.map(id=>rainSpots.find(item=>item.id===id)).filter(Boolean);
-  const header = `<header class="top saved-head"><a class="icon" href="#${savedBack}" aria-label="이전 화면으로 돌아가기">‹</a><span class="quiet">제주사이</span><span class="route-toolbar-slot" aria-hidden="true"></span></header>`;
-  return header+`<section class="content"><h1 tabindex="-1">저장한 코스</h1>
-    ${routes.length?routes.map((item,index)=>`<article class="saved-card"><header><button class="saved-open" type="button" data-open-saved="${index}" aria-label="${item.title} 코스 화면에서 보기"><h2>${item.title.replace(/\s?(반일|반나절)/g,"")}</h2><small>코스 보기 ›</small></button><button class="chip" type="button" data-delete="${index}">삭제</button></header><p class="eyebrow">${savedMeta(item)}</p>${savedBody(item)}</article>`).join(""):'<p>저장한 코스가 없어요.</p>'}
-    <h2 class="saved-sub">좋아요한 장소 <span>${favoritePlaces.length+rainFavoritePlaces.length}</span></h2>
-    ${favoritePlaces.length+rainFavoritePlaces.length?`<ul class="saved-places">${rainFavoritePlaces.map(item=>`<li><button type="button" data-action="rain-spot" data-key="${item.id}"><img src="${rainPicture(item)}" alt=""><span><strong>${item.name}</strong><small>${item.tag} · 상세 정보 보기</small></span><i aria-hidden="true">›</i></button></li>`).join("")}${favoritePlaces.map(item=>`<li><button type="button" data-action="dc-why" data-id="${item.id}"><img src="${art[discoverArt[item.image]]}" alt=""><span><strong>${item.title}</strong><small>${discoverThemes[item.category].name} · 상세 정보 보기</small></span><i aria-hidden="true">›</i></button></li>`).join("")}</ul>`:'<p>좋아요한 장소가 없어요. 발견에서 ♡를 눌러 보세요.</p>'}
-    </section><div class="saved-footer"><a class="cta" href="#choices">다른 테마 보기 <span aria-hidden="true">→</span></a><a class="cta saved-home" href="#home">메인 지도 <span aria-hidden="true">→</span></a></div>`;
+  const view = routes.map((item, index) => ({item, index}))
+    .filter(({item}) => savedFilter === "all" || item.mode === savedFilter)
+    .sort((a, b) => savedSort === "name" ? savedName(a.item).localeCompare(savedName(b.item), "ko") : (b.item.savedAt ?? 0) - (a.item.savedAt ?? 0) || a.index - b.index);
+  const placeCount = discoverFavorites.length + rainFavorites.length;
+  const flows = [["all","전체"],["mood","로컬 무드"],["weather","날씨"],["hallasan","한라산"]];
+  const cats = [["all","전체"],["food","맛집"],["wellness","웰니스"],["activity","액티비티"],["culture","문화"]];
+  let body;
+  if(savedTab === "courses"){
+    body = `<div class="sv-chips" role="group" aria-label="흐름 필터">${flows.map(([key,label]) => `<button type="button" class="sv-chip" data-action="saved-filter" data-key="${key}" aria-pressed="${savedFilter===key}">${label}</button>`).join("")}</div>`
+      + (view.length ? view.map(({item, index}) => savedCard(item, index)).join("")
+        : routes.length ? '<p class="sv-empty-line">이 흐름에 저장한 코스가 없어요.</p>'
+        : '<div class="sv-empty"><div class="sv-circle" aria-hidden="true">🍊</div><strong>아직 저장한 코스가 없어요</strong><p>마음에 드는 코스를 만들어 저장해 보세요.</p><a class="sv-cta" href="#home">코스 만들기</a></div>');
+  }else{
+    const rows = savedPlaceRows();
+    body = `<div class="sv-chips" role="group" aria-label="카테고리">${cats.map(([key,label]) => `<button type="button" class="sv-chip" data-action="saved-place-filter" data-key="${key}" aria-pressed="${savedPlaceFilter===key}">${label}</button>`).join("")}</div>`
+      + (rows.length ? `<ul class="sv-places">${rows.join("")}</ul>`
+        : placeCount ? '<p class="sv-empty-line">이 카테고리에 좋아요한 장소가 없어요.</p>'
+        : '<div class="sv-empty"><div class="sv-circle" aria-hidden="true">♡</div><strong>좋아요한 장소가 없어요</strong><p>발견에서 ♡를 눌러 장소를 모아 보세요.</p><a class="sv-cta" href="#discover">발견 보기</a></div>');
+  }
+  return `<section class="journey-page sv-page">
+    <header class="dc-head"><button class="icon" type="button" data-action="back" aria-label="이전 화면으로 돌아가기">‹</button><span class="brand rail-brand"><span class="brand-mark" aria-hidden="true"><i></i></span>제주사이</span><button class="icon" type="button" data-action="saved-sort" aria-label="${savedSort==="recent"?"정렬: 최근 저장순":"정렬: 이름순"}">⇅</button></header>
+    <h1 class="sv-title" tabindex="-1">저장</h1>
+    <div class="sv-tabs" role="group" aria-label="저장 종류"><button type="button" data-action="saved-tab" data-key="courses" aria-pressed="${savedTab==="courses"}">코스 ${routes.length}</button><button type="button" data-action="saved-tab" data-key="places" aria-pressed="${savedTab==="places"}">장소 ${placeCount}</button></div>
+    ${body}
+  </section>`;
+}
+function showToast(message, linkHtml = "") {
+  clearTimeout(toastTimer);
+  notice.innerHTML = `${message} ${linkHtml}`;
+  notice.hidden = false;
+  toastTimer = setTimeout(() => { notice.hidden = true; }, 3200);
+}
+function showUndo(message, restore) {
+  clearTimeout(toastTimer);
+  undoAction = restore;
+  notice.innerHTML = `${escHtml(message)} <button type="button" class="notice-undo" data-undo>되돌리기</button>`;
+  notice.hidden = false;
+  toastTimer = setTimeout(() => { notice.hidden = true; undoAction = null; }, 5000);
+}
+function deleteSaved(index) {
+  const removed = routes[index];
+  if(!removed) return;
+  routes = routes.filter((_, i) => i !== index);
+  persist(courseStorageKey, routes);
+  syncAtlas();
+  savedMenuOpen = -1;
+  render();
+  showUndo(`‘${savedName(removed)}’ 코스를 삭제했어요.`, () => {
+    routes = [...routes.slice(0, index), removed, ...routes.slice(index)];
+    persist(courseStorageKey, routes);
+    syncAtlas();
+    render();
+  });
+}
+function duplicateSaved(index) {
+  const item = routes[index];
+  if(!item) return;
+  const copy = () => {
+    const clone = {...item, id:newId(), savedAt:Date.now(), name:`${savedName(item)} 복사본`, key:`${item.key}:copy:${Date.now()}`};
+    routes = [clone, ...routes];
+    persist(courseStorageKey, routes);
+    syncAtlas();
+    savedMenuOpen = -1;
+    openSavedCourse(0);
+  };
+  if(routes.length >= SAVE_LIMIT) confirmEvict(copy); else copy();
+}
+function unfavorite(kind, id) {
+  if(kind === "dc"){
+    discoverFavorites = discoverFavorites.filter(item => item !== id);
+    persist(discoverFavoritesKey, discoverFavorites);
+  }else{
+    const key = Number(id);
+    rainFavorites = rainFavorites.filter(item => item !== key && String(item) !== String(id));
+    persist(rainFavoritesKey, rainFavorites);
+  }
+  render();
+  showUndo("좋아요를 해제했어요.", () => {
+    if(kind === "dc"){ discoverFavorites = [...discoverFavorites, id]; persist(discoverFavoritesKey, discoverFavorites); }
+    else{ rainFavorites = [...rainFavorites, rainSpots.find(spot => String(spot.id) === String(id))?.id ?? id]; persist(rainFavoritesKey, rainFavorites); }
+    render();
+  });
+}
+function openRenameDialog(index) {
+  const item = routes[index];
+  if(!item) return;
+  renameIndex = index;
+  dialog.classList.add("dc-modal");
+  dialog.innerHTML = `<header><h2 id="place-heading">코스 이름 바꾸기</h2><button class="icon" type="button" data-close aria-label="닫기">×</button></header>
+    <label class="sv-rename">이름<input type="text" data-rename-input maxlength="30" value="${escHtml(savedName(item))}"></label>
+    <div class="dc-modal-actions"><button type="button" data-rename-confirm>저장</button></div>`;
+  dialog.showModal();
+  dialog.querySelector("[data-rename-input]").select();
+}
+function confirmEvict(proceed) {
+  evictProceed = proceed;
+  dialog.classList.add("dc-modal");
+  dialog.innerHTML = `<header><h2 id="place-heading">저장 공간이 가득 찼어요</h2><button class="icon" type="button" data-close aria-label="닫기">×</button></header>
+    <p class="dc-modal-text">코스는 최대 ${SAVE_LIMIT}개까지 저장돼요. 가장 오래된 코스를 지우고 저장할까요?</p>
+    <div class="dc-modal-actions"><button type="button" data-evict-confirm>지우고 저장</button></div>`;
+  dialog.showModal();
 }
 
 function updateCamera() {
@@ -2278,6 +2549,13 @@ const onboardingPreferences = validStoredPreferences ? {
 
 const onboardingReplayKey = "jejusai-onboarding-replay";
 const onboardingReplay = (()=>{try{const value=sessionStorage.getItem(onboardingReplayKey)==="1";sessionStorage.removeItem(onboardingReplayKey);return value;}catch{return false;}})();
+const SETUP_TTL = 24*60*60*1000;
+const setupCompletedAt = () => Number(read(onboardingKey,null)?.completedAt) || 0;
+const setupExpired = () => !(setupCompletedAt() > 0 && Date.now() - setupCompletedAt() < SETUP_TTL);
+if(validStoredPreferences && !onboardingReplay && !setupExpired()){
+  onboardingFinished = true;
+  history.replaceState(null,"","#home");
+}
 const chatRegions = {
   west:{label:"서부 · 애월/한림",name:"애월",lat:33.463,lng:126.320},
   north:{label:"북부 · 제주시/공항",name:"제주시",lat:33.500,lng:126.531},
@@ -2386,7 +2664,7 @@ async function chatAsk(index) {
 }
 function finishOnboarding() {
   if(onboardingFinished)return;
-  persist(onboardingKey,onboardingPreferences);
+  persist(onboardingKey,{...onboardingPreferences,completedAt:Date.now()});
   onboardingFinished=true;
   onboarding.replaceChildren();
   if(location.hash!=="#home")location.hash="home";
@@ -2403,8 +2681,8 @@ async function startChat() {
   await Promise.race([located,chatWait(2500)]);
   await chatSay([chatGreeting()],true);
   if(validStoredPreferences&&!onboardingReplay){
-    await chatSay(["지난번에 답해 준 걸 기억하고 있어.\n바로 지도로 갈까?"]);
-    chat.replies=[["지도 열기","__map"],["다시 답하기","__redo"]];
+    await chatSay([`지난번 취향\n${onboardingPreferences.themes.map(theme=>referenceThemes[theme].label).join("\n")}\n오늘도 그대로 갈까?`]);
+    chat.replies=[["그대로 지도 열기","__map"],["다시 답하기","__redo"]];
     chat.busy=false;renderChat();
     return;
   }
@@ -3138,12 +3416,13 @@ function renderHallaCourse() {
     ${sheet(options, "", "코스 옵션", action)}
   </section>`;
 }
-function saveHalla() {
+function saveHalla(forced = false) {
   const course = hallaCurrent();
   const key = hallaItemKey(course);
   const exists = routes.some(route => route.key === key);
+  if(!exists && !forced && routes.length >= SAVE_LIMIT){ confirmEvict(() => saveHalla(true)); return; }
   if(!exists){
-    routes = [{mode:"hallasan", key, title:`한라산 ${course.name}`, district, duration:"기본", transport:"도보", minutes:course.total, ids:[], hallaId:course.id, start:hallaStart, after:[...hallaAfter], before:[...hallaBefore]}, ...routes];
+    routes = [{mode:"hallasan", key, title:`한라산 ${course.name}`, district, duration:"기본", transport:"도보", minutes:course.total, ids:[], hallaId:course.id, start:hallaStart, after:[...hallaAfter], before:[...hallaBefore], id:newId(), savedAt:Date.now(), place:placeName ?? ""}, ...routes];
     persist(courseStorageKey, routes);
     syncAtlas();
     render();
@@ -3166,41 +3445,88 @@ function savedBody(item) {
 }
 function persistHalla() { persist(hallaKey, {goal:hallaGoal, start:hallaStart, course:hallaPicked, after:hallaAfter, before:hallaBefore}); }
 
+const SAVE_LIMIT = 30;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const escHtml = text => String(text).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+let geoPermission = "unknown";
+try{
+  navigator.permissions?.query({name:"geolocation"}).then(result => {
+    geoPermission = result.state;
+    result.onchange = () => { geoPermission = result.state; if(current === "my") render(); };
+    if(current === "my") render();
+  }).catch(() => {});
+}catch{ /* Permission query is optional. */ }
+function persistPreferences() {
+  persist(onboardingKey, {...onboardingPreferences, completedAt:setupCompletedAt() || undefined});
+}
+function nextCheckText() {
+  const done = setupCompletedAt();
+  if(!done) return "지금 다시 확인해 주세요";
+  const due = done + SETUP_TTL;
+  if(due <= Date.now()) return "지금 다시 확인해 주세요";
+  const date = new Date(due);
+  const day = date.toDateString() === new Date().toDateString() ? "오늘" : "내일";
+  return `${day} ${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
+}
+function showGeoHelp() {
+  dialog.classList.add("dc-modal");
+  dialog.innerHTML = `<header><h2 id="place-heading">위치 권한이 꺼져 있어요</h2><button class="icon" type="button" data-close aria-label="닫기">×</button></header>
+    <p class="dc-modal-text">브라우저 주소창 왼쪽의 자물쇠(사이트 설정)에서 위치를 허용으로 바꾼 뒤 새로고침해 주세요. 허용하지 않아도 앱은 쓸 수 있지만, 추천 기준이 기본 위치(제주 서부)가 돼요.</p>`;
+  dialog.showModal();
+}
 function renderJourneyMy() {
-  const favorites=discoverFavorites.length+rainFavorites.length;
-  const preview=weatherPreviews[state.weather];
-  const latest=routes.slice(0,2);
-  const pace={calm:"🌿 여유롭게",active:"⚡ 활동적으로"}[journeyPace];
-  return `<section class="journey-page journey-my"><h1 tabindex="-1">마이</h1>
+  const preview = weatherPreviews[state.weather];
+  const geoLabel = {granted:"허용됨", denied:"거부됨"}[geoPermission] ?? "확인 필요";
+  const latest = routes.slice(0,2);
+  const recentMeta = item => item.mode==="hallasan" ? savedMetaLine(item) : `${savedBadgeText(item)} · ${savedMetaLine(item)}`;
+  return `<section class="journey-page journey-my my2">${topBar()}
+  <h1 class="sv-title" tabindex="-1">마이</h1>
+  <section class="my-card my2-taste" aria-labelledby="my-taste-title">
+    <h2 id="my-taste-title">내 여행 취향</h2>
+    <p class="my2-loc">⌖ ${escHtml(placeName ?? "제주 현지 위치 기반")}</p>
+    ${geoPermission==="denied" ? '<p class="my2-warn">위치 권한이 꺼져 있어요. 기본 위치(제주 서부) 기준으로 추천해요.</p>' : ""}
+    <div class="sv-chips" role="group" aria-label="여행 취향">${Object.entries(referenceThemes).map(([key,theme])=>`<button type="button" class="sv-chip" data-action="my-theme" data-key="${key}" aria-pressed="${onboardingPreferences.themes.includes(key)}">${theme.icon} ${theme.label}</button>`).join("")}</div>
+    <div class="sv-chips" role="group" aria-label="이동수단">${Object.entries(referenceTransport).map(([key,label])=>`<button type="button" class="sv-chip" data-action="my-transport" data-key="${key}" aria-pressed="${onboardingPreferences.transport===key}">${label}</button>`).join("")}</div>
+    <p class="my2-next">다음 취향 확인 · ${nextCheckText()}</p>
+    <button type="button" class="sv-cta" data-action="journey-replay">취향 다시 설정</button>
+  </section>
   <div class="my-stats" aria-label="내 활동 요약">
-    <a href="#saved"><strong>${routes.length}</strong><span>저장한 코스</span></a>
-    <a href="#saved"><strong>${favorites}</strong><span>좋아요한 장소</span></a>
-    <a href="#saved"><strong>${itinerary.size}</strong><span>담은 일정</span></a>
+    <button type="button" data-action="my-stat" data-tab="courses"><strong>${routes.length}</strong><span>저장한 코스</span></button>
+    <button type="button" data-action="my-stat" data-tab="places"><strong>${discoverFavorites.length+rainFavorites.length}</strong><span>좋아요한 장소</span></button>
+    <button type="button" data-action="my-stat" data-tab="places"><strong>${itinerary.size}</strong><span>담은 일정</span></button>
   </div>
   <section class="my-card" aria-labelledby="my-latest-title"><h2 id="my-latest-title">최근 저장한 코스</h2>
-    ${latest.length?latest.map((item,index)=>`<button type="button" class="my-row" data-open-saved="${index}"><span><strong>${item.title.replace(/\s?(반일|반나절)/g,"")}</strong><small>${item.mode==="hallasan"?savedMeta(item):`${modes[item.mode].label} · ${item.transport} · 이동 약 ${item.minutes}분 · ${item.ids.length}곳`}</small></span><i aria-hidden="true">›</i></button>`).join(""):'<p class="my-empty">아직 저장한 코스가 없어요. 코스 화면에서 ♡를 눌러 저장해 보세요.</p>'}
+    ${latest.length?latest.map(item=>`<button type="button" class="my-row" data-open-saved="${routes.indexOf(item)}"><span><strong>${escHtml(savedName(item))}</strong><small>${recentMeta(item)}</small></span><i aria-hidden="true">›</i></button>`).join(""):'<p class="my-empty">아직 저장한 코스가 없어요. 코스 화면에서 ♡를 눌러 저장해 보세요.</p>'}
   </section>
-  <dl class="journey-profile">
-    <div><dt>여행 취향</dt><dd>${onboardingPreferences.themes.map(theme=>referenceThemes[theme].label).join(" · ")}</dd></div>
-    <div><dt>여행 권역</dt><dd>${referenceRegions[onboardingPreferences.region]}</dd></div>
-    <div><dt>이동수단</dt><dd>${journeyTransport[onboardingPreferences.transport]}</dd></div>
-    <div><dt>언어</dt><dd>${JejuI18n.switcherHtml("in-my")}</dd></div>
-    <div><dt>지금 컨디션</dt><dd>${pace}</dd></div>
-    <div><dt>남은 여행 시간</dt><dd>${journeyHours}시간</dd></div>
-    <div><dt>날씨 기준</dt><dd>${districtLabel()} · ${preview.label} ${linkedTemperature ?? preview.temperature}°C</dd></div>
-  </dl>
-  <section class="my-card" aria-labelledby="my-notice-title"><h2 id="my-notice-title">꼭 확인해 주세요</h2>
-    <ul class="my-notes">
-      <li><b>운영 시간</b> 장소의 운영 시간과 설명은 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요.</li>
-      <li><b>날씨</b> 날씨와 권역별 비 소식은 예시 값이에요. 실제 출발 전에 예보를 다시 확인해 주세요.</li>
-      <li><b>저장 위치</b> 취향, 저장한 코스, 좋아요한 장소는 이 브라우저에만 저장돼요.</li>
-      <li><b>이동 시간</b> 이동 시간과 도착 예상 시각은 대략값이에요. 교통 상황에 따라 달라질 수 있어요.</li>
-    </ul>
+  <section class="my-card" aria-labelledby="my-default-title"><h2 id="my-default-title">여행 기본 설정</h2>
+    ${journeyCondition("지금 컨디션","pace",{calm:"🌿 여유롭게",active:"⚡ 활동적으로"},journeyPace)}
+    ${journeyCondition("남은 여행 시간","hours",{2:"2시간",4:"4시간",6:"6시간"},journeyHours)}
+    <fieldset><legend>한라산 목표</legend><div class="journey-options">${Object.entries(hallaGoals).map(([key,label])=>`<button type="button" data-action="hl-goal" data-key="${key}" aria-pressed="${hallaGoal===key}">${label}</button>`).join("")}</div></fieldset>
+    <fieldset><legend>한라산 출발 시각</legend><div class="journey-options">${hallaStarts.map(hour=>`<button type="button" data-action="hl-start" data-key="${hour}" aria-pressed="${hallaStart===hour}">${String(hour).padStart(2,"0")}:00</button>`).join("")}</div></fieldset>
   </section>
-  <section class="journey-test-data" aria-labelledby="journey-test-title">
-    <h2 id="journey-test-title">테스트 &amp; 데이터</h2>
-    <button type="button" data-action="journey-replay">온보딩 다시 보기</button>
-    <button type="button" data-action="journey-reset">시안 데이터 초기화</button>
+  <section class="my-card" aria-labelledby="my-app-title"><h2 id="my-app-title">앱 설정</h2>
+    <div class="my2-set"><span>언어</span>${JejuI18n.switcherHtml("in-my")}</div>
+    <div class="my2-set"><span>화면</span><span class="sv-chips"><button type="button" class="sv-chip" data-action="my-appearance" data-key="light" aria-pressed="${appearance==="light"}">라이트</button><button type="button" class="sv-chip" data-action="my-appearance" data-key="dark" aria-pressed="${appearance==="dark"}">다크</button></span></div>
+    <div class="my2-set"><span>위치 권한</span><button type="button" class="sv-chip" data-action="my-geo">${geoLabel} ›</button></div>
+    <div class="my2-set"><span>날씨 기준</span><span>${escHtml(placeName ?? "제주 현지 위치 기반")} · ${preview.label} ${linkedTemperature ?? preview.temperature}°C</span></div>
+  </section>
+  <section class="my-card" aria-labelledby="my-info-title"><h2 id="my-info-title">안내와 데이터</h2>
+    <details class="my2-fold"><summary>꼭 확인해 주세요</summary>
+      <ul class="my-notes">
+        <li><b>운영 시간</b> 장소의 운영 시간과 설명은 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요.</li>
+        <li><b>날씨</b> 날씨와 권역별 비 소식은 예시 값이에요. 실제 출발 전에 예보를 다시 확인해 주세요.</li>
+        <li><b>한라산</b> 예약 인원, 주차 자리, 숙박·식당 정보는 시연용 예시 값이에요.</li>
+        <li><b>저장 위치</b> 취향, 저장한 코스, 좋아요한 장소는 이 브라우저에만 저장돼요.</li>
+        <li><b>이동 시간</b> 이동 시간과 도착 예상 시각은 대략값이에요. 교통 상황에 따라 달라질 수 있어요.</li>
+      </ul></details>
+    <details class="my2-fold"><summary>데이터 출처</summary>
+      <ul class="my-notes">
+        <li>날씨: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo</a></li>
+        <li>지명: <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noopener">OpenStreetMap Nominatim</a></li>
+        <li>한라산 입산 시각: <a href="https://visithalla.jeju.go.kr" target="_blank" rel="noopener">한라산 탐방예약시스템</a></li>
+      </ul></details>
+    <button type="button" class="my2-danger" data-action="journey-reset">데이터 초기화</button>
+    <p class="my2-ver">앱 버전 2.0.0</p>
   </section></section>`;
 }
 
@@ -3338,6 +3664,7 @@ function screenChanged() {
   keepWeatherPlan=false;
   current=next;
   navCount++;
+  if(next==="my"&&!userCoords&&!myLocateRequested){myLocateRequested=true;locateUser(true).then(()=>{if(current==="my")render();});}
   if(next==="hdiscover"&&!hallaLocateRequested){hallaLocateRequested=true;locateUser(true).then(()=>{if(current==="hdiscover")render();});}
   if(["choices","mood","weather"].includes(next)&&!locateRequested){locateRequested=true;locateUser().then(()=>{if(["choices","mood","weather"].includes(current))render();});}
   if(["weather","route-weather","avoid","places","place"].includes(next))lastFlow="weather";
@@ -3349,7 +3676,7 @@ function screenChanged() {
   journeyMenuOpen=false;
   renderJourneyNav(next);
   document.body.dataset.demo=next==="home"?"home":flowMode();
-  document.body.toggleAttribute("data-common-ui",["choices","mood","route-mood","saved"].includes(next));
+  document.body.toggleAttribute("data-common-ui",["choices","mood","route-mood"].includes(next));
   app.hidden=next==="home";
   atlasFrame.hidden=next!=="home";
   resetCamera();
@@ -3570,11 +3897,12 @@ function openSavedCourse(index) {
   }
   location.hash=`route-${item.mode}`;
 }
-function saveCourse() {
+function saveCourse(forced=false) {
   const item=course(current==="route-mood"?"mood":"weather");
   const exists=routes.some(route=>route.key===item.key);
+  if(!exists&&!forced&&routes.length>=SAVE_LIMIT){confirmEvict(()=>saveCourse(true));return;}
   if(!exists){
-    routes=[{...item,plan:state.plan,category:state.category},...routes];
+    routes=[{...item,plan:state.plan,category:state.category,id:newId(),savedAt:Date.now(),place:placeName??""},...routes];
     persist(courseStorageKey,routes);
     syncAtlas();
     render();
@@ -3598,6 +3926,47 @@ app.addEventListener("click",event=>{
     persist(journeyConditionsKey,{pace:journeyPace,hours:journeyHours});
     render();
     app.querySelector(`[data-journey-condition="${condition}"][data-value="${value}"]`)?.focus({preventScroll:true});
+    return;
+  }
+  if(action==="my-theme"){
+    const key=button.dataset.key;
+    const next=onboardingPreferences.themes.includes(key)?onboardingPreferences.themes.filter(item=>item!==key):[...onboardingPreferences.themes,key];
+    if(!next.length)return;
+    onboardingPreferences.themes=next;
+    persistPreferences();render({key:"key",value:key});return;
+  }
+  if(action==="my-transport"){onboardingPreferences.transport=button.dataset.key;persistPreferences();render({key:"key",value:button.dataset.key});return;}
+  if(action==="my-appearance"){applyAppearance(button.dataset.key);syncAtlas();render({key:"key",value:button.dataset.key});return;}
+  if(action==="my-geo"){
+    if(geoPermission==="denied"){showGeoHelp();return;}
+    locateUser(true).then(()=>render());
+    return;
+  }
+  if(action==="my-stat"){savedTab=button.dataset.tab;persistSavedUi();location.hash="saved";return;}
+  if(action==="saved-tab"){savedTab=button.dataset.key;savedMenuOpen=-1;persistSavedUi();render({key:"key",value:button.dataset.key});return;}
+  if(action==="saved-filter"){savedFilter=button.dataset.key;savedMenuOpen=-1;persistSavedUi();render({key:"key",value:button.dataset.key});return;}
+  if(action==="saved-place-filter"){savedPlaceFilter=button.dataset.key;render({key:"key",value:button.dataset.key});return;}
+  if(action==="saved-sort"){savedSort=savedSort==="recent"?"name":"recent";persistSavedUi();render({key:"action",value:"saved-sort"});return;}
+  if(action==="saved-menu"){const idx=Number(button.dataset.idx);savedMenuOpen=savedMenuOpen===idx?-1:idx;render({key:"idx",value:String(idx)});return;}
+  if(action==="saved-go"){
+    const idx=Number(button.dataset.idx);
+    const item=routes[idx];
+    if(!item)return;
+    openSavedCourse(idx);
+    state.time=nowSlot();
+    if(item.mode==="hallasan"){hallaStart=hallaNowStart();persistHalla();}
+    return;
+  }
+  if(action==="saved-rename"){openRenameDialog(Number(button.dataset.idx));return;}
+  if(action==="saved-dup"){duplicateSaved(Number(button.dataset.idx));return;}
+  if(action==="saved-delete"){deleteSaved(Number(button.dataset.idx));return;}
+  if(action==="saved-unfav"){unfavorite(button.dataset.kind,button.dataset.id);return;}
+  if(action==="saved-halla-add"){
+    const key=button.dataset.key,pos=button.dataset.pos;
+    hallaBefore=hallaBefore.filter(item=>item!==key);hallaAfter=hallaAfter.filter(item=>item!==key);
+    if(pos==="before")hallaBefore=[...hallaBefore,key];else hallaAfter=[...hallaAfter,key];
+    persistHalla();
+    showToast(`${pos==="before"?"산행 전":"하산 후"} 코스에 추가했어요.`,'<a href="#hcourse">코스 보기</a>');
     return;
   }
   if(action==="journey-replay"){try{sessionStorage.setItem(onboardingReplayKey,"1");}catch{}location.reload();return;}
@@ -3732,6 +4101,16 @@ app.addEventListener("change",event=>{
 });
 dialog.addEventListener("click",event=>{
   if(event.target===dialog||event.target.closest("[data-close]")){dialog.close();return;}
+  if(event.target.closest("[data-rename-confirm]")){
+    const value=dialog.querySelector("[data-rename-input]").value.trim().slice(0,30);
+    if(routes[renameIndex]){routes=routes.map((item,index)=>index===renameIndex?{...item,name:value||undefined}:item);persist(courseStorageKey,routes);}
+    savedMenuOpen=-1;dialog.close();render();return;
+  }
+  if(event.target.closest("[data-evict-confirm]")){
+    routes=routes.slice(0,-1);persist(courseStorageKey,routes);syncAtlas();
+    dialog.close();
+    const proceed=evictProceed;evictProceed=null;proceed?.();return;
+  }
   const hallaFac=event.target.closest("[data-action='hl-fac-toggle']");
   if(hallaFac){
     const key=hallaFac.dataset.key;
@@ -3777,8 +4156,14 @@ dialog.addEventListener("click",event=>{
   persist(itineraryStorageKey,[...itinerary]);render();showPlace(id,region);
   dialog.querySelector("[data-itinerary]").focus();
 });
-notice.addEventListener("click",()=>{notice.hidden=true;});
+notice.addEventListener("click",event=>{
+  if(event.target.closest("[data-undo]")){const restore=undoAction;undoAction=null;restore?.();notice.hidden=true;return;}
+  notice.hidden=true;
+});
 window.addEventListener("hashchange",screenChanged);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&onboardingFinished&&current==="home"&&setupExpired())location.reload();
+});
 window.addEventListener("resize",drawMap);
 screenChanged();
 </script>
