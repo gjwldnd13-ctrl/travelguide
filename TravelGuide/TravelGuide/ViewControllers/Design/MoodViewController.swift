@@ -35,11 +35,14 @@ final class MoodViewController: ImmersiveFlowViewController {
         let place = JejuSample.moodFeature[featureIndex % JejuSample.moodFeature.count]
         let update = {
             self.photoTask?.cancel()
-            self.photoTask = PlacePhoto.show(place, in: self.backgroundImageView)
+            self.photoTask = TravelBackground.show(TravelBackground.group(for: place),
+                                                   in: self.backgroundImageView, place: place) { [weak label = self.minutesLabel] in
+                label?.text = place.categoryName
+            }
             self.eyebrowLabel?.text = "로컬 무드 · 제주"
             self.titleLabel.text = place.locality
             self.nameLabel.text = place.name
-            self.minutesLabel.text = place.categoryName
+            self.minutesLabel.text = place.categoryName + " · 배경은 예시 이미지"
         }
         if animated {
             UIView.transition(with: view, duration: 0.3, options: .transitionCrossDissolve, animations: update)

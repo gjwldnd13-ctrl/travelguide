@@ -214,6 +214,11 @@ class ImmersiveFlowViewController: ViewController {
 
 /// 안쪽 여백이 있는 둥근 알약 라벨. 글자 크기만큼만 자리를 차지한다.
 final class PaddedLabel: UIView {
+    func setText(_ text: String) {
+        label.text = text
+        invalidateIntrinsicContentSize()
+    }
+
     private let label: UILabel
     private let insets = UIEdgeInsets(top: 4, left: 9, bottom: 4, right: 9)
 

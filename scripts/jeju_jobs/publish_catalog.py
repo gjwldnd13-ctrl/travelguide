@@ -10,8 +10,32 @@ from urllib.error import HTTPError
 PROJECT = 'jeju-sai-dev-8a076'
 BUCKET = PROJECT + '-public-catalog'
 OBJECT = 'places.json'
-FIELDS = '''id name address phoneNumber category additionalCategories region area district village latitude longitude isIndoor moodTags expectedVisitMinutes openingHours parkingCapacity parkingCapacitySourceURL parkingCheckedAt parkingCapacityStandard parkingCapacityBasis parkingCapacityRecords parkingCapacityNeedsReview parkingFee roomCount roomCountSourceURL roomCountAsOfDate usageTime summitCheckpoint summitRoute reservationPolicy recommendedTimeSlots sourceRecordId sourceRecordIds sourceURL detailsSourceURL verifiedAt'''.split()
+FIELDS = '''id imageURL categoryImageURLs name address phoneNumber category additionalCategories region area district village latitude longitude isIndoor moodTags expectedVisitMinutes openingHours parkingCapacity parkingCapacitySourceURL parkingCheckedAt parkingCapacityStandard parkingCapacityBasis parkingCapacityRecords parkingCapacityNeedsReview parkingFee roomCount roomCountSourceURL roomCountAsOfDate usageTime summitCheckpoint summitRoute reservationPolicy recommendedTimeSlots sourceRecordId sourceRecordIds sourceURL detailsSourceURL verifiedAt'''.split()
 NESTED = set('''status intervals note sourceURL weekdays opensAt closesAt sourceRecordId capacity type standardType freeMinutes basicMinutes basicFeeWon additionalAfterMinutes additionalMinutes additionalFeeWon dayPassWon monthlyPassWon dailyMaxWon paidHoursNote paidHoursSourceURL needsReview minimumMinutes maximumMinutes direction minutesToCheckpoint ascentMinutes oneWayMinutes roundTripMinutes oneWayDistanceMeters latestSummitDeparture winterMonths summerMonths winterTime summerTime timeZone name winterCutoff summerCutoff requiredSection url sections from to requiresReservation distanceMeters'''.split())
+
+
+GROUPS = {
+    'food': ('restaurant', 'cafe'),
+    'nature': ('park', 'touristAttraction', 'beach'),
+    'culture': ('market', 'museum'),
+    'activity': ('walkingTrail', 'sportsFacility'),
+    'lodging': ('lodging',),
+    'facility': ('convenienceStore', 'publicFacility'),
+    'transport': ('parking', 'gasStation'),
+}
+GROUP_BY_CATEGORY = {kind: group for group, kinds in GROUPS.items() for kind in kinds}
+PHOTO_IDS = {'jeju-visit-cont-000000000500349', 'jeju-park-88fc8d18b2a4e917', 'jeju-tourist-02a77e8b1325cb6b'}
+IMAGE_ROOT = f'https://firebasestorage.googleapis.com/v0/b/{PROJECT}.firebasestorage.app/o/placeImages%2Fjeju-theme-'
+
+
+def images_for(key, category):
+    group = GROUP_BY_CATEGORY.get(category)
+    fields = {}
+    if group:
+        fields['categoryImageURLs'] = [f'{IMAGE_ROOT}{group}-{i}.jpg?alt=media' for i in (1, 2)]
+    if key in PHOTO_IDS:
+        fields['imageURL'] = f'https://firebasestorage.googleapis.com/v0/b/{PROJECT}.firebasestorage.app/o/placeImages%2F{key}.jpg?alt=media'
+    return fields
 
 
 def decode(value):
@@ -64,6 +88,10 @@ def publish():
             raise ValueError('Missing tag array')
         if not (32 < fields['latitude'] < 35 and 125 < fields['longitude'] < 128):
             raise ValueError('Coordinates '+key)
+        # 신규 장소는 이미지 주소가 아직 없어도 대분류 대표 이미지를 제공한다.
+        for field, value in images_for(key, fields['category']).items():
+            if not fields.get(field):
+                fields[field] = value
         seen.add(key)
         places.append({'documentId': key, 'fields': fields})
     if len(places) < 20866 or len(places) < int(old.get('metadata', {}).get('count', 0)):

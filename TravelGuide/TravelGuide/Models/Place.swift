@@ -7,6 +7,9 @@ nonisolated struct Place: Codable, Equatable, Identifiable {
     let address: String
     let phoneNumber: String?
 
+    /// 장소 실사진과 대분류 예시 이미지. 이전 배포 파일에는 없을 수 있다.
+    var imageURL: String?
+    var categoryImageURLs: [String]?
     let category: String
     /// 기존 업종과 함께 확인된 부가 업종입니다. 동일 매장의 문서 ID를 유지합니다.
     var additionalCategories: [String]?

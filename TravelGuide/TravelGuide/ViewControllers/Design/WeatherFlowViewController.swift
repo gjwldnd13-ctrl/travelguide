@@ -122,12 +122,17 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         applyWeather()
     }
 
+    private var backgroundTask: Task<Void, Never>?
+
     private func applyWeather() {
         let current = preview
         eyebrowLabel?.text = "날씨 지도 · 제주 현지 위치 기반"
         titleLabel.text = current.headline
         readingLabel.text = "\(current.temperature)°C · \(current.detail)"
         effects.apply(current.sky)
+        backgroundTask?.cancel()
+        let group = current.sky == .clear && Bool.random() ? TravelBackground.timeGroup() : String(describing: current.sky)
+        backgroundTask = TravelBackground.show(group, in: backgroundImageView)
         reloadSheet()
     }
 

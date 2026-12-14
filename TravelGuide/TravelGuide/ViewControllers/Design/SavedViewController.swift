@@ -27,15 +27,13 @@ final class SavedViewController: PageViewController {
         if courses.isEmpty {
             views.append(bodyText("저장한 코스가 없어요.", size: 17))
         } else {
-            views.append(contentsOf: courses.map(courseCard))
+            views.append(contentsOf: AdaptiveCardRow.rows(courses.map(courseCard)))
         }
 
         let itinerary = PlaceCatalog.shared.resolve(JourneyStore.shared.ids(.itinerary))
-        views.append(countHeading("내 일정", count: itinerary.count))
-        if itinerary.isEmpty {
-            views.append(bodyText("발견에서 코스에 담은 장소가 여기에 표시돼요.", size: 16))
-        } else {
-            views.append(contentsOf: itinerary.map { placeRow($0, kind: .itinerary) })
+        if !itinerary.isEmpty {
+            views.append(countHeading("내 일정", count: itinerary.count))
+            views.append(contentsOf: AdaptiveCardRow.rows(itinerary.map { placeRow($0, kind: .itinerary) }))
             views.append(largeButton("담은 순서로 코스 보기", filled: true) { [weak self] in
                 let storyboard = UIStoryboard(name: "Course", bundle: nil)
                 guard let route = storyboard.instantiateViewController(withIdentifier: "localCourse") as? LocalCourseViewController else { return }
@@ -49,7 +47,7 @@ final class SavedViewController: PageViewController {
         if favorites.isEmpty {
             views.append(bodyText("좋아요한 장소가 없어요. 발견에서 ♡를 눌러 보세요.", size: 16))
         } else {
-            views.append(contentsOf: favorites.map { placeRow($0, kind: .favorite) })
+            views.append(contentsOf: AdaptiveCardRow.rows(favorites.map { placeRow($0, kind: .favorite) }))
         }
 
         let actions = JejuUI.stack(.horizontal, spacing: 10, [

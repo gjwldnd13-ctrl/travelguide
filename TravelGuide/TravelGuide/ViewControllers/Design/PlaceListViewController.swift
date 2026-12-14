@@ -19,7 +19,17 @@ class PlaceListViewController: PageViewController {
     // MARK: 상태
 
     var segmentIndex = 0
-    private var filterIndex = 0
+    private var photoSeed = 0
+    private var filterIndex = 0 {
+        didSet {
+            if oldValue != filterIndex { photoSeed = Int.random(in: 0...Int.max) }
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        photoSeed = Int.random(in: 0...Int.max)
+        super.viewWillAppear(animated)
+    }
     private var query = ""
     private var page = 0
     func resetPage() { page = 0 }
@@ -165,9 +175,9 @@ class PlaceListViewController: PageViewController {
         }
         let lastPage = max(0, (items.count - 1) / pageSize)
         page = min(page, lastPage)
-        for entry in items.dropFirst(page * pageSize).prefix(pageSize) {
-            listStack.addArrangedSubview(placeCard(entry))
-        }
+        let cards = items.dropFirst(page * pageSize).prefix(pageSize).map(placeCard)
+        let rows = self is DiscoverListViewController ? AdaptiveCardRow.rows(cards) : cards
+        rows.forEach { listStack.addArrangedSubview($0) }
         if lastPage > 0 {
             let previous = actionButton("이전", filled: false) { [weak self] in self?.movePage(-1) }
             let next = actionButton("다음", filled: true) { [weak self] in self?.movePage(1) }
@@ -196,12 +206,14 @@ class PlaceListViewController: PageViewController {
         card.clipsToBounds = true
 
         let photo = UIImageView()
-        PlacePhoto.show(entry, in: photo)
         photo.contentMode = .scaleAspectFill
         photo.clipsToBounds = true
         photo.translatesAutoresizingMaskIntoConstraints = false
 
-        let badge = PaddedLabel(text: entry.categoryName, size: 13, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9))
+        let badge = PaddedLabel(text: entry.categoryName + " · 대표 이미지", size: 13, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9))
+        PlacePhoto.show(entry, in: photo, seed: photoSeed) { [weak badge] in
+            badge?.setText(entry.categoryName)
+        }
         badge.layer.cornerRadius = 16
         badge.translatesAutoresizingMaskIntoConstraints = false
         let heart = favoriteButton(entry)
@@ -219,10 +231,23 @@ class PlaceListViewController: PageViewController {
             UIView(),
         ])
 
-        let why = actionButton("상세 보기 ›", filled: false) { [weak self] in
+        let openDetail = { [weak self] in
             guard let self else { return }
             JejuSample.selectedPlace = entry
             self.go(self.detailSegue)
+        }
+        let discover = self is DiscoverListViewController
+        let why = actionButton(discover ? "왜 추천해요? ›" : "상세 보기 ›", filled: false) { [weak self] in
+            guard discover, let self,
+                  let sheet = self.storyboard?.instantiateViewController(withIdentifier: "recommendation")
+                    as? RecommendationViewController else { return openDetail() }
+            sheet.entry = entry
+            sheet.seed = self.photoSeed
+            sheet.detail = openDetail
+            sheet.changed = { [weak self] in self?.updateList() }
+            sheet.modalPresentationStyle = .formSheet
+            sheet.preferredContentSize = CGSize(width: 490, height: 720)
+            self.present(sheet, animated: true)
         }
         let added = JourneyStore.shared.ids(.itinerary).contains(entry.id)
         let add = actionButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true) { [weak self] in
@@ -406,4 +431,57 @@ final class LocalDetailViewController: PlaceDetailViewController {
 
 final class RainyDetailViewController: PlaceDetailViewController {
     override var primarySegue: String? { "WEA-VC-004-button-1-segue" }
+}
+
+final class RecommendationViewController: PageViewController {
+    var entry: Place?
+    var seed = 0
+    var changed: (() -> Void)?
+    var detail: (() -> Void)?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        backButton?.configuration?.image = UIImage(systemName: "xmark")
+        backButton?.accessibilityLabel = "닫기"
+    }
+
+    override func buildContent() -> [UIView] {
+        guard let place = entry else { return [] }
+        let photo = UIImageView()
+        photo.contentMode = .scaleAspectFill
+        photo.clipsToBounds = true
+        photo.layer.cornerRadius = 18
+        photo.heightAnchor.constraint(equalToConstant: 180).isActive = true
+        let caption = bodyText("장소 유형을 보여 주는 대표 이미지예요.", size: 13)
+        PlacePhoto.show(place, in: photo, seed: seed) { [weak caption] in caption?.isHidden = true }
+        let selected = TravelPreference.selected
+        let matching = TravelPreference.allCases.filter { selected.contains($0) && $0.matches(place) }.map(\.title)
+        let reason = matching.isEmpty
+            ? "\(place.locality)에서 찾을 수 있는 \(place.categoryName)입니다. 전체 목록에서 둘러볼 수 있어요."
+            : "선택한 취향 ‘\(matching.joined(separator: ", "))’에 맞는 \(place.categoryName)입니다."
+        let facts = [place.filter, place.indoorLabel, place.visitLabel].joined(separator: "  ·  ")
+        let liked = JourneyStore.shared.ids(.favorite).contains(place.id)
+        let added = JourneyStore.shared.ids(.itinerary).contains(place.id)
+        let actions = JejuUI.stack(.horizontal, spacing: 8, [
+            largeButton(liked ? "저장 취소" : "저장", filled: false, symbol: liked ? "heart.fill" : "heart") { [weak self] in
+                self?.toggle(.favorite)
+            },
+            largeButton(added ? "담기 취소" : "코스에 담기", filled: true, symbol: added ? "checkmark" : "plus") { [weak self] in
+                self?.toggle(.itinerary)
+            }
+        ]).distributed()
+        return [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
+                bodyText(facts, size: 14), bodyText(place.address), actions,
+                largeButton("상세 보기", filled: false) { [weak self] in
+                    guard let self else { return }
+                    self.dismiss(animated: true, completion: self.detail)
+                }]
+    }
+
+    private func toggle(_ kind: JourneyStore.Kind) {
+        guard let entry else { return }
+        JourneyStore.shared.toggle(kind, id: entry.id)
+        changed?()
+        reload()
+    }
 }

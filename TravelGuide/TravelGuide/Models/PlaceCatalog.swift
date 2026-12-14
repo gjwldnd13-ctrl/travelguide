@@ -91,11 +91,12 @@ nonisolated extension Place {
     var filter: String {
         if area == "central" { return "한라산" }
         switch category {
-        case "restaurant", "market": return "맛집·시장"
-        case "cafe", "park": return "카페·공원"
-        case "walkingTrail", "sportsFacility", "beach": return "산책·액티비티"
-        case "museum", "touristAttraction": return "문화·관광"
-        case "lodging": return "숙소"
+        case "restaurant", "cafe": return "맛집·카페"
+        case "park", "touristAttraction", "beach": return "자연·관광"
+        case "market", "museum": return "문화·시장"
+        case "walkingTrail", "sportsFacility": return "산책·액티비티"
+        case "lodging": return "숙박"
+        case "parking", "gasStation": return "교통·주차"
         default: return "편의시설"
         }
     }

@@ -80,7 +80,7 @@ enum JejuSample {
     static var routeDraft: [String]?
 
     static var catalogPlaces: [Place] { PlaceCatalog.shared.places }
-    static let discoverFilters = ["전체", "맛집·시장", "카페·공원", "산책·액티비티", "문화·관광", "한라산", "숙소", "편의시설"]
+    static let discoverFilters = ["전체", "맛집·카페", "자연·관광", "문화·시장", "산책·액티비티", "숙박", "편의시설", "교통·주차", "한라산"]
     static var rainEntries: (enjoy: [PlaceEntry], rest: [PlaceEntry]) {
         (rainPlaces.map { PlaceEntry(place: $0) }, indoorEntries.map { PlaceEntry(place: $0) })
     }
@@ -89,7 +89,7 @@ enum JejuSample {
 
     private static var destinations: [Place] {
         catalogPlaces.filter {
-            $0.filter != "편의시설" && $0.area != "central" && $0.category != "lodging"
+            !["편의시설", "교통·주차"].contains($0.filter) && $0.area != "central" && $0.category != "lodging"
         }
     }
 
