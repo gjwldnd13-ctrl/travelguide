@@ -190,6 +190,14 @@ extension JejuSample {
     static var categoryIndex = 0
 }
 
+/// 저장한 한라산 코스의 선택값. 코스, 출발 시각, 산행 전·하산 후에 추가한 장소를 담는다.
+struct HallaSaved: Codable, Equatable {
+    let courseID: String
+    let startHour: Int
+    let before: [String]
+    let after: [String]
+}
+
 /// 저장한 코스. 앱을 다시 열어도 남도록 `UserDefaults`에 JSON으로 둔다.
 struct SavedCourse: Codable, Equatable {
     let key: String
@@ -197,6 +205,31 @@ struct SavedCourse: Codable, Equatable {
     let mode: String
     let transport: String
     let ids: [String]
+    /// 한라산 코스일 때만 있다. 이전에 저장한 코스에는 없으므로 옵셔널이다.
+    var halla: HallaSaved? = nil
+}
+
+extension SavedCourse {
+    /// 저장 목록과 마이 화면에 보여 주는 경로 요약.
+    var routeSummary: String {
+        guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
+            return ids.map { JejuSample.place($0).name }.joined(separator: " → ")
+        }
+        func names(_ ids: [String]) -> String { ids.compactMap { HallaExtras.resolve($0)?.title }.joined(separator: " → ") }
+        var lines: [String] = []
+        if !halla.before.isEmpty { lines.append("산행 전 · \(names(halla.before))") }
+        lines.append("\(course.trailhead) → \(course.gateName) → \(course.downName)")
+        if !halla.after.isEmpty { lines.append("하산 후 · \(names(halla.after))") }
+        return lines.joined(separator: "\n")
+    }
+
+    /// 요약 아래 한 줄. 한라산은 출발 시각과 거리, 그 밖의 코스는 이동수단과 이동 시간.
+    var factsLine: String {
+        guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
+            return "\(transport) · 이동 약 \(JejuSample.totalMinutes(ids: ids, transport: transport))분 · \(ids.count)곳"
+        }
+        return "한라산 · \(String(format: "%02d", halla.startHour)):00 출발 · 편도 \(course.km)km · 왕복 약 \(HallaPlanner.duration(course.totalMinutes))"
+    }
 }
 
 enum SavedCourses {
@@ -249,6 +282,11 @@ struct PlaceEntry {
     let extraTag: String
 
     var image: UIImage? { UIImage(named: art) }
+
+    /// ID로 발견, 비 오는 날 목록에서 장소를 찾는다.
+    static func find(_ id: String) -> PlaceEntry? {
+        (JejuSample.discoverEntries + JejuSample.rainEntries.enjoy + JejuSample.rainEntries.rest).first { $0.id == id }
+    }
 }
 
 extension JejuSample {
