@@ -16,7 +16,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     var plan = "A"
     var transport = "자동차"
     private(set) var selectedPlaceIDs: [String]?
-    private var showsPlaceOptions = false
+    private lazy var stopReorder = CourseStopReorder(sheet: sheet) { [weak self] origin, destination in
+        guard let self, self.ids.indices.contains(origin) else { return }
+        self.movePlace(self.ids[origin], to: destination)
+    }
 
     private let startMinutes = 15 * 60 + 30 // 해 질 녘 출발
 
@@ -135,7 +138,18 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func sheetStateChanged(_ expanded: Bool) {
         super.sheetStateChanged(expanded)
+        if !expanded, !isWeather { stopReorder.cancel() }
         recenterButton.alpha = expanded ? 0 : 1
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if !isWeather { stopReorder.cancel() }
+    }
+
+    override func reloadSheet() {
+        if !isWeather { stopReorder.cancel() }
+        super.reloadSheet()
     }
 
     // MARK: 시트 내용
@@ -170,7 +184,6 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             views.append(waypointRow(index: index, stop: stop, warning: warning))
         }
         views.append(addPlaceButton())
-        if showsPlaceOptions { views.append(placeOptions()) }
         return views
     }
 
@@ -246,7 +259,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     private func waypointRow(index: Int, stop: JejuSample.Stop, warning: OpeningHoursWarning?) -> UIView {
         let place = stop.place
-        let row = UIControl()
+        let row = CourseStopRow()
         row.backgroundColor = isWeather ? palette.option : UIColor(hex: 0xE3F1F0)
         row.layer.cornerRadius = 16
         row.layer.borderWidth = 1
@@ -295,7 +308,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
         var columns: [UIView] = [badge, image, text]
         if !isWeather, ids.count > 1 {
-            columns.append(reorderHandle(for: place, at: index, on: row))
+            columns.append(reorderHandle(for: place, at: index))
         }
         columns.append(remove)
         let content = JejuUI.stack(.horizontal, spacing: 10, columns)
@@ -324,7 +337,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         replacePlaceIDs(with: next)
     }
 
-    private func reorderHandle(for place: JejuPlace, at index: Int, on row: UIControl) -> UIView {
+    private func reorderHandle(for place: JejuPlace, at index: Int) -> UIView {
         let handle = UIImageView(image: UIImage(systemName: "line.3.horizontal"))
         handle.contentMode = .center
         handle.tintColor = palette.ink
@@ -344,11 +357,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             }
         }
 
-        let drag = UIDragInteraction(delegate: self)
-        drag.isEnabled = true
-        handle.addInteraction(drag)
-        row.tag = index
-        row.addInteraction(UIDropInteraction(delegate: self))
+        stopReorder.attach(to: handle)
         return handle
     }
 
@@ -365,7 +374,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private func addPlaceButton() -> UIView {
         var config = UIButton.Configuration.plain()
         config.baseForegroundColor = palette.ink
-        var title = AttributedString(showsPlaceOptions ? "장소 추가 닫기" : "＋ 장소 추가")
+        var title = AttributedString("＋ 장소 추가")
         title.font = .systemFont(ofSize: 15, weight: .heavy)
         config.attributedTitle = title
         let button = DashedButton(frame: .zero)
@@ -375,59 +384,9 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         button.heightAnchor.constraint(equalToConstant: 52).isActive = true
         button.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            if self.isWeather {
-                self.go(self.moreSegue)
-            } else {
-                self.showsPlaceOptions.toggle()
-                self.reloadSheet()
-            }
+            self.go(self.moreSegue)
         }, for: .touchUpInside)
         return button
-    }
-
-    private func placeOptions() -> UIView {
-        let available = JejuSample.rankedPlaces(active: false).filter { !ids.contains($0) }
-        let buttons = available.map { id in
-            let button = OptionButton(title: JejuSample.place(id).name, palette: palette, height: 44)
-            button.addAction(UIAction { [weak self] _ in
-                guard let self, !self.ids.contains(id) else { return }
-                self.replacePlaceIDs(with: self.ids + [id])
-            }, for: .touchUpInside)
-            return button
-        }
-        let hint = available.isEmpty ? "추가할 장소가 없어요" : "추가할 장소"
-        let heading = JejuUI.label(hint, size: 14, weight: .bold, color: palette.muted)
-        return JejuUI.stack(.vertical, spacing: 8, [heading] + buttons)
-    }
-}
-
-extension RouteFlowViewController: UIDragInteractionDelegate, UIDropInteractionDelegate {
-    func dragInteraction(_ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession) -> [UIDragItem] {
-        guard let index = interaction.view?.tag, ids.indices.contains(index) else { return [] }
-        let id = ids[index]
-        let item = UIDragItem(itemProvider: NSItemProvider(object: id as NSString))
-        item.localObject = id
-        session.localContext = self
-        return [item]
-    }
-
-    func dragInteraction(_ interaction: UIDragInteraction, sessionIsRestrictedToDraggingApplication session: UIDragSession) -> Bool {
-        true
-    }
-
-    func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
-        (session.localDragSession?.localContext as? RouteFlowViewController) === self
-    }
-
-    func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
-        UIDropProposal(operation: .move)
-    }
-
-    func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
-        guard dropInteraction(interaction, canHandle: session),
-              let id = session.items.first?.localObject as? String,
-              let destination = interaction.view?.tag else { return }
-        movePlace(id, to: destination)
     }
 }
 
@@ -462,6 +421,17 @@ final class LocalCourseViewController: RouteFlowViewController {
     override var detailSegue: String { "COU-VC-001-button-1-segue" }
     override var moreSegue: String { "COU-VC-001-button-2-segue" }
     override var savedSegue: String { "COU-VC-001-button-3-segue" }
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        guard let picker = segue.destination as? CoursePlacePickerViewController else { return }
+        picker.includedIDs = Set(ids)
+        picker.onAdd = { [weak self] id in
+            guard let self, !self.ids.contains(id) else { return }
+            self.replacePlaceIDs(with: self.ids + [id])
+            self.navigationController?.popToViewController(self, animated: true)
+        }
+    }
 }
 
 /// 날씨 지도에서 이어지는 플랜 A/B 코스.
