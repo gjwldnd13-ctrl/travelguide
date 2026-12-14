@@ -24,7 +24,32 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         self.movePlace(self.ids[origin], to: destination)
     }
 
-    private let startMinutes = 15 * 60 + 30 // 해 질 녘 출발
+    private var startMinutes = 15 * 60 + 30
+    private var savedPlanIDs: [String: [String]] = [:]
+    private var showingCandidates = false
+    private var original: SavedCourse?
+    private var editorExpanded: Bool?
+    private var originalIDs: [String] = []
+    private var savedCategory: Int?
+    private var category: Int { savedCategory ?? JejuSample.categoryIndex }
+
+    func restore(_ saved: SavedCourse, departing: Bool) {
+        original = saved
+        originalIDs = saved.availableIDs
+        selectedPlaceIDs = originalIDs
+        transport = saved.transport
+        plan = saved.weatherPlan
+        if let index = saved.categoryIndex, JejuSample.weatherCategories.indices.contains(index) {
+            savedCategory = index
+        }
+        startMinutes = departing ? SavedCourse.currentMinute : (saved.departureMinutes ?? startMinutes)
+        editorExpanded = !departing
+    }
+
+    private var modified: Bool {
+        guard let original else { return false }
+        return ids != originalIDs || transport != original.transport || (isWeather && plan != original.weatherPlan)
+    }
 
     @IBOutlet private weak var creditLabel: UILabel!
     @IBOutlet private weak var backgroundMap: CourseMapView!
@@ -34,8 +59,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override var palette: FlowPalette { isWeather ? .cool : .warm }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "저장한 코스 보기") }
-    override var primaryTitle: String { isSaved ? "저장 해제" : "코스 저장" }
-    override var primarySymbol: String? { isSaved ? "heart.slash" : "heart" }
+    override var primaryTitle: String {
+        if original != nil { return modified ? "수정 내용 저장" : "저장한 코스 보기" }
+        return isSaved ? "저장 해제" : "코스 저장"
+    }
+    override var primarySymbol: String? { original != nil ? "checkmark" : isSaved ? "heart.slash" : "heart" }
 
     // MARK: 계산값
 
@@ -43,31 +71,33 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         if let selectedPlaceIDs { return selectedPlaceIDs }
         if let itineraryIDs { return itineraryIDs }
         if isWeather {
-            let category = JejuSample.weatherCategories[JejuSample.categoryIndex]
+            let category = JejuSample.weatherCategories[self.category]
             return Array((plan == "B" ? category.planB : category.planA).prefix(2))
         }
         return JejuSample.routeDraft ?? Self.defaultRoute
     }
 
     private var courseTitle: String {
+        if let original { return original.title }
         if itineraryIDs != nil { return "내 일정" }
         guard isWeather else { return "제주 맞춤 코스" }
-        let category = JejuSample.weatherCategories[JejuSample.categoryIndex].name
+        let category = JejuSample.weatherCategories[self.category].name
         let sky = JejuSample.weatherPreviews[JejuSample.weatherIndex].sky
         let alternate = sky == .rain ? "비 오는 날" : sky == .snow ? "눈 오는 날" : "실내 대체"
         return "제주 \(plan == "B" ? alternate : "야외") \(category) 코스"
     }
 
     private var course: SavedCourse {
-        let mode = itineraryIDs != nil ? "itinerary" : (isWeather ? "weather" : "mood")
-        return SavedCourse(key: ([mode, isWeather ? plan : "", transport] + ids).joined(separator: ":"),
-                    title: courseTitle + (isWeather ? " · 플랜 \(plan)" : ""),
-                    mode: mode, transport: transport, ids: ids)
+        let mode = original?.mode ?? (itineraryIDs != nil ? "itinerary" : (isWeather ? "weather" : "mood"))
+        return SavedCourse(key: original?.key ?? UUID().uuidString,
+                           title: original?.title ?? (courseTitle + (isWeather ? " · 플랜 \(plan)" : "")),
+                           mode: mode, transport: transport, ids: ids, savedAt: original?.savedAt,
+                           savedArea: original?.savedArea, savedPlan: isWeather ? plan : nil,
+                           departureMinutes: startMinutes, travelMinutes: JejuSample.totalMinutes(ids: ids, transport: transport),
+                           categoryIndex: isWeather ? category : nil)
     }
 
-    private var isSaved: Bool { SavedCourses.contains(course.key) }
-
-    // MARK: 생명주기
+    private var isSaved: Bool { original != nil || SavedCourses.match(course) != nil }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -78,11 +108,15 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        if !isWeather, itineraryIDs == nil, lastDraft != JejuSample.routeDraft {
+        if original == nil, !isWeather, itineraryIDs == nil, lastDraft != JejuSample.routeDraft {
             lastDraft = JejuSample.routeDraft
             selectedPlaceIDs = nil
         }
         refresh()
+        if let editorExpanded {
+            setSheetExpanded(editorExpanded, animated: false)
+            self.editorExpanded = nil
+        }
     }
 
     private func rebuildPlanBar() {
@@ -100,8 +134,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     func selectPlan(_ key: String) {
         guard plan != key else { return }
+        if original != nil { savedPlanIDs[plan] = ids }
         plan = key
-        selectedPlaceIDs = nil
+        selectedPlaceIDs = savedPlanIDs[key]
+        showingCandidates = false
         rebuildPlanBar()
         refresh()
     }
@@ -115,6 +151,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     func replacePlaceIDs(with ids: [String]) {
+        lastDraft = JejuSample.routeDraft
         selectedPlaceIDs = ids
         if isViewLoaded { refresh() }
     }
@@ -140,13 +177,20 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     func toggleSaved() {
         guard !ids.isEmpty else { return }
-        SavedCourses.toggle(course)
-        refresh()
+        if original != nil {
+            if !modified { goBack(); return }
+            SavedCourses.save(course, from: self) { [weak self] in self?.goBack() }
+        } else if let saved = SavedCourses.match(course) {
+            JourneyStore.shared.removeCourse(saved)
+            refresh()
+        } else {
+            SavedCourses.save(course, from: self) { [weak self] in self?.refresh() }
+        }
     }
 
     /// 상단 하트는 저장 여부와 관계없이 저장 화면으로 이동한다. 저장은 시트의 버튼으로 한다.
     override func trailingTapped() {
-        if itineraryIDs != nil { goBack() } else { openSavedTab() }
+        if original != nil || itineraryIDs != nil { goBack() } else { openSavedTab() }
     }
 
     override func primaryTapped() {
@@ -161,11 +205,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        if !isWeather { stopReorder.cancel() }
+        if !isWeather || original != nil { stopReorder.cancel() }
     }
 
     override func reloadSheet() {
-        if !isWeather { stopReorder.cancel() }
+        if !isWeather || original != nil { stopReorder.cancel() }
         super.reloadSheet()
     }
 
@@ -201,6 +245,35 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             views.append(waypointRow(index: index, stop: stop, warning: warning))
         }
         views.append(addPlaceButton())
+        if showingCandidates {
+            let included = Set(ids)
+            let preferences = TravelPreference.selected
+            let candidates = PlaceCatalog.shared.places.lazy.filter { place in
+                !included.contains(place.id) && TravelPreference.allCases.contains { (preferences.isEmpty || preferences.contains($0)) && $0.matches(place) }
+            }.prefix(5)
+            for place in candidates {
+                let button = UIButton(type: .system)
+                button.setTitle("＋ " + place.name, for: .normal)
+                button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+                button.addAction(UIAction { [weak self] _ in
+                    guard let self, !self.ids.contains(place.id) else { return }
+                    self.showingCandidates = false
+                    self.replacePlaceIDs(with: self.ids + [place.id])
+                }, for: .touchUpInside)
+                views.append(button)
+            }
+            let more = UIButton(type: .system)
+            more.setTitle("내 취향의 로컬 발견 더 보기 ›", for: .normal)
+            more.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            more.addAction(UIAction { [weak self] _ in
+                guard let self else { return }
+                let discover = UIStoryboard(name: "Discover", bundle: nil)
+                    .instantiateViewController(withIdentifier: "discover") as! DiscoverListViewController
+                discover.editingRoute = self
+                self.navigationController?.pushViewController(discover, animated: true)
+            }, for: .touchUpInside)
+            views.append(more)
+        }
         return views
     }
 
@@ -327,7 +400,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         remove.addAction(UIAction { [weak self] _ in self?.removeStop(place.id) }, for: .touchUpInside)
 
         var columns: [UIView] = [badge, image, text]
-        if !isWeather, ids.count > 1 {
+        if (!isWeather || original != nil), ids.count > 1 {
             columns.append(reorderHandle(for: place, at: index))
         }
         columns.append(remove)
@@ -394,7 +467,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private func addPlaceButton() -> UIView {
         var config = UIButton.Configuration.plain()
         config.baseForegroundColor = palette.ink
-        var title = AttributedString("＋ 장소 추가")
+        var title = AttributedString(showingCandidates ? "장소 추가 접기" : "＋ 장소 추가")
         title.font = .systemFont(ofSize: 15, weight: .heavy)
         config.attributedTitle = title
         let button = DashedButton(frame: .zero)
@@ -404,7 +477,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         button.heightAnchor.constraint(equalToConstant: 52).isActive = true
         button.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            self.go(self.moreSegue)
+            if self.original != nil {
+                self.showingCandidates.toggle()
+                self.refresh()
+            } else {
+                self.go(self.moreSegue)
+            }
         }, for: .touchUpInside)
         return button
     }

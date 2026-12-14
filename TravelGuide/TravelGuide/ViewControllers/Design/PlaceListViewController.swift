@@ -225,7 +225,7 @@ class PlaceListViewController: PageViewController {
 
     fileprivate func updateList() {
         var items = visibleEntries
-        if let discovery {
+        if discovery != nil {
             // 예: 성산일출봉을 검색하면 주변 상점도 나오므로 정확히 일치하는 지명을 우선한다.
             let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
             let exact = term.isEmpty ? [] : Array(items.indices.lazy.filter { items[$0].name == term }.prefix(2))
@@ -233,8 +233,6 @@ class PlaceListViewController: PageViewController {
                 let match = items.remove(at: index)
                 items.insert(match, at: 0)
             }
-            let hasMatch = items.count == 1 || exact.count == 1
-            discovery.updateBackdrop(theme: currentTheme, place: hasMatch ? items.first : nil)
         }
         let lastPage = max(0, (items.count - 1) / pageSize)
         page = min(page, lastPage)
@@ -501,28 +499,8 @@ private extension TravelPreference {
 final class DiscoverListViewController: PlaceListViewController {
     @IBOutlet private weak var backdrop: UIImageView!
     @IBOutlet private weak var backdropShade: ScrimView!
-    private var backgroundTask: Task<Void, Never>?
-    private var backgroundKey: String?
-
-    // 목록을 다시 그려도 같은 테마와 장소이면 사진을 바꾸지 않는다.
-    fileprivate func updateBackdrop(theme: TravelPreference?, place: Place?) {
-        let group: String
-        if let place {
-            group = TravelBackground.group(for: place)
-        } else {
-            switch theme {
-            case .food: group = "food"
-            case .activity: group = "activity"
-            case .culture: group = "culture"
-            case .rest, nil: group = "nature"
-            }
-        }
-        let key = [theme?.rawValue ?? "all", group, place?.id, place?.imageURL].compactMap { $0 }.joined(separator: "|")
-        guard backgroundKey != key else { return }
-        backgroundKey = key
-        backgroundTask?.cancel()
-        backgroundTask = TravelBackground.show(group, in: backdrop, place: place)
-    }
+    override var hidesJourneyBar: Bool { true }
+    weak var editingRoute: RouteFlowViewController?
 
     @IBOutlet private weak var contextLabel: UILabel!
     @IBOutlet private weak var kicker: UILabel!
@@ -532,7 +510,8 @@ final class DiscoverListViewController: PlaceListViewController {
     private lazy var suggestedIDs = JejuSample.proposal(active: false, hours: 4)
 
     // 저장 목록에서 따로 연 일정은 바꾸지 않는다.
-    private var activeCourse: LocalCourseViewController? {
+    private var activeCourse: RouteFlowViewController? {
+        if let editingRoute { return editingRoute }
         let stacks = tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
         return stacks.flatMap(\.viewControllers).compactMap { $0 as? LocalCourseViewController }
             .first { $0.itineraryIDs == nil }
@@ -574,7 +553,11 @@ final class DiscoverListViewController: PlaceListViewController {
     fileprivate func showCourse() {
         noticeTask?.cancel()
         courseNotice.isHidden = true
-        go("DIS-VC-002-button-2-segue")
+        if let editingRoute {
+            navigationController?.popToViewController(editingRoute, animated: true)
+        } else {
+            go("DIS-VC-002-button-2-segue")
+        }
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
@@ -601,9 +584,9 @@ final class DiscoverListViewController: PlaceListViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         courseNotice.addAction(UIAction { [weak self] _ in self?.showCourse() }, for: .touchUpInside)
-        let cream = pagePalette.background
-        backdropShade.configure(colors: [0.92, 0.78, 0.12, 0.04].map { cream.withAlphaComponent($0) },
-                                locations: [0, 0.30, 0.46, 1])
+        view.backgroundColor = pagePalette.background
+        backdrop.isHidden = true
+        backdropShade.isHidden = true
         kicker.attributedText = NSAttributedString(string: "LOCAL DISCOVERY", attributes: [.kern: 1.8])
         contextLabel.text = "제주 · 취향 기반 장소"
         if let start = TripStartStore.current, start.source == .gps {
@@ -731,6 +714,7 @@ final class RainyDetailViewController: PlaceDetailViewController {
 
 final class RecommendationViewController: PageViewController {
     var entry: Place?
+    var savedActions: (() -> [UIView])?
     weak var owner: DiscoverListViewController?
     @IBOutlet fileprivate weak var courseNotice: UIButton!
     var seed = 0
@@ -762,6 +746,16 @@ final class RecommendationViewController: PageViewController {
             ? "\(place.locality)에서 찾을 수 있는 \(place.categoryName)입니다. 전체 목록에서 둘러볼 수 있어요."
             : "선택한 취향 ‘\(matching.joined(separator: ", "))’에 맞는 \(place.categoryName)입니다."
         let facts = [place.filter, place.indoorLabel, place.visitLabel].joined(separator: "  ·  ")
+        if let savedActions {
+            var info: [UIView] = [heading(place.name, size: 26), photo, caption]
+            if !place.details.isEmpty && place.details != place.address { info.append(bodyText(place.details)) }
+            info += [bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted)]
+            if let note = place.openingHours.note, !note.isEmpty, !place.details.contains(note) {
+                info.append(bodyText(note, size: 14))
+            }
+            info.append(bodyText(place.address))
+            return info + savedActions()
+        }
         let liked = JourneyStore.shared.ids(.favorite).contains(place.id)
         let ids = owner?.courseIDs ?? []
         let added = ids.contains(place.id)

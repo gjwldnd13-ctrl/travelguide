@@ -10,13 +10,37 @@ struct HallaSaved: Codable, Equatable {
 
 /// 저장한 코스. JourneyStore가 Core Data에 저장한다.
 struct SavedCourse: Codable, Equatable {
-    let key: String
-    let title: String
+    var key: String
+    var title: String
     let mode: String
     let transport: String
     let ids: [String]
     /// 한라산 코스일 때만 있다. 이전에 저장한 코스에는 없으므로 옵셔널이다.
     var halla: HallaSaved? = nil
+    // 이전 버전 코스도 그대로 읽도록 새 메타데이터는 선택값으로 둔다.
+    var savedAt: Date?
+    var savedArea: String?
+    var savedPlan: String?
+    var departureMinutes: Int?
+    var travelMinutes: Int?
+    var categoryIndex: Int?
+
+    var weatherPlan: String {
+        savedPlan ?? (key.hasPrefix("weather:B:") ? "B" : "A")
+    }
+
+    var availableIDs: [String] { PlaceCatalog.shared.resolve(ids).map(\.id) }
+
+    func matchesRoute(_ other: SavedCourse) -> Bool {
+        mode == other.mode && transport == other.transport && ids == other.ids &&
+        halla == other.halla && (mode != "weather" || weatherPlan == other.weatherPlan)
+    }
+
+    static var currentMinute: Int {
+        let now = Date()
+        let calendar = OpeningHoursWarning.jejuCalendar
+        return calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+    }
 }
 
 extension SavedCourse {
@@ -36,7 +60,7 @@ extension SavedCourse {
     /// 요약 아래 한 줄. 한라산은 출발 시각과 거리, 그 밖의 코스는 이동수단과 이동 시간.
     var factsLine: String {
         guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
-            return "\(transport) · 이동 약 \(JejuSample.totalMinutes(ids: ids, transport: transport))분 · \(ids.count)곳"
+            return "\(transport) · 이동 약 \(travelMinutes ?? JejuSample.totalMinutes(ids: ids, transport: transport))분 · \(ids.count)곳"
         }
         return "한라산 · \(String(format: "%02d", halla.startHour)):00 출발 · 편도 \(course.km)km · 왕복 약 \(HallaPlanner.duration(course.totalMinutes))"
     }
@@ -223,12 +247,36 @@ enum Itinerary {
 /// 한라산과 일반 코스가 같은 저장 목록을 사용한다.
 enum SavedCourses {
     static var all: [SavedCourse] { JourneyStore.shared.courses }
-    static func contains(_ key: String) -> Bool { all.contains { $0.key == key } }
+    static func match(_ course: SavedCourse) -> SavedCourse? {
+        all.first { $0.matchesRoute(course) }
+    }
 
-    @discardableResult
-    static func toggle(_ course: SavedCourse) -> Bool {
-        JourneyStore.shared.toggle(.course, id: course.key, course: course)
-        return contains(course.key)
+    static func save(_ course: SavedCourse, from owner: UIViewController, completion: @escaping () -> Void) {
+        let store = JourneyStore.shared
+        var record = course
+        if record.savedAt == nil {
+            record.savedAt = Date()
+            record.savedArea = TripStartStore.current?.region.buttonTitle
+        }
+        func write(replacing oldest: SavedCourse?) {
+            if store.saveCourse(record, replacing: oldest) {
+                completion()
+            } else {
+                let alert = UIAlertController(title: "저장하지 못했어요", message: store.errorMessage ?? "코스에 포함된 장소를 확인해 주세요.", preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "확인", style: .default))
+                owner.present(alert, animated: true)
+            }
+        }
+        let records = all
+        if records.count >= JourneyStore.courseLimit, !records.contains(where: { $0.key == record.key }),
+           let oldest = records.min(by: { ($0.savedAt ?? .distantPast) < ($1.savedAt ?? .distantPast) }) {
+            let alert = UIAlertController(title: "가장 오래된 코스를 지울까요?", message: "최대 30개까지 저장할 수 있어요. ‘\(oldest.title)’을 삭제하고 저장합니다.", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+            alert.addAction(UIAlertAction(title: "삭제하고 저장", style: .destructive) { _ in write(replacing: oldest) })
+            owner.present(alert, animated: true)
+        } else {
+            write(replacing: nil)
+        }
     }
 }
 
