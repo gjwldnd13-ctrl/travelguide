@@ -411,11 +411,11 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func localDiscover() -> UIView {
         let ranked = JejuSample.rankedPlaces(active: planner.isActivePace)
-        let first = ranked[0]
-        let second = ranked.first { JejuSample.place($0).art != JejuSample.place(first).art } ?? ranked[1]
-        let spots = JejuUI.stack(.horizontal, spacing: 8, [first, second].map { id in
-            let place = JejuSample.place(id)
-            return spotCard(place, detail: "\(place.minutes)분 거리 · 차량 기준") { [weak self] in self?.go(Segue.detail) }
+        let spots = JejuUI.stack(.horizontal, spacing: 8, ranked.prefix(2).map { place in
+            spotCard(place, detail: place.locality) { [weak self] in
+                JejuSample.selectedPlace = place
+                self?.go(Segue.detail)
+            }
         }).distributed()
         return JejuUI.stack(.vertical, spacing: 10, [
             sectionTitle("내 취향의 로컬 발견", linkTitle: "더 보기 ›", link: { [weak self] in self?.go(Segue.discover) }),

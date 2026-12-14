@@ -1,31 +1,33 @@
 import UIKit
 
-private struct CoursePlaceCandidate {
-    let place: JejuPlace
-    let category: String
-    // 시연 장소는 애월 권역까지만 제공한다.
-    let address = "제주특별자치도 제주시 애월읍"
+/// 선택 화면이 기존 표시 형식을 유지하도록 원본을 변환한다.
+private struct PickerPlace {
+    let record: Place
+    var id: String { record.id }
+    var name: String { record.name }
+    var image: UIImage? { record.image }
+    var isIndoor: Bool { record.isIndoor == true }
+    var stayMinutes: Int64 { record.expectedVisitMinutes ?? 55 }
+    var caption: String { record.details }
+}
 
-    static let all: [Self] = {
-        let categories = [
-            "book": "책방", "cafe": "카페", "sunset": "전망 명소", "coast": "산책로",
-            "forest": "숲길", "grove": "숲길", "roastery": "카페", "spa": "웰니스",
-            "gallery": "전시", "food": "음식점", "market": "시장",
-        ]
-        return JejuSample.rankedPlaces(active: false).map { id in
-            Self(place: JejuSample.place(id), category: categories[id, default: "명소"])
-        }
-    }()
+private struct CoursePlaceCandidate {
+    let record: Place
+    var place: PickerPlace { PickerPlace(record: record) }
+    var category: String { record.categoryName }
+    var address: String { record.address }
+
+    static var all: [Self] { PlaceCatalog.shared.places.map { Self(record: $0) } }
 
     var hoursText: String {
-        guard let hours = JejuSample.openingHours[place.id] else { return "운영시간 확인 필요" }
-        if hours.status == "alwaysOpen" { return "상시 개방 · 시연 기준" }
+        let hours = record.openingHours
+        if hours.status == "alwaysOpen" { return "상시 개방" }
         let names = ["mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"]
         let intervals = hours.intervals.map { interval in
             let days = Set(interval.weekdays) == Set(names.keys) ? "매일" : interval.weekdays.compactMap { names[$0] }.joined(separator: "·")
             return "\(days) \(interval.opensAt)–\(interval.closesAt)"
         }
-        return intervals.isEmpty ? "운영시간 확인 필요" : (intervals + ["시연 기준"]).joined(separator: "\n")
+        return intervals.isEmpty ? "운영시간 확인 필요" : intervals.joined(separator: "\n")
     }
 }
 

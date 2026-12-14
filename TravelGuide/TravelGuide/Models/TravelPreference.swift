@@ -22,7 +22,7 @@ enum TravelPreference: String, CaseIterable {
         set { UserDefaults.standard.set(allCases.filter(newValue.contains).map(\.rawValue), forKey: key) }
     }
 
-    private func matches(_ place: Place) -> Bool {
+    func matches(_ place: Place) -> Bool {
         switch self {
         case .food:
             return ["restaurant", "market"].contains(place.category)
