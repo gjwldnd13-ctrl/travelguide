@@ -122,6 +122,7 @@ final class OptionButton: UIButton {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .medium
         config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
+        config.titleAlignment = .center
         config.baseBackgroundColor = isSelected ? palette.accent : palette.option
         config.baseForegroundColor = isSelected ? palette.accentText : palette.ink
         config.background.strokeColor = isSelected ? palette.accent : palette.line
