@@ -236,6 +236,13 @@ final class PaddedLabel: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// 자리가 모자라면 글자를 줄여 한 줄에 맞춘다. 태그를 한 줄에 여러 개 놓을 때 쓴다.
+    func allowShrink() {
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.75
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    }
+
     override var intrinsicContentSize: CGSize {
         let size = label.intrinsicContentSize
         return CGSize(width: size.width + insets.left + insets.right, height: size.height + insets.top + insets.bottom)

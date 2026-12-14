@@ -19,6 +19,21 @@ enum HallaSelection {
         set { UserDefaults.standard.set(newValue, forKey: startKey) }
     }
 
+    private static let beforeKey = "jejusai-halla-before"
+    private static let afterKey = "jejusai-halla-after"
+
+    /// 산행 전에 들를 장소 ID(저장한 장소).
+    static var before: [String] {
+        get { UserDefaults.standard.stringArray(forKey: beforeKey) ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: beforeKey) }
+    }
+
+    /// 하산 후에 들를 장소 ID(저장한 장소).
+    static var after: [String] {
+        get { UserDefaults.standard.stringArray(forKey: afterKey) ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: afterKey) }
+    }
+
     /// 직접 고른 코스 ID. 없으면 추천 코스를 쓴다.
     static var pickedCourseID: String? {
         get { UserDefaults.standard.string(forKey: courseKey) }
@@ -31,6 +46,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     private enum Segue {
         static let discover = "HAL-VC-001-button-1-segue"
         static let detail = "HAL-VC-001-button-2-segue"
+        static let course = "HAL-VC-001-button-3-segue"
     }
 
     private enum FacilityFilter: CaseIterable {
@@ -93,6 +109,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     override func primaryTapped() {
         HallaSelection.pickedCourseID = course.id
+        go(Segue.course)
     }
 
     // MARK: 선택 변경
@@ -121,7 +138,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             sectionTitle("오늘의 한라산 코스", hint: recommended.id == current.id ? "추천" : "직접 선택"),
             planCard(current),
         ]
-        if let alert = entryAlert(current) { views.append(alert) }
+        views.append(HallaUI.entryBanners(planner, course: current))
         views.append(weatherNotice())
         views.append(reservationBlock(current))
         views.append(parkingBlock(current))
@@ -182,49 +199,6 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return box
     }
 
-    /// 입산 상태 안내. 문제가 없고 시간도 넉넉하면 초록 안내를 보여 준다.
-    private func entryAlert(_ course: HallaCourse) -> UIView? {
-        let entry = planner.entry(for: course)
-        var lines: [(String, Tone)] = []
-        if entry.early {
-            lines.append(("⚠ 입산 시작 전이에요 · \(planner.season.opening)부터 입산", .closed))
-        } else if !entry.ok {
-            lines.append(("⚠ 이 시각엔 입산 마감 · \(entry.gate)까지 입산", .closed))
-        } else if entry.tight {
-            lines.append(("⏱ 입산 마감까지 \(HallaPlanner.duration(entry.left)) 남음 · \(entry.gate) 마감", .tight))
-        } else {
-            lines.append(("✓ 입산 마감 \(entry.gate) · \(HallaPlanner.duration(entry.left)) 남음", .ok))
-        }
-        if entry.ok && entry.late {
-            lines.append(("⏱ \(course.downName) 도착 \(HallaPlanner.clock(entry.reachTop)) · 하산 시작 마감 \(HallaPlanner.clock(entry.downLimit))", .tight))
-        }
-        return JejuUI.stack(.vertical, spacing: 6, lines.map { banner($0.0, tone: $0.1) })
-    }
-
-    private enum Tone { case ok, tight, closed }
-
-    private func banner(_ text: String, tone: Tone) -> UIView {
-        let colors: (text: UInt32, background: UInt32) = switch tone {
-        case .ok: (0x1F6B2A, 0xE4F4E4)
-        case .tight: (0x8F3C14, 0xFFEBDD)
-        case .closed: (0xA3201A, 0xFCE4E1)
-        }
-        let label = JejuUI.label(text, size: 13, weight: .heavy, color: UIColor(hex: colors.text), lines: 0)
-        let box = UIView()
-        box.backgroundColor = UIColor(hex: colors.background)
-        box.layer.cornerRadius = 12
-        box.addSubview(label)
-        NSLayoutConstraint.activate([
-            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 10),
-            label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -10),
-            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
-            label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
-        ])
-        box.accessibilityLabel = text
-        box.isAccessibilityElement = true
-        return box
-    }
-
     private func weatherNotice() -> UIView {
         let note = JejuUI.label("한라산은 날씨 변화가 심하고, 기상특보 땐 입산이 통제될 수 있어요. 출발 전 한라산 탐방 예약시스템에서 통제 여부를 확인해 주세요.",
                                 size: 12, color: palette.muted, lines: 0)
@@ -247,7 +221,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         } else {
             let season = planner.season.rawValue
             views.append(JejuUI.label("이 코스는 예약 없이 오를 수 있어요. 대신 입산 마감 시각을 꼭 지켜 주세요.", size: 14, color: palette.ink, lines: 0))
-            views.append(banner("\(course.gateName) 입산 마감 \(course.gate[season]) · \(course.downName) 하산 시작 \(course.down[season])", tone: .ok))
+            views.append(HallaUI.banner("\(course.gateName) 입산 마감 \(course.gate[season]) · \(course.downName) 하산 시작 \(course.down[season])", tone: .ok))
         }
         return block(views)
     }
@@ -357,24 +331,80 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             }, for: .touchUpInside)
             return button
         }
-        let rows: [HallaFacility]
+        let stays = data.stays(for: course)
+        // 코스에 넣을 때 쓰는 키는 전체 목록에서의 순서로 정한다.
+        let rows: [(key: String, item: HallaFacility)]
         switch facilityFilter {
-        case .stay: rows = data.stays(for: course).filter { $0.kind == .stay }
-        case .store: rows = data.stays(for: course).filter { $0.kind == .store }
-        case .food: rows = data.foods(for: course)
+        case .stay:
+            rows = stays.enumerated().filter { $0.element.kind == .stay }
+                .map { (HallaExtras.facilityKey(courseID: course.id, isFood: false, index: $0.offset), $0.element) }
+        case .store:
+            rows = stays.enumerated().filter { $0.element.kind == .store }
+                .map { (HallaExtras.facilityKey(courseID: course.id, isFood: false, index: $0.offset), $0.element) }
+        case .food:
+            rows = data.foods(for: course).enumerated()
+                .map { (HallaExtras.facilityKey(courseID: course.id, isFood: true, index: $0.offset), $0.element) }
         }
         var views: [UIView] = [blockTitle("등산로 입구 근처 숙박 및 편의시설"), JejuUI.stack(.horizontal, spacing: 6, chips).distributed()]
-        views.append(contentsOf: rows.map { facilityRow($0, trailhead: course.trailhead) })
+        views.append(contentsOf: rows.map { facilityRow($0.item, key: $0.key, course: course) })
         if data.isDemo { views.append(note("※ 숙박, 식당, 편의점은 시연용 예시 데이터예요. 방문 전 실제 영업과 객실 현황을 확인해 주세요.")) }
         return block(views)
     }
 
-    private func facilityRow(_ item: HallaFacility, trailhead: String) -> UIView {
-        let suffix = data.isDemo ? " (예시)" : ""
-        let name = JejuUI.label(item.name + suffix, size: 15, weight: .heavy, color: palette.ink, lines: 0)
-        let detail = JejuUI.label("\(item.type) · \(trailhead)에서 \(item.distance)km · 차로 약 \(item.driveMinutes)분 · \(item.note)",
+    private func position(of key: String) -> HallaFacilityViewController.Position? {
+        if HallaSelection.before.contains(key) { return .before }
+        if HallaSelection.after.contains(key) { return .after }
+        return nil
+    }
+
+    private func facilityRow(_ item: HallaFacility, key: String, course: HallaCourse) -> UIView {
+        let added = position(of: key)
+        let name = JejuUI.label(HallaExtras.extra(for: item, isDemo: data.isDemo).title, size: 15, weight: .heavy, color: palette.ink, lines: 0)
+        let detail = JejuUI.label("\(item.type) · \(course.trailhead)에서 \(item.distance)km · 차로 약 \(item.driveMinutes)분 · \(item.note)",
                                   size: 12, color: palette.muted, lines: 0)
-        return card(JejuUI.stack(.vertical, spacing: 2, [name, detail]), padding: 12)
+        var views: [UIView] = [name, detail]
+        if let added {
+            views.append(PaddedLabel(text: added == .before ? "산행 전 코스에 추가됨" : "하산 후 코스에 추가됨", size: 11, weight: .heavy,
+                                     color: UIColor(hex: 0x1F6B2A), background: UIColor(hex: 0xE4F4E4)))
+        }
+        let column = JejuUI.stack(.vertical, spacing: 4, views)
+        column.alignment = .leading
+        column.isUserInteractionEnabled = false
+        let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.tintColor = palette.muted
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+        let row = JejuUI.stack(.horizontal, spacing: 8, [column, chevron])
+        row.alignment = .center
+        row.isUserInteractionEnabled = false
+        let control = card(row, padding: 12)
+        let button = UIControl()
+        button.translatesAutoresizingMaskIntoConstraints = false
+        control.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.topAnchor.constraint(equalTo: control.topAnchor),
+            button.bottomAnchor.constraint(equalTo: control.bottomAnchor),
+            button.leadingAnchor.constraint(equalTo: control.leadingAnchor),
+            button.trailingAnchor.constraint(equalTo: control.trailingAnchor),
+        ])
+        button.accessibilityLabel = "\(name.text ?? ""), \(item.type)"
+        button.accessibilityTraits = .button
+        button.addAction(UIAction { [weak self] _ in self?.showFacility(item, key: key, course: course) }, for: .touchUpInside)
+        return control
+    }
+
+    private func showFacility(_ item: HallaFacility, key: String, course: HallaCourse) {
+        let controller = HallaFacilityViewController(course: course, item: item, isDemo: data.isDemo, palette: palette,
+                                                     current: position(of: key)) { [weak self] choice in
+            HallaSelection.before.removeAll { $0 == key }
+            HallaSelection.after.removeAll { $0 == key }
+            switch choice {
+            case .before?: HallaSelection.before.append(key)
+            case .after?: HallaSelection.after.append(key)
+            case nil: break
+            }
+            self?.reloadSheet()
+        }
+        present(controller, animated: true)
     }
 
     // MARK: 로컬 발견

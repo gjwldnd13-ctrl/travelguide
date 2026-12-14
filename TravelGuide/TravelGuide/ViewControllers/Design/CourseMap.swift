@@ -38,6 +38,22 @@ extension MKMapView {
         recenterOnCourse()
     }
 
+    /// 이름이 붙은 지점을 기본 핀으로 표시하고 순서대로 선을 잇는다.
+    func showStops(_ stops: [(title: String, coordinate: CLLocationCoordinate2D)]) {
+        delegate = CourseMapDelegate.shared
+        removeAnnotations(annotations)
+        removeOverlays(overlays)
+        addAnnotations(stops.map { stop -> MKPointAnnotation in
+            let pin = MKPointAnnotation()
+            pin.coordinate = stop.coordinate
+            pin.title = stop.title
+            return pin
+        })
+        let coordinates = stops.map(\.coordinate)
+        addOverlay(MKPolyline(coordinates: coordinates, count: coordinates.count))
+        recenterOnCourse()
+    }
+
     /// 경로 전체가 화면에 들어오도록 지도 영역을 맞춘다.
     func recenterOnCourse(animated: Bool = true) {
         guard bounds.width > 0, let polyline = overlays.compactMap({ $0 as? MKPolyline }).first else { return }

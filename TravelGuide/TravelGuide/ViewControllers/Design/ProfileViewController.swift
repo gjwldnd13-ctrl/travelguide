@@ -35,7 +35,7 @@ final class ProfileViewController: PageViewController {
         let title = JejuUI.label("최근 저장한 코스", size: 18, weight: .heavy, color: pagePalette.ink)
         let body: UILabel
         if let course {
-            body = bodyText("\(course.title)\n\(course.ids.map { JejuSample.place($0).name }.joined(separator: " → "))", size: 14)
+            body = bodyText("\(course.title)\n\(course.routeSummary)", size: 14)
         } else {
             body = bodyText("아직 저장한 코스가 없어요. 코스 화면에서 ♡를 눌러 저장해 보세요.", size: 14)
         }
