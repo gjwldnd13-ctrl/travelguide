@@ -17,6 +17,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
         // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         guard let _ = (scene as? UIWindowScene) else { return }
+        // 앱은 항상 라이트로 시작한다. 마이에서 다크로 바꿨다면 그 설정만 따른다.
+        window?.overrideUserInterfaceStyle = AppAppearance.style
+        // 온보딩을 마친 지 24시간이 지나지 않았으면 온보딩 없이 바로 지도(메인 탭)로 간다.
+        if OnboardingStore.isFresh {
+            window?.rootViewController = UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController()
+        }
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
@@ -36,7 +42,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // This may occur due to temporary interruptions (ex. an incoming phone call).
     }
 
+    /// 앱을 켠 채로 24시간이 지났다면, 지도(홈)에 있을 때 다시 앞으로 오는 순간 온보딩으로 보낸다.
+    private func renewSetupIfNeeded() {
+        guard !OnboardingStore.isFresh, let tabs = window?.rootViewController as? UITabBarController, tabs.selectedIndex == 0,
+              (tabs.selectedViewController as? UINavigationController)?.viewControllers.count == 1,
+              let onboarding = UIStoryboard(name: "Onboarding", bundle: nil).instantiateInitialViewController(), let window else { return }
+        UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve) { window.rootViewController = onboarding }
+    }
+
     func sceneWillEnterForeground(_ scene: UIScene) {
+        renewSetupIfNeeded()
         // Called as the scene transitions from the background to the foreground.
         // Use this method to undo the changes made on entering the background.
     }

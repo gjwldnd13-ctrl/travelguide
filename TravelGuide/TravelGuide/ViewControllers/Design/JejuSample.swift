@@ -207,6 +207,13 @@ struct SavedCourse: Codable, Equatable {
     let ids: [String]
     /// 한라산 코스일 때만 있다. 이전에 저장한 코스에는 없으므로 옵셔널이다.
     var halla: HallaSaved? = nil
+    /// 저장 화면에서 쓰는 값. 이전에 저장한 코스에는 없으므로 모두 옵셔널이다.
+    var id: String? = nil
+    var savedAt: Date? = nil
+    /// 사용자가 바꾼 이름. 없으면 `title`을 쓴다.
+    var customName: String? = nil
+
+    var displayName: String { customName ?? title }
 }
 
 extension SavedCourse {
@@ -248,6 +255,9 @@ enum SavedCourses {
 
     static func contains(_ key: String) -> Bool { all.contains { $0.key == key } }
 
+    /// 저장 화면에서 [열기]·[이 코스로 출발]을 누르면 여기에 담는다. 코스 화면이 이 값을 읽어 저장한 내용 그대로 연다.
+    static var pendingOpen: SavedCourse?
+
     /// 저장 목록에 넣거나 뺀다. 저장된 상태가 되면 `true`.
     @discardableResult
     static func toggle(_ course: SavedCourse) -> Bool {
@@ -257,7 +267,10 @@ enum SavedCourses {
             all = list
             return false
         }
-        list.append(course)
+        var added = course
+        if added.id == nil { added.id = UUID().uuidString }
+        if added.savedAt == nil { added.savedAt = Date() }
+        list.append(added)
         all = list
         return true
     }

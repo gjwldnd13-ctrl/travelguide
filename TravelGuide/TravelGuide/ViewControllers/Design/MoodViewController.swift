@@ -10,8 +10,9 @@ final class MoodViewController: ImmersiveFlowViewController {
     }
 
     private var featureIndex = 0
-    private var isActivePace = false
-    private var hours = 4
+    /// 마이의 "여행 기본 설정"에서 정한 값으로 시작한다.
+    private var isActivePace = JourneyDefaults.isActive
+    private var hours = JourneyDefaults.hours
     private var proposedPlaceIDs: [String] {
         JejuSample.proposal(active: isActivePace, hours: hours)
     }
@@ -29,6 +30,9 @@ final class MoodViewController: ImmersiveFlowViewController {
         applyFeature(animated: false)
     }
 
+    /// 발견 화면 위쪽 큰 사진은 docs/thema images의 사진을 쓴다. 없는 장소는 기존 그림을 쓴다.
+    private static let themeHero = ["coast": "ThemeCoast", "sunset": "ThemeSunset", "cafe": "ThemeCafe", "grove": "ThemeGrove"]
+
     private var featured: JejuPlace {
         JejuSample.place(JejuSample.moodFeature[featureIndex % JejuSample.moodFeature.count])
     }
@@ -36,7 +40,7 @@ final class MoodViewController: ImmersiveFlowViewController {
     private func applyFeature(animated: Bool) {
         let place = featured
         let update = {
-            self.backgroundImageView.image = place.image
+            self.backgroundImageView.image = Self.themeHero[place.id].flatMap { UIImage(named: $0) } ?? place.image
             self.eyebrowLabel?.text = "로컬 무드 · 제주 현지 위치 기반"
             self.titleLabel.text = place.caption
             self.nameLabel.text = place.name
