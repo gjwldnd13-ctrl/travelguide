@@ -9,6 +9,12 @@ struct Place: Codable, Equatable, Identifiable {
 
     let category: String
     let region: String
+    /// 여행 권역 east, west, south, north, central. 전역은 필터를 해제해 조회합니다.
+    var area: String?
+    /// 주소 또는 좌표로 확인한 읍·면·법정동입니다.
+    var district: String?
+    /// 읍·면에 속한 리 이름입니다. 확인되지 않으면 nil입니다.
+    var village: String?
     let latitude: Double
     let longitude: Double
     /// `true`는 실내, `false`는 실외, `nil`은 분류 정보가 없음을 뜻합니다.

@@ -34,7 +34,7 @@ final class JourneyTabSegue: UIStoryboardSegue {
     }
 }
 
-final class JourneyTabBarController: UITabBarController {
+final class JourneyTabBarController: UITabBarController, UINavigationControllerDelegate {
     fileprivate enum Tab: Int {
         case home, discover, course, saved
     }
@@ -62,6 +62,94 @@ final class JourneyTabBarController: UITabBarController {
 
     private var showsWeather = false
 
+    // MARK: 하단 탭 바
+
+    /// 시스템 탭 바는 숨기고(자리만 남겨 두어 화면 아래 여백은 그대로 유지된다) 시안 모양의 바를 대신 붙인다.
+    private var bar: JourneyBarViewController!
+    private var barHeight: NSLayoutConstraint!
+    /// 바 안쪽 높이(시안의 61pt). 아래에 안전 영역(홈 인디케이터)이 더해진다.
+    private static let barContentHeight: CGFloat = 61
+    /// 숨겨 둔 시스템 탭 바가 이미 잡아 두는 높이. 모자란 만큼만 화면 아래 여백을 더한다.
+    private static let systemBarContentHeight: CGFloat = 49
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tabBar.isHidden = true
+        tabBar.isUserInteractionEnabled = false
+
+        bar = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "journeyBar") as? JourneyBarViewController
+        // `addChild`를 쓰면 탭 목록(`viewControllers`)에 들어가 버리므로, 뷰만 붙이고 참조는 이 속성으로 유지한다.
+        bar.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bar.view)
+        barHeight = bar.view.heightAnchor.constraint(equalToConstant: Self.barContentHeight)
+        NSLayoutConstraint.activate([
+            bar.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bar.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bar.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            barHeight,
+        ])
+        bar.onSelect = { [weak self] index in self?.barTapped(index) }
+
+        for navigation in viewControllers as? [UINavigationController] ?? [] {
+            navigation.delegate = self
+        }
+        refreshBar(animated: false)
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        barHeight.constant = Self.barContentHeight + view.safeAreaInsets.bottom
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.bringSubviewToFront(bar.view)
+    }
+
+    override var selectedIndex: Int {
+        didSet { refreshBar(animated: false) }
+    }
+
+    override var selectedViewController: UIViewController? {
+        didSet { refreshBar(animated: false) }
+    }
+
+    private func barTapped(_ index: Int) {
+        if index == selectedIndex {
+            (selectedViewController as? UINavigationController)?.popToRootViewController(animated: true)
+        } else {
+            selectedIndex = index
+        }
+    }
+
+    /// 현재 탭과 지금 보이는 화면에 맞춰 바를 갱신한다.
+    private func refreshBar(animated: Bool) {
+        guard bar != nil else { return }
+        bar.update(selectedIndex: selectedIndex)
+        let top = (selectedViewController as? UINavigationController)?.topViewController
+        if let top { applyBarState(to: top) }
+        setBarHidden(Self.hidesBar(top), animated: animated)
+    }
+
+    fileprivate static func hidesBar(_ viewController: UIViewController?) -> Bool {
+        (viewController as? ViewController)?.hidesJourneyBar ?? false
+    }
+
+    /// 화면 아래 여백을 바 상태에 맞춘다. 숨겨 둔 시스템 탭 바가 잡는 높이를 기준으로,
+    /// 바가 보이면 모자란 만큼 더하고 숨기면 그만큼 뺀다(홈 인디케이터 영역만 남는다).
+    fileprivate func applyBarState(to viewController: UIViewController) {
+        let hidden = Self.hidesBar(viewController)
+        viewController.additionalSafeAreaInsets.bottom = hidden
+            ? -Self.systemBarContentHeight
+            : Self.barContentHeight - Self.systemBarContentHeight
+    }
+
+    private func setBarHidden(_ hidden: Bool, animated: Bool) {
+        let change = { self.bar.view.alpha = hidden ? 0 : 1 }
+        bar.view.isUserInteractionEnabled = !hidden
+        animated ? UIView.animate(withDuration: 0.25, animations: change) : change()
+    }
+
     fileprivate func open(_ destination: ViewController, route: Route, heading: String?) {
         guard let tabs = viewControllers as? [UINavigationController] else { return }
         if let usesWeather = route.usesWeather, usesWeather != showsWeather {
@@ -71,6 +159,10 @@ final class JourneyTabBarController: UITabBarController {
         let navigation = tabs[route.tab.rawValue]
         let animated = selectedViewController === navigation
         if let existing = navigation.viewControllers.last(where: { $0.restorationIdentifier == route.rawValue }) as? ViewController {
+            if let course = existing as? LocalCourseViewController,
+               let placeIDs = (destination as? LocalCourseViewController)?.selectedPlaceIDs {
+                course.replacePlaceIDs(with: placeIDs)
+            }
             if let heading { existing.updateHeading(heading) }
             if existing !== navigation.topViewController {
                 navigation.popToViewController(existing, animated: animated)
@@ -93,3 +185,21 @@ final class JourneyTabBarController: UITabBarController {
         showsWeather = toWeather
     }
 }
+
+extension JourneyTabBarController {
+    /// 화면이 바뀔 때, 하단 바를 숨겨야 하는 화면(`hidesJourneyBar`)이면 함께 숨긴다.
+    func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
+        guard navigationController === selectedViewController else { return }
+        let hidden = Self.hidesBar(viewController)
+        applyBarState(to: viewController)
+        bar.view.isUserInteractionEnabled = !hidden
+        if let coordinator = navigationController.transitionCoordinator, animated {
+            coordinator.animate(alongsideTransition: { _ in self.bar.view.alpha = hidden ? 0 : 1 }, completion: { context in
+                if context.isCancelled { self.refreshBar(animated: false) }
+            })
+        } else {
+            bar.view.alpha = hidden ? 0 : 1
+        }
+    }
+}
+
