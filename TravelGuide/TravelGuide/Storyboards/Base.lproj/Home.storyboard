@@ -11,7 +11,7 @@
         <!--제주 지도-->
         <scene sceneID="HOM-VC-001-scene">
             <objects>
-                <viewController restorationIdentifier="home" storyboardIdentifier="home" title="제주 지도" id="HOM-VC-001" customClass="ViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="home" storyboardIdentifier="home" title="제주 지도" id="HOM-VC-001" customClass="HomeMapViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="HOM-VC-001-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
