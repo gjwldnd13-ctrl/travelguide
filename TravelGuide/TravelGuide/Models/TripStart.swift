@@ -1,19 +1,20 @@
 import CoreLocation
 import Foundation
 
-/// 홈 지도에서 "여행 코스 만들기"를 눌렀을 때 다음 화면으로 넘기는 출발 정보. (담당: B)
-/// 꺼내 쓰는 방법은 docs/spec/home-map-handoff.md 참고.
+/// 메인 지도(화면설계서 SC-02)에서 "여행 코스 만들기"를 눌렀을 때 다음 화면으로 넘기는 출발 정보. (담당: B)
+/// 규칙: 코스 추천은 GPS 위치 기준이고, GPS가 없을 때만 고른 권역을 쓴다.
 struct TripStart: Equatable {
-    /// 위치를 어떻게 정했는지.
+    /// 출발 좌표를 어디서 얻었는지.
     enum Source: String {
-        /// GPS로 현재 위치를 얻어 가장 가까운 권역을 골랐다.
+        /// 출발 좌표가 GPS 현재 위치다. `region`은 지도에서 고른 권역(날씨 표시용)이라 위치와 다를 수 있다.
         case gps
-        /// 사용자가 권역 버튼으로 직접 골랐다(권한 거부·위치 실패·제주 밖 포함).
+        /// GPS가 없어(권한 거부·위치 실패·제주 밖) 고른 권역의 중심 좌표를 출발 좌표로 썼다.
         case manual
     }
 
+    /// 지도에서 고른 권역(지도·날씨 표시용). 고르지 않았으면 제주전역(`.all`)이다.
     let region: TravelRegion
-    /// 출발 좌표. GPS면 실제 현재 위치, 직접 골랐으면 권역 중심 좌표.
+    /// 출발 좌표. GPS가 있으면 실제 현재 위치, 없으면 고른 권역의 중심 좌표.
     let coordinate: CLLocationCoordinate2D
     let source: Source
 
@@ -41,11 +42,13 @@ enum TripStartStore {
     /// 이번 실행에서 마지막으로 넘긴 출발 정보. 아직 코스 만들기를 누르지 않았으면 nil.
     private(set) static var current: TripStart?
 
-    /// 마지막으로 고른 권역(UserDefaults에 저장되어 앱을 다시 켜도 남는다).
+    /// 마지막으로 코스 만들기를 누른 권역(UserDefaults에 저장되어 앱을 다시 켜도 남는다).
+    /// 메인 지도는 항상 제주전역으로 열리므로 이 값으로 시작 권역을 정하지 않는다. GPS가 없을 때 다른 화면이 참고하는 값이다.
     static var lastRegion: TravelRegion? {
-        UserDefaults.standard.string(forKey: lastRegionKey).flatMap(TravelRegion.init(rawValue:))
+        UserDefaults.standard.string(forKey: lastRegionKey).flatMap { TravelRegion(code: $0) }
     }
 
+    /// 코스 만들기를 누를 때마다 부른다. 같은 값으로 다시 눌러도 알림이 다시 간다.
     static func save(_ start: TripStart) {
         current = start
         UserDefaults.standard.set(start.region.code, forKey: lastRegionKey)
