@@ -14,7 +14,7 @@ struct JejuPlace {
     let minutes: Int
     let art: String
     let caption: String
-    /// 운영 시간 또는 추천 시각 표시.
+    /// 시안의 방문 시간대 또는 추천 시각.
     let time: String
     /// 지도 위치(0~100, 퍼센트).
     let point: CGPoint
@@ -63,6 +63,20 @@ enum JejuSample {
 
     static func place(_ id: String) -> JejuPlace { places[id]! }
 
+    /// 운영시간 경고를 확인할 수 있도록 정한 시연 값이다.
+    static let openingHours: [String: Place.OpeningHours] = {
+        let daily = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+        return [
+            "cafe": .init(status: "weekly", intervals: [
+                .init(weekdays: daily, opensAt: "09:00", closesAt: "18:30"),
+            ], note: nil),
+            "roastery": .init(status: "weekly", intervals: [
+                .init(weekdays: daily, opensAt: "10:00", closesAt: "17:00"),
+            ], note: nil),
+            "coast": .init(status: "alwaysOpen", intervals: [], note: nil),
+        ]
+    }()
+
     // MARK: 이동 시간
 
     static let transports: [(name: String, factor: Double)] = [("자동차", 1), ("버스", 1.7), ("도보", 3.4), ("자전거", 2.2)]
@@ -86,12 +100,7 @@ enum JejuSample {
     }
 
     static func totalMinutes(ids: [String], transport: String) -> Int {
-        guard let first = ids.first else { return 0 }
-        var sum = place(first).minutes
-        for (index, id) in ids.enumerated().dropFirst() {
-            sum += legMinutes(from: place(ids[index - 1]), to: place(id))
-        }
-        return Int((Double(sum + 5) * factor(transport)).rounded())
+        schedule(ids: ids, transport: transport, start: 0).travelMinutes
     }
 
     struct Stop {
@@ -101,10 +110,18 @@ enum JejuSample {
         let arrive: Int
     }
 
-    static func schedule(ids: [String], transport: String, start: Int) -> [Stop] {
+    struct Schedule {
+        let stops: [Stop]
+
+        var travelMinutes: Int {
+            stops.reduce(0) { total, stop in total + stop.travel }
+        }
+    }
+
+    static func schedule(ids: [String], transport: String, start: Int) -> Schedule {
         var clock = start
         let factor = factor(transport)
-        return ids.enumerated().map { index, id in
+        let stops = ids.enumerated().map { index, id in
             let current = place(id)
             let base = index == 0 ? current.minutes : legMinutes(from: place(ids[index - 1]), to: current)
             let travel = Int((Double(base) * factor).rounded())
@@ -112,6 +129,7 @@ enum JejuSample {
             clock = stop.arrive + stop.stay
             return stop
         }
+        return Schedule(stops: stops)
     }
 
     // MARK: 로컬 무드 추천
@@ -170,8 +188,6 @@ extension JejuSample {
     /// 날씨 지도에서 고른 시연 날씨와 카테고리. 날씨 코스 화면이 이어서 쓴다.
     static var weatherIndex = 0
     static var categoryIndex = 0
-    /// 발견 화면에서 만든 오늘의 맞춤 코스. 코스 화면이 처음 보여 줄 장소 목록이다.
-    static var routeDraft: [String]?
 }
 
 /// 저장한 코스. 앱을 다시 열어도 남도록 `UserDefaults`에 JSON으로 둔다.

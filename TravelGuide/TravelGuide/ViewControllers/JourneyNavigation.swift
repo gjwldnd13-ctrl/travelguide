@@ -159,6 +159,10 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         let navigation = tabs[route.tab.rawValue]
         let animated = selectedViewController === navigation
         if let existing = navigation.viewControllers.last(where: { $0.restorationIdentifier == route.rawValue }) as? ViewController {
+            if let course = existing as? LocalCourseViewController,
+               let placeIDs = (destination as? LocalCourseViewController)?.selectedPlaceIDs {
+                course.replacePlaceIDs(with: placeIDs)
+            }
             if let heading { existing.updateHeading(heading) }
             if existing !== navigation.topViewController {
                 navigation.popToViewController(existing, animated: animated)

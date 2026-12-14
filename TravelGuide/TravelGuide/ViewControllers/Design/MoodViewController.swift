@@ -12,6 +12,9 @@ final class MoodViewController: ImmersiveFlowViewController {
     private var featureIndex = 0
     private var isActivePace = false
     private var hours = 4
+    private var proposedPlaceIDs: [String] {
+        JejuSample.proposal(active: isActivePace, hours: hours)
+    }
 
     @IBOutlet private weak var nameLabel: UILabel!
     @IBOutlet private weak var minutesLabel: UILabel!
@@ -52,8 +55,14 @@ final class MoodViewController: ImmersiveFlowViewController {
     }
 
     override func primaryTapped() {
-        JejuSample.routeDraft = JejuSample.proposal(active: isActivePace, hours: hours)
         go(Segue.course)
+    }
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        guard segue.identifier == Segue.course,
+              let course = segue.destination as? LocalCourseViewController else { return }
+        course.replacePlaceIDs(with: proposedPlaceIDs)
     }
 
     override func sheetStateChanged(_ expanded: Bool) {
@@ -64,7 +73,7 @@ final class MoodViewController: ImmersiveFlowViewController {
     // MARK: 시트 내용
 
     override func buildSheetContent() -> [UIView] {
-        let ids = JejuSample.proposal(active: isActivePace, hours: hours)
+        let ids = proposedPlaceIDs
         let minutes = JejuSample.totalMinutes(ids: ids, transport: "자동차")
         let ranked = JejuSample.rankedPlaces(active: isActivePace)
         let first = ranked[0]
