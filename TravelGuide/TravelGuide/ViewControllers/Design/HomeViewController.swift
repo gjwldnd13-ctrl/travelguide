@@ -78,6 +78,9 @@ final class HomeViewController: ViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        let count = JourneyStore.shared.ids(.favorite).count + JourneyStore.shared.courses.count
+        savedButton.configuration?.title = "저장  \(count)"
+        savedButton.accessibilityLabel = "저장한 장소와 코스 \(count)개"
         navigationController?.setNavigationBarHidden(true, animated: animated)
     }
 
@@ -103,7 +106,6 @@ final class HomeViewController: ViewController {
         var saved = UIButton.Configuration.filled()
         saved.image = UIImage(systemName: "heart")
         saved.imagePadding = 8
-        saved.title = "저장  0"
         saved.baseBackgroundColor = UIColor.white.withAlphaComponent(0.78)
         saved.baseForegroundColor = UIColor(red: 0.10, green: 0.12, blue: 0.13, alpha: 1)
         saved.cornerStyle = .capsule
@@ -114,7 +116,6 @@ final class HomeViewController: ViewController {
             return attributes
         }
         savedButton.configuration = saved
-        savedButton.accessibilityLabel = "저장한 장소 0개"
         savedButton.addAction(UIAction { [weak self] _ in self?.openSavedTab() }, for: .touchUpInside)
     }
 

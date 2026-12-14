@@ -1,10 +1,8 @@
 import MapKit
 
-extension JejuPlace {
-    /// 시연용 좌표. 샘플 위치(0~100)를 애월 일대의 위도·경도로 옮긴다. 실제 장소 좌표가 아니다.
+extension Place {
     var coordinate: CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: 33.49 - Double(point.y) * 0.0008,
-                               longitude: 126.28 + Double(point.x) * 0.0009)
+        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 }
 
@@ -23,7 +21,7 @@ final class CourseMapDelegate: NSObject, MKMapViewDelegate {
 
 extension MKMapView {
     /// 경유지를 기본 핀으로 표시하고 순서대로 선을 잇는다.
-    func showCourse(_ places: [JejuPlace]) {
+    func showCourse(_ places: [Place]) {
         delegate = CourseMapDelegate.shared
         removeAnnotations(annotations)
         removeOverlays(overlays)
@@ -34,6 +32,12 @@ extension MKMapView {
             return pin
         }
         addAnnotations(pins)
+        guard places.count > 1 else {
+            if let place = places.first {
+                setRegion(MKCoordinateRegion(center: place.coordinate, latitudinalMeters: 1000, longitudinalMeters: 1000), animated: false)
+            }
+            return
+        }
         addOverlay(MKPolyline(coordinates: places.map(\.coordinate), count: places.count))
         recenterOnCourse()
     }

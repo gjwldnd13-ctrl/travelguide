@@ -6,6 +6,14 @@
 |---|---|---|---|
 | 매일 08:00 | jeju-parking-daily | scripts/jeju_jobs/sync.py | parkingAvailability/jeju |
 | 매일 08:15 | jeju-places-daily | scripts/jeju_jobs/places.py | places의 신규 문서 |
+| 매일 09:00 | jeju-catalog-daily | scripts/jeju_jobs/publish_catalog.py | places 전체 읽기 |
+
+## 앱 공개 장소 목록
+
+- [places.json](https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/places.json)은 로그인 없이 읽을 수 있다. 허용된 장소 필드만 내보낸다. 좋아요와 일정은 기기의 Core Data에 장소 ID로 저장한다.
+- 매번 전체 조회 비용이 든다. 파일 내용이 같으면 UNCHANGED, 새 버전을 게시하면 PUBLISHED가 기록된다. 20,866건 미만이거나 직전보다 건수가 줄면 발행을 중단한다. 정상 폐업 정리로 감소한 경우도 원본 대조 후 발행 기준을 검토한다.
+- 앱이 활성화되면 버전을 확인한다. 성공 후 15분 동안 재요청을 생략한다. 파일이 같으면 HTTP 304로 본문을 생략하며, 새 파일은 SHA-256과 문서 수, ID, 좌표 등을 검증한 뒤 교체한다. 실패하면 마지막 목록을 유지한다. 첫 실행 시 서버 연결이 안 되면 앱에 포함된 목록을 사용한다.
+- 앱 번들과 기존 드라이브 공유본은 별도 관리한다. 서버 코드 변경은 Cloud Run에 다시 배포해야 한다.
 
 ## 신규 장소
 
@@ -24,7 +32,7 @@
 - checkedAt은 서버 조회 시각이다. 호출 실패 시 이전 문서가 남을 수 있으므로 조회 시각을 확인한다.
 - sourceCount는 원본 건수, matchedCount는 연결 건수다. 제주 공영주차장 이름과 50m 이내 좌표로 한 곳만 식별할 수 있어야 한다.
 - status는 noData(제주 응답 없음), unmatched(연결 가능한 값 없음), snapshot(연결값 있음) 중 하나다. byPlaceId의 값 0은 만차이며 ID가 없으면 정보가 없는 상태다.
-- 기존 places의 parkingCapacity는 전체 면수다. 배포 JSON 및 앱 번들은 두 작업으로 자동 갱신되지 않는다.
+- 기존 places의 parkingCapacity는 전체 면수다. 주차 잔여 대수 문서는 공개 장소 목록에 포함되지 않는다.
 
 ## 운영 확인
 

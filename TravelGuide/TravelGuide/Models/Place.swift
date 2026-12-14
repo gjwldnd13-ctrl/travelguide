@@ -1,6 +1,6 @@
 /// 지도, 추천, 코스 화면에서 공통으로 사용하는 장소 정보입니다.
 /// JSON 키는 내보내기 문서의 `fields`에 있는 이름과 일치합니다.
-struct Place: Codable, Equatable, Identifiable {
+nonisolated struct Place: Codable, Equatable, Identifiable {
     /// 장소를 식별하는 원본 데이터의 고유 ID입니다.
     let id: String
     let name: String

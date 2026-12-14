@@ -7,24 +7,49 @@ final class SavedViewController: PageViewController {
         static let home = "SAV-VC-001-button-2-segue"
     }
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(catalogUpdated),
+                                               name: PlaceCatalog.didChange, object: nil)
+    }
+
+    @objc private func catalogUpdated() {
+        if viewIfLoaded?.window != nil { reload() }
+    }
+
     override var pagePalette: PagePalette { .sky }
 
     override func buildContent() -> [UIView] {
         var views: [UIView] = [heading("저장한 코스")]
 
-        let courses = SavedCourses.all
+        if let error = JourneyStore.shared.errorMessage { views.append(bodyText(error)) }
+        let courses = JourneyStore.shared.courses
         if courses.isEmpty {
             views.append(bodyText("저장한 코스가 없어요.", size: 17))
         } else {
             views.append(contentsOf: courses.map(courseCard))
         }
 
-        let favorites = FavoritePlaces.entries
+        let itinerary = PlaceCatalog.shared.resolve(JourneyStore.shared.ids(.itinerary))
+        views.append(countHeading("내 일정", count: itinerary.count))
+        if itinerary.isEmpty {
+            views.append(bodyText("발견에서 코스에 담은 장소가 여기에 표시돼요.", size: 16))
+        } else {
+            views.append(contentsOf: itinerary.map { placeRow($0, kind: .itinerary) })
+            views.append(largeButton("담은 순서로 코스 보기", filled: true) { [weak self] in
+                let storyboard = UIStoryboard(name: "Course", bundle: nil)
+                guard let route = storyboard.instantiateViewController(withIdentifier: "localCourse") as? LocalCourseViewController else { return }
+                route.itineraryIDs = itinerary.map(\.id)
+                self?.navigationController?.pushViewController(route, animated: true)
+            })
+        }
+
+        let favorites = PlaceCatalog.shared.resolve(JourneyStore.shared.ids(.favorite))
         views.append(countHeading("좋아요한 장소", count: favorites.count))
         if favorites.isEmpty {
             views.append(bodyText("좋아요한 장소가 없어요. 발견에서 ♡를 눌러 보세요.", size: 16))
         } else {
-            views.append(contentsOf: favorites.map(placeRow))
+            views.append(contentsOf: favorites.map { placeRow($0, kind: .favorite) })
         }
 
         let actions = JejuUI.stack(.horizontal, spacing: 10, [
@@ -50,7 +75,7 @@ final class SavedViewController: PageViewController {
 
     private func courseCard(_ course: SavedCourse) -> UIView {
         let title = JejuUI.label(course.title, size: 18, weight: .heavy, color: pagePalette.ink, lines: 0)
-        let route = bodyText(course.ids.map { JejuSample.place($0).name }.joined(separator: " → "), size: 14)
+        let route = bodyText(PlaceCatalog.shared.resolve(course.ids).map(\.name).joined(separator: " → "), size: 14)
         let minutes = JejuSample.totalMinutes(ids: course.ids, transport: course.transport)
         let facts = bodyText("\(course.transport) · 이동 약 \(minutes)분 · \(course.ids.count)곳", size: 13)
 
@@ -60,7 +85,7 @@ final class SavedViewController: PageViewController {
         let remove = UIButton(configuration: config)
         remove.accessibilityLabel = "\(course.title) 저장 해제"
         remove.addAction(UIAction { [weak self] _ in
-            SavedCourses.toggle(course)
+            JourneyStore.shared.toggle(.course, id: course.key, course: course)
             self?.reload()
         }, for: .touchUpInside)
         remove.setContentHuggingPriority(.required, for: .horizontal)
@@ -71,16 +96,29 @@ final class SavedViewController: PageViewController {
         return cardContainer(row)
     }
 
-    private func placeRow(_ entry: PlaceEntry) -> UIView {
-        let image = UIImageView(image: entry.image)
+    private func placeRow(_ entry: Place, kind: JourneyStore.Kind) -> UIView {
+        let image = UIImageView()
+        PlacePhoto.show(entry, in: image)
         image.contentMode = .scaleAspectFill
         image.clipsToBounds = true
         image.layer.cornerRadius = 10
         image.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([image.widthAnchor.constraint(equalToConstant: 64), image.heightAnchor.constraint(equalToConstant: 52)])
-        let title = JejuUI.label(entry.title, size: 16, weight: .heavy, color: pagePalette.ink)
-        let detail = bodyText("\(entry.isIndoor ? "실내" : "야외") · 체류 예시 \(entry.stayMinutes)분", size: 13)
-        let row = JejuUI.stack(.horizontal, spacing: 12, [image, JejuUI.stack(.vertical, spacing: 2, [title, detail])])
+        let title = JejuUI.label(entry.name, size: 16, weight: .heavy, color: pagePalette.ink, lines: 0)
+        let detail = bodyText(entry.address, size: 13)
+        let remove = UIButton(type: .system)
+        let favorite = kind == .favorite
+        remove.setImage(UIImage(systemName: favorite ? "heart.fill" : "minus.circle"), for: .normal)
+        remove.tintColor = favorite ? .systemPink : pagePalette.accent
+        remove.accessibilityLabel = entry.name + (favorite ? " 좋아요 취소" : " 일정에서 빼기")
+        remove.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        remove.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        remove.addAction(UIAction { [weak self] _ in
+            JourneyStore.shared.toggle(kind, id: entry.id)
+            self?.reload()
+        }, for: .touchUpInside)
+        let text = JejuUI.stack(.vertical, spacing: 2, [title, detail])
+        let row = JejuUI.stack(.horizontal, spacing: 12, [image, text, remove])
         row.alignment = .center
         return cardContainer(row, padding: 10, radius: 16)
     }

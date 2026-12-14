@@ -176,7 +176,7 @@ class ImmersiveFlowViewController: ViewController {
     }
 
     /// 사진 위에 이름·부제를 얹은 장소 카드. 탭하면 `onTap`을 호출한다.
-    func spotCard(_ place: JejuPlace, detail: String, onTap: @escaping () -> Void) -> UIView {
+    func spotCard(_ place: Place, detail: String, onTap: @escaping () -> Void) -> UIView {
         let card = UIControl()
         card.backgroundColor = palette.card
         card.layer.cornerRadius = 14
@@ -185,7 +185,8 @@ class ImmersiveFlowViewController: ViewController {
         card.clipsToBounds = true
         card.accessibilityLabel = "\(place.name), \(detail)"
 
-        let image = UIImageView(image: place.image)
+        let image = UIImageView()
+        PlacePhoto.show(place, in: image)
         image.contentMode = .scaleAspectFill
         image.clipsToBounds = true
         image.translatesAutoresizingMaskIntoConstraints = false
