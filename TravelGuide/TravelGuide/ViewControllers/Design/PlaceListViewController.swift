@@ -1,0 +1,344 @@
+import UIKit
+
+/// 장소 카드 목록 화면의 공통 구현. 제목, 검색, 분류 칩, 카드 목록으로 구성된다.
+/// `DiscoverListViewController`(내 취향의 로컬 발견)와 `RainyPlacesViewController`(비 오는 날 갈 곳)가 상속한다.
+class PlaceListViewController: PageViewController {
+    // MARK: 하위 클래스가 정하는 값
+
+    var eyebrow: String { "" }
+    var headline: String { "" }
+    var subtitle: String { "" }
+    var searchPlaceholder: String { "" }
+    var filters: [String] { [] }
+    var listHint: String { "" }
+    var detailSegue: String { "" }
+    /// 위쪽 전환 버튼(예: 즐기기/쉬기). 없으면 `nil`.
+    var segmentTitles: [String]? { nil }
+    func entries(forSegment index: Int) -> [PlaceEntry] { [] }
+
+    // MARK: 상태
+
+    var segmentIndex = 0
+    private var filterIndex = 0
+    private var query = ""
+    private let listStack = JejuUI.stack(.vertical, spacing: 16)
+    private let countLabel = JejuUI.label(size: 20, weight: .heavy, color: .black)
+    private weak var searchField: UITextField?
+
+    private var visibleEntries: [PlaceEntry] {
+        let name = filters.isEmpty ? "전체" : filters[filterIndex]
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        return entries(forSegment: segmentIndex).filter { entry in
+            (name == "전체" || entry.filter == name) &&
+            (trimmed.isEmpty || entry.title.contains(trimmed) || entry.summary.contains(trimmed))
+        }
+    }
+
+    // MARK: 내용
+
+    override func buildContent() -> [UIView] {
+        let eyebrowLabel = JejuUI.label(eyebrow, size: 13, weight: .heavy, color: pagePalette.highlight)
+        eyebrowLabel.attributedText = NSAttributedString(string: eyebrow, attributes: [
+            .kern: 2.2, .font: UIFont.systemFont(ofSize: 13, weight: .heavy), .foregroundColor: pagePalette.highlight,
+        ])
+        var views: [UIView] = [eyebrowLabel, heading(headline, size: 32), bodyText(subtitle, size: 14)]
+        if let titles = segmentTitles { views.append(segment(titles)) }
+        views.append(searchBox())
+        views.append(chipScroller())
+        views.append(countHeader())
+        views.append(listStack)
+        updateList()
+        return views
+    }
+
+    private func segment(_ titles: [String]) -> UIView {
+        let counts = (0..<titles.count).map { entries(forSegment: $0).count }
+        let buttons = titles.enumerated().map { index, title in
+            let button = OptionButton(title: "\(title) \(counts[index])", palette: flowPalette, height: 44)
+            button.isSelected = index == segmentIndex
+            button.addAction(UIAction { [weak self] _ in
+                self?.segmentIndex = index
+                self?.filterIndex = 0
+                self?.reload()
+            }, for: .touchUpInside)
+            return button
+        }
+        let row = JejuUI.stack(.horizontal, spacing: 6, buttons).distributed()
+        return cardContainer(row, padding: 6, radius: 18)
+    }
+
+    /// 선택 버튼 색은 시안의 파란색을 쓴다.
+    private var flowPalette: FlowPalette {
+        FlowPalette(sheet: pagePalette.background, ink: pagePalette.ink, muted: pagePalette.muted, line: pagePalette.line,
+                    option: UIColor(hex: 0xF2EBE3), card: pagePalette.card, accent: pagePalette.accent, accentText: .white,
+                    cta: pagePalette.cta, ctaText: .white, hero: pagePalette.accent)
+    }
+
+    private func searchBox() -> UIView {
+        let field = UITextField()
+        field.placeholder = searchPlaceholder
+        field.font = .systemFont(ofSize: 15)
+        field.textColor = pagePalette.ink
+        field.text = query
+        field.returnKeyType = .search
+        field.clearButtonMode = .whileEditing
+        field.leftViewMode = .always
+        let icon = UIImageView(image: UIImage(systemName: "magnifyingglass"))
+        icon.tintColor = pagePalette.muted
+        icon.contentMode = .center
+        icon.frame = CGRect(x: 0, y: 0, width: 30, height: 20)
+        field.leftView = icon
+        field.accessibilityLabel = searchPlaceholder
+        field.addAction(UIAction { [weak self, weak field] _ in
+            self?.query = field?.text ?? ""
+            self?.updateList()
+        }, for: .editingChanged)
+        field.addAction(UIAction { [weak field] _ in field?.resignFirstResponder() }, for: .editingDidEndOnExit)
+        searchField = field
+        let box = cardContainer(field, padding: 14, radius: 26)
+        box.heightAnchor.constraint(greaterThanOrEqualToConstant: 54).isActive = true
+        return box
+    }
+
+    private func chipScroller() -> UIView {
+        let scroll = UIScrollView()
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        let row = JejuUI.stack(.horizontal, spacing: 8)
+        for (index, name) in filters.enumerated() {
+            var config = UIButton.Configuration.filled()
+            config.cornerStyle = .capsule
+            config.baseBackgroundColor = index == filterIndex ? pagePalette.accent : UIColor(hex: 0xF2EBE3)
+            config.baseForegroundColor = index == filterIndex ? .white : pagePalette.ink
+            config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 18, bottom: 12, trailing: 18)
+            config.background.strokeColor = index == filterIndex ? pagePalette.accent : pagePalette.line
+            config.background.strokeWidth = 1
+            var title = AttributedString(name)
+            title.font = .systemFont(ofSize: 15, weight: .heavy)
+            config.attributedTitle = title
+            let button = UIButton(configuration: config)
+            button.addAction(UIAction { [weak self] _ in
+                self?.filterIndex = index
+                self?.reload()
+            }, for: .touchUpInside)
+            button.accessibilityTraits = index == filterIndex ? [.button, .selected] : .button
+            row.addArrangedSubview(button)
+        }
+        scroll.addSubview(row)
+        NSLayoutConstraint.activate([
+            scroll.heightAnchor.constraint(equalToConstant: 48),
+            row.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            row.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
+        ])
+        return scroll
+    }
+
+    private func countHeader() -> UIView {
+        countLabel.textColor = pagePalette.ink
+        return JejuUI.stack(.vertical, spacing: 4, [countLabel, bodyText(listHint, size: 14)])
+    }
+
+    private func updateList() {
+        let items = visibleEntries
+        let text = NSMutableAttributedString(string: "당신을 위한 장소 ", attributes: [
+            .font: UIFont.systemFont(ofSize: 22, weight: .heavy), .foregroundColor: pagePalette.ink,
+        ])
+        text.append(NSAttributedString(string: "\(items.count)", attributes: [
+            .font: UIFont.systemFont(ofSize: 22, weight: .heavy), .foregroundColor: pagePalette.highlight,
+        ]))
+        countLabel.attributedText = text
+        listStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        if items.isEmpty {
+            listStack.addArrangedSubview(bodyText("조건에 맞는 장소가 없어요. 다른 분류를 골라 보세요."))
+        }
+        items.forEach { listStack.addArrangedSubview(placeCard($0)) }
+    }
+
+    // MARK: 카드
+
+    private func placeCard(_ entry: PlaceEntry) -> UIView {
+        let card = UIView()
+        card.backgroundColor = pagePalette.card
+        card.layer.cornerRadius = 22
+        card.layer.borderWidth = 1
+        card.layer.borderColor = pagePalette.line.cgColor
+        card.clipsToBounds = true
+
+        let photo = UIImageView(image: entry.image)
+        photo.contentMode = .scaleAspectFill
+        photo.clipsToBounds = true
+        photo.translatesAutoresizingMaskIntoConstraints = false
+
+        let badge = PaddedLabel(text: entry.badge, size: 13, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9))
+        badge.layer.cornerRadius = 16
+        badge.translatesAutoresizingMaskIntoConstraints = false
+        let heart = favoriteButton(entry)
+
+        let title = JejuUI.label(entry.title, size: 20, weight: .heavy, color: pagePalette.ink, lines: 0)
+        let place = PaddedLabel(text: entry.isIndoor ? "실내" : "야외", size: 12, weight: .heavy,
+                                color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFEBDD))
+        let titleRow = JejuUI.stack(.horizontal, spacing: 8, [title, place])
+        titleRow.alignment = .center
+        let summary = bodyText(entry.summary, size: 14)
+        let tags = JejuUI.stack(.horizontal, spacing: 6, [
+            PaddedLabel(text: "◷ 체류 예시 \(entry.stayMinutes)분", size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xEFE9E0)),
+            PaddedLabel(text: entry.extraTag, size: 12, weight: .heavy, color: pagePalette.accent, background: UIColor(hex: 0xE8EBFF)),
+            UIView(),
+        ])
+
+        let why = actionButton("왜 추천해요? ›", filled: false) { [weak self] in
+            guard let self else { return }
+            JejuSample.selectedEntry = entry
+            self.go(self.detailSegue)
+        }
+        let added = Itinerary.contains(entry.id)
+        let add = actionButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true) { [weak self] in
+            Itinerary.toggle(entry.id)
+            self?.updateList()
+        }
+        let buttons = JejuUI.stack(.horizontal, spacing: 10, [why, add]).distributed()
+
+        let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags, buttons])
+        body.isLayoutMarginsRelativeArrangement = true
+        body.layoutMargins = UIEdgeInsets(top: 16, left: 18, bottom: 18, right: 18)
+
+        [photo, badge, heart, body].forEach(card.addSubview)
+        NSLayoutConstraint.activate([
+            photo.topAnchor.constraint(equalTo: card.topAnchor),
+            photo.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            photo.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            photo.heightAnchor.constraint(equalToConstant: 190),
+            badge.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            badge.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            heart.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+            heart.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+            body.topAnchor.constraint(equalTo: photo.bottomAnchor),
+            body.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            body.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            body.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+        ])
+        return card
+    }
+
+    private func favoriteButton(_ entry: PlaceEntry) -> UIButton {
+        var config = UIButton.Configuration.filled()
+        let liked = FavoritePlaces.contains(entry.id)
+        config.image = UIImage(systemName: liked ? "heart.fill" : "heart", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .bold))
+        config.baseBackgroundColor = UIColor(hex: 0xFCF7F0, alpha: 0.92)
+        config.baseForegroundColor = liked ? UIColor(hex: 0xD6336C) : pagePalette.ink
+        config.cornerStyle = .capsule
+        let button = UIButton(configuration: config)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([button.widthAnchor.constraint(equalToConstant: 46), button.heightAnchor.constraint(equalToConstant: 46)])
+        button.accessibilityLabel = liked ? "\(entry.title) 좋아요 취소" : "\(entry.title) 좋아요"
+        button.addAction(UIAction { [weak self] _ in
+            FavoritePlaces.toggle(entry.id)
+            self?.updateList()
+        }, for: .touchUpInside)
+        return button
+    }
+
+    private func actionButton(_ title: String, filled: Bool, action: @escaping () -> Void) -> UIButton {
+        var config = filled ? UIButton.Configuration.filled() : UIButton.Configuration.plain()
+        config.cornerStyle = .large
+        config.baseBackgroundColor = pagePalette.accent
+        config.baseForegroundColor = filled ? .white : pagePalette.accent
+        var text = AttributedString(title)
+        text.font = .systemFont(ofSize: 15, weight: .heavy)
+        config.attributedTitle = text
+        let button = UIButton(configuration: config)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        if !filled {
+            button.layer.cornerRadius = 16
+            button.layer.borderWidth = 1.5
+            button.layer.borderColor = pagePalette.accent.cgColor
+        }
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return button
+    }
+}
+
+/// 발견 탭의 "내 취향의 로컬 발견" 목록.
+final class DiscoverListViewController: PlaceListViewController {
+    override var eyebrow: String { "LOCAL DISCOVERY" }
+    override var headline: String { "유명한 곳 너머,\n진짜 제주다운 발견." }
+    override var subtitle: String { "제주 현지 위치 기반 · 취향·상황 기반 예시 장소" }
+    override var searchPlaceholder: String { "책방, 카페, 시장을 찾아보세요" }
+    override var filters: [String] { JejuSample.discoverFilters }
+    override var listHint: String { "인기 순위가 아닌 여행 맥락으로 골랐어요." }
+    override var detailSegue: String { "DIS-VC-002-button-1-segue" }
+    override func entries(forSegment index: Int) -> [PlaceEntry] { JejuSample.discoverEntries }
+}
+
+/// 날씨 지도에서 이어지는 "비 오는 날 갈 곳" 목록.
+final class RainyPlacesViewController: PlaceListViewController {
+    override var eyebrow: String { "RAINY DAY DISCOVERY" }
+    override var headline: String { "비가 와서 더 좋은\n진짜 제주." }
+    override var subtitle: String { "애월 · 날씨 기반 예시 장소" }
+    override var searchPlaceholder: String { "폭포, 숲길, 미술관을 찾아보세요" }
+    override var filters: [String] { JejuSample.rainFilters }
+    override var listHint: String { segmentIndex == 0 ? "비가 많이 오면 숲길이나 전망대가 통제될 수 있어요." : "운영 시간과 휴관일은 방문 전에 확인해 주세요." }
+    override var detailSegue: String { "WEA-VC-003-button-1-segue" }
+    override var segmentTitles: [String]? { ["즐기기", "쉬기"] }
+
+    override func entries(forSegment index: Int) -> [PlaceEntry] {
+        index == 0 ? JejuSample.rainEntries.enjoy : JejuSample.rainEntries.rest
+    }
+
+    /// 날씨 지도에서 "쉬기"로 들어오면 쉬기 탭부터 보여 준다.
+    override func updateHeading(_ heading: String) {
+        super.updateHeading(heading)
+        segmentIndex = heading.hasSuffix("쉬기") ? 1 : 0
+        if isViewLoaded { reload() }
+    }
+}
+
+/// 장소 상세. 목록에서 고른 장소의 설명과 이유를 보여 준다.
+class PlaceDetailViewController: PageViewController {
+    var primarySegue: String? { nil }
+    var closes: Bool { false }
+
+    override func buildContent() -> [UIView] {
+        let entry = JejuSample.selectedEntry ?? JejuSample.discoverEntries[0]
+        let photo = UIImageView(image: entry.image)
+        photo.contentMode = .scaleAspectFill
+        photo.clipsToBounds = true
+        photo.layer.cornerRadius = 22
+        photo.translatesAutoresizingMaskIntoConstraints = false
+        photo.heightAnchor.constraint(equalToConstant: 240).isActive = true
+
+        let tags = JejuUI.stack(.horizontal, spacing: 6, [
+            PaddedLabel(text: entry.badge, size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9)),
+            PaddedLabel(text: entry.isIndoor ? "실내" : "야외", size: 12, weight: .heavy, color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFEBDD)),
+            PaddedLabel(text: "◷ 체류 예시 \(entry.stayMinutes)분", size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xEFE9E0)),
+            UIView(),
+        ])
+        let why = JejuUI.stack(.vertical, spacing: 6, [
+            JejuUI.label("왜 추천해요?", size: 16, weight: .heavy, color: pagePalette.ink),
+            bodyText(entry.story, size: 15),
+        ])
+        let note = bodyText("운영 시간과 날씨는 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요.", size: 13)
+
+        var views: [UIView] = [photo, heading(entry.title, size: 28), tags, bodyText(entry.summary), cardContainer(why), note]
+
+        let added = Itinerary.contains(entry.id)
+        views.append(largeButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true, symbol: nil) { [weak self] in
+            Itinerary.toggle(entry.id)
+            if let segue = self?.primarySegue, !added { self?.go(segue) } else { self?.reload() }
+        })
+        views.append(largeButton("닫기", filled: false, symbol: nil) { [weak self] in self?.goBack() })
+        return views
+    }
+}
+
+final class LocalDetailViewController: PlaceDetailViewController {
+    override var closes: Bool { true }
+}
+
+final class RainyDetailViewController: PlaceDetailViewController {
+    override var primarySegue: String? { "WEA-VC-004-button-1-segue" }
+}
