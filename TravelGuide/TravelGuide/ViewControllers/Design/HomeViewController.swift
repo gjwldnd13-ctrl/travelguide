@@ -1,0 +1,228 @@
+import UIKit
+
+/// 홈(제주 지도) 화면. 권역 칩이나 지도의 이름표로 권역을 고르면
+/// 제주 전역(케이크)과 권역 지도 사이를 전환하고 기온, 하단 시트 문구를 갱신한다.
+final class HomeViewController: ViewController {
+    /// 홈은 지도를 크게 보여 주려고 탭 바를 숨긴다.
+    override var hidesJourneyBar: Bool { true }
+
+    @IBOutlet private weak var sunView: UIView!
+    @IBOutlet private weak var cakeImageView: UIImageView!
+    @IBOutlet private weak var mapView: IslandMapView!
+    @IBOutlet private weak var temperatureTitleLabel: UILabel!
+    @IBOutlet private weak var temperatureValueLabel: UILabel!
+    @IBOutlet private weak var sourceLabel: UILabel!
+    @IBOutlet private weak var themeButton: UIButton!
+    @IBOutlet private weak var savedButton: UIButton!
+    @IBOutlet private weak var chipsCollectionView: UICollectionView!
+    @IBOutlet private weak var sheetView: UIView!
+    @IBOutlet private weak var regionLabel: UILabel!
+    @IBOutlet private weak var courseButton: UIButton!
+
+    private let regions = JejuRegion.allCases
+    private var currentRegion = JejuRegion.overview
+    private var metric = WeatherMetric.temperature
+    private let hintLabel = UILabel()
+
+    private let rust = UIColor(red: 0.694, green: 0.31, blue: 0.145, alpha: 1)
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        configureHeaderButtons()
+        configureSheet()
+
+        chipsCollectionView.contentInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+        chipsCollectionView.selectItem(at: IndexPath(item: 0, section: 0), animated: false, scrollPosition: [])
+        mapView.onSelectRegion = { [weak self] region in self?.select(region) }
+        configureTemperatureTap()
+        apply(.overview, animated: false)
+    }
+
+    private func configureTemperatureTap() {
+        guard let stack = temperatureValueLabel.superview as? UIStackView, let card = stack.superview else { return }
+        hintLabel.text = "터치하여 날씨 지표 바꾸기"
+        hintLabel.font = .systemFont(ofSize: 11)
+        hintLabel.textColor = temperatureTitleLabel.textColor
+        hintLabel.textAlignment = .center
+        stack.addArrangedSubview(hintLabel)
+        card.isUserInteractionEnabled = true
+        card.isAccessibilityElement = true
+        card.accessibilityTraits = .button
+        card.accessibilityHint = "누를 때마다 기온, 구름, 돌풍 순으로 바뀝니다"
+        card.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(cycleMetric)))
+    }
+
+    @objc private func cycleMetric() {
+        metric = metric.next
+        guard let card = temperatureValueLabel.superview?.superview else { return updateWeatherCard() }
+        UIView.transition(with: card, duration: 0.2, options: .transitionCrossDissolve) { self.updateWeatherCard() }
+    }
+
+    private func updateWeatherCard() {
+        let region = currentRegion
+        let weather = region.sampleWeather
+        switch metric {
+        case .temperature:
+            temperatureTitleLabel.text = region == .overview ? "평균 기온" : "기온"
+            temperatureValueLabel.text = String(format: "%.1f°C", region.sampleTemperature)
+        case .cloud:
+            temperatureTitleLabel.text = "구름 · \(weather.cloudDescription)"
+            temperatureValueLabel.text = "\(weather.cloudCover)%"
+        case .gust:
+            temperatureTitleLabel.text = "돌풍 · \(weather.windDirectionName) \(weather.blowArrow) · \(weather.gustLevel)"
+            temperatureValueLabel.text = String(format: "%.1fm/s", weather.gustSpeed)
+        }
+        temperatureValueLabel.superview?.superview?.accessibilityLabel =
+            "\(region.chipTitle) \(temperatureTitleLabel.text ?? "") \(temperatureValueLabel.text ?? "")"
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(true, animated: animated)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // 다음 화면이 이 화면 위에 쌓일 때만 내비게이션 바를 되살린다(탭 전환 때 깜빡임 방지).
+        if navigationController?.topViewController !== self {
+            navigationController?.setNavigationBarHidden(false, animated: animated)
+        }
+    }
+
+    // MARK: - 설정
+
+    private func configureHeaderButtons() {
+        var theme = UIButton.Configuration.filled()
+        theme.image = UIImage(systemName: "circle.lefthalf.filled")
+        theme.baseBackgroundColor = UIColor.white.withAlphaComponent(0.78)
+        theme.baseForegroundColor = UIColor(red: 0.10, green: 0.12, blue: 0.13, alpha: 1)
+        theme.cornerStyle = .capsule
+        themeButton.configuration = theme
+        themeButton.accessibilityLabel = "화면 모드"
+
+        var saved = UIButton.Configuration.filled()
+        saved.image = UIImage(systemName: "heart")
+        saved.imagePadding = 8
+        saved.title = "저장  0"
+        saved.baseBackgroundColor = UIColor.white.withAlphaComponent(0.78)
+        saved.baseForegroundColor = UIColor(red: 0.10, green: 0.12, blue: 0.13, alpha: 1)
+        saved.cornerStyle = .capsule
+        saved.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
+        saved.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .systemFont(ofSize: 15, weight: .bold)
+            return attributes
+        }
+        savedButton.configuration = saved
+        savedButton.accessibilityLabel = "저장한 장소 0개"
+        savedButton.addAction(UIAction { [weak self] _ in self?.openSavedTab() }, for: .touchUpInside)
+    }
+
+    private func configureSheet() {
+        sheetView.layer.cornerRadius = 24
+        sheetView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        sheetView.layer.borderWidth = 1
+        sheetView.layer.borderColor = UIColor(red: 0.90, green: 0.88, blue: 0.80, alpha: 1).cgColor
+    }
+
+    private func updateCourseButton(title: String) {
+        var config = UIButton.Configuration.filled()
+        config.title = title
+        config.image = UIImage(systemName: "arrow.right")
+        config.imagePlacement = .trailing
+        config.imagePadding = 10
+        config.baseBackgroundColor = rust
+        config.baseForegroundColor = .white
+        config.cornerStyle = .large
+        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = .systemFont(ofSize: 16, weight: .heavy)
+            return attributes
+        }
+        courseButton.configuration = config
+    }
+
+    // MARK: - 권역 선택
+
+    private static let hallasanSegue = "HOM-VC-001-hallasan-segue"
+
+    /// 한라산 권역에서는 코스 버튼이 일반 코스 만들기 대신 한라산 정보 화면으로 이동한다.
+    override func shouldPerformSegue(withIdentifier identifier: String, sender: Any?) -> Bool {
+        guard currentRegion == .hallasan, identifier != Self.hallasanSegue else { return true }
+        performSegue(withIdentifier: Self.hallasanSegue, sender: sender)
+        return false
+    }
+
+    private func select(_ region: JejuRegion) {
+        guard region != currentRegion else { return }
+        chipsCollectionView.selectItem(at: IndexPath(item: region.rawValue, section: 0),
+                                       animated: true, scrollPosition: .centeredHorizontally)
+        apply(region, animated: true)
+    }
+
+    private func apply(_ region: JejuRegion, animated: Bool) {
+        currentRegion = region
+        let isOverview = region == .overview
+
+        updateWeatherCard()
+        regionLabel.text = region.areaTitle
+        sourceLabel.text = "시연 날씨 · \(Int(region.sampleTemperature.rounded()))°C"
+        updateCourseButton(title: region.courseButtonTitle)
+
+        mapView.setRegion(isOverview ? nil : region, animated: animated)
+        let changes = { [self] in
+            cakeImageView.alpha = isOverview ? 1 : 0
+            sunView.alpha = isOverview ? 1 : 0
+        }
+        if animated && !UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(withDuration: 0.35, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction],
+                           animations: changes)
+        } else {
+            changes()
+        }
+    }
+}
+
+// MARK: - 권역 칩
+
+extension HomeViewController: UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        regions.count
+    }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "RegionChipCell", for: indexPath)
+        (cell as? RegionChipCell)?.configure(title: regions[indexPath.item].chipTitle)
+        return cell
+    }
+
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
+                        sizeForItemAt indexPath: IndexPath) -> CGSize {
+        // 칩 6개가 한 줄에 균등하게 들어가면 그 폭을 쓰고, 좁은 기기에서는 글자 폭에 맞춰 스크롤한다.
+        let spacing = (collectionViewLayout as? UICollectionViewFlowLayout)?.minimumInteritemSpacing ?? 6
+        let available = collectionView.bounds.width - collectionView.contentInset.left - collectionView.contentInset.right
+        let equalWidth = floor((available - spacing * CGFloat(regions.count - 1)) / CGFloat(regions.count))
+        let font = UIFont.systemFont(ofSize: 13, weight: .bold)
+        let widest = regions.map { ($0.chipTitle as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return CGSize(width: max(equalWidth, ceil(widest) + 20), height: 44)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        let region = regions[indexPath.item]
+        if region != currentRegion { apply(region, animated: true) }
+    }
+}
+
+/// 기온 카드에 번갈아 보여 줄 날씨 지표.
+private enum WeatherMetric {
+    case temperature, cloud, gust
+
+    var next: WeatherMetric {
+        switch self {
+        case .temperature: .cloud
+        case .cloud: .gust
+        case .gust: .temperature
+        }
+    }
+}

@@ -8,7 +8,15 @@ struct Place: Codable, Equatable, Identifiable {
     let phoneNumber: String?
 
     let category: String
+    /// 기존 업종과 함께 확인된 부가 업종입니다. 동일 매장의 문서 ID를 유지합니다.
+    var additionalCategories: [String]?
     let region: String
+    /// 여행 권역 east, west, south, north, central. 전역은 필터를 해제해 조회합니다.
+    var area: String?
+    /// 주소 또는 좌표로 확인한 읍·면·법정동입니다.
+    var district: String?
+    /// 읍·면에 속한 리 이름입니다. 확인되지 않으면 nil입니다.
+    var village: String?
     let latitude: Double
     let longitude: Double
     /// `true`는 실내, `false`는 실외, `nil`은 분류 정보가 없음을 뜻합니다.
@@ -18,6 +26,52 @@ struct Place: Codable, Equatable, Identifiable {
     /// 장소에 머무는 예상 시간(분)입니다. 원본에 값이 없으면 `nil`입니다.
     let expectedVisitMinutes: Int64?
     let openingHours: OpeningHours
+    /// 전체 주차면수입니다. 실시간 빈자리 수는 별도 정보입니다.
+    var parkingCapacity: Int?
+    var parkingCapacitySourceURL: String?
+    var parkingCheckedAt: String?
+    /// 운영기관 면수와 다른 경우 보존한 표준자료의 원래 면수입니다.
+    var parkingCapacityStandard: Int?
+    /// primaryRecord이면 대표 관리번호의 면수이며, 개별 기록을 합산하지 않습니다.
+    var parkingCapacityBasis: String?
+    var parkingCapacityRecords: [ParkingCapacityRecord]?
+    var parkingCapacityNeedsReview: Bool?
+    /// 주차장 공시 요금. 미확인 항목은 nil, 무료 기본요금은 0원입니다.
+    var parkingFee: ParkingFee?
+    /// 등록 객실 수이며 실시간 예약 가능 수와 구분합니다.
+    var roomCount: Int?
+    var roomCountSourceURL: String?
+    var roomCountAsOfDate: String?
+
+    struct ParkingCapacityRecord: Codable, Equatable {
+        let sourceRecordId: String
+        let capacity: Int
+        /// 노상 또는 노외
+        let type: String
+    }
+
+    struct ParkingFee: Codable, Equatable {
+        /// free(무료), paid(유료), mixed(혼합), unknown(확인 필요)
+        let type: String
+        /// 운영기관과 표준자료가 다를 때 원본의 요금 구분을 보존합니다.
+        var standardType: String?
+        var freeMinutes: Int?
+        let basicMinutes: Int?
+        let basicFeeWon: Int?
+        /// 입차 후 추가 요금이 시작되는 기준 시점(분)입니다.
+        var additionalAfterMinutes: Int?
+        let additionalMinutes: Int?
+        let additionalFeeWon: Int?
+        let dayPassWon: Int?
+        let monthlyPassWon: Int?
+        /// 일일 상한액은 일일권 가격(dayPassWon)과 구분합니다.
+        var dailyMaxWon: Int?
+        var paidHoursNote: String?
+        var paidHoursSourceURL: String?
+        var sourceURL: String?
+        var needsReview: Bool?
+    }
+
     var usageTime: UsageTime?
     var summitCheckpoint: SummitCheckpoint?
     var summitRoute: SummitRoute?
@@ -25,6 +79,9 @@ struct Place: Codable, Equatable, Identifiable {
     /// 원본의 추천 시간대 코드입니다. 예를 들어 `morning`이나 `sunset`입니다.
     let recommendedTimeSlots: [String]
 
+    /// 복수 관리번호가 있는 주차장의 대표 기록을 식별합니다.
+    var sourceRecordId: String?
+    var sourceRecordIds: [String]?
     let sourceURL: String
     let detailsSourceURL: String?
     /// 자료를 확인한 날짜를 `YYYY-MM-DD` 문자열로 보관합니다.
