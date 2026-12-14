@@ -371,7 +371,7 @@ class PlaceListViewController: PageViewController {
         let buttons = JejuUI.stack(.horizontal, spacing: 10, [why, add]).distributed()
 
         let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags])
-        if discover { body.addArrangedSubview(discoveryHours(entry)) }
+        if discover { body.addArrangedSubview(DiscoveryHoursLabel(entry, muted: pagePalette.muted)) }
         body.addArrangedSubview(buttons)
         body.isLayoutMarginsRelativeArrangement = true
         body.layoutMargins = discover ? UIEdgeInsets(top: 14, left: 15, bottom: 14, right: 15)
@@ -438,16 +438,51 @@ class PlaceListViewController: PageViewController {
     }
 }
 
-private extension PageViewController {
-    func discoveryHours(_ place: Place) -> UIView {
-        // 로컬 코스 화면의 시연 출발 시간과 같은 제주 시각을 사용한다.
-        let startMinutes = 15 * 60 + 30
-        let start = OpeningHoursWarning.jejuCalendar.startOfDay(for: Date()).addingTimeInterval(TimeInterval(startMinutes * 60))
-        let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: start, stay: place.expectedVisitMinutes)
-        let text = status.text == OpeningHoursWarning.unverified.rawValue || place.openingHours.status == "alwaysOpen"
-            ? status.text : JejuSample.clockText(startMinutes) + " 기준 · " + status.text
-        let color = status.warning ? UIColor(hex: 0xAE302A) : pagePalette.muted
-        return JejuUI.label(text, size: 13, weight: .semibold, color: color, lines: 0)
+// 목록과 추천 팝업에서 검색 상태와 스크롤 위치를 유지한 채 시간 문구만 갱신한다.
+private final class DiscoveryHoursLabel: UILabel {
+    private let place: Place
+    private let muted: UIColor
+    private var nextRefresh: Task<Void, Never>?
+
+    init(_ place: Place, muted: UIColor) {
+        self.place = place
+        self.muted = muted
+        super.init(frame: .zero)
+        font = .systemFont(ofSize: 13, weight: .semibold)
+        numberOfLines = 0
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        nextRefresh?.cancel()
+        nextRefresh = nil
+        NotificationCenter.default.removeObserver(self, name: UIApplication.didBecomeActiveNotification, object: nil)
+        guard window != nil, place.openingHours.status == "weekly" else { return }
+        NotificationCenter.default.addObserver(self, selector: #selector(refresh),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+        refresh()
+    }
+
+    @objc private func refresh() {
+        let now = Date()
+        let calendar = OpeningHoursWarning.jejuCalendar
+        let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: now, stay: place.expectedVisitMinutes)
+        textColor = status.warning ? UIColor(hex: 0xAE302A) : muted
+        guard place.openingHours.status == "weekly", status.text != OpeningHoursWarning.unverified.rawValue else {
+            text = status.text
+            return
+        }
+        let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        text = "제주 " + JejuSample.clockText(minute) + " 기준 · " + status.text
+        guard window != nil, let next = calendar.dateInterval(of: .minute, for: now)?.end else { return }
+        nextRefresh?.cancel()
+        nextRefresh = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow)))
+            if !Task.isCancelled { self?.refresh() }
+        }
     }
 }
 
@@ -740,7 +775,7 @@ final class RecommendationViewController: PageViewController {
         ]).distributed()
         (actions.arrangedSubviews.last as? UIButton)?.isEnabled = !(added && ids.count == 1)
         return [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
-                bodyText(facts, size: 14), discoveryHours(place), bodyText(place.address), actions,
+                bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted), bodyText(place.address), actions,
                 largeButton("상세 보기", filled: false) { [weak self] in
                     guard let self else { return }
                     self.dismiss(animated: true, completion: self.detail)

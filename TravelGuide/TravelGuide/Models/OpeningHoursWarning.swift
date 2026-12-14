@@ -31,7 +31,7 @@ enum OpeningHoursWarning: String {
         return openUntil > arrival ? .closesDuringVisit : .closedAtArrival
     }
 
-    /// 발견은 코스의 출발 시각에 방문한다고 보고, 전날부터 이어진 영업과 중간 휴식도 구분한다.
+    /// 발견에서는 제주 현지 시각을 기준으로 전날부터 이어진 영업과 중간 휴식도 구분한다.
     static func discoveryStatus(_ hours: Place.OpeningHours, at time: Date, stay: Int64?) -> (text: String, warning: Bool) {
         if hours.status == "alwaysOpen" { return ("상시 개방", false) }
         let calendar = jejuCalendar
@@ -54,10 +54,11 @@ enum OpeningHoursWarning: String {
             end = max(end, period.end)
         }
         guard end > time else { return ("운영 종료 또는 휴무", true) }
-        let left = Int64(end.timeIntervalSince(time) / 60)
-        let short = stay.map { $0 > left } ?? false
-        if left <= 120 || short {
-            return ("마감까지 \(left)분" + (short ? " · 체류 시간 부족" : ""), true)
+        let seconds = end.timeIntervalSince(time)
+        let short = stay.map { TimeInterval($0) * 60 > seconds } ?? false
+        if seconds <= 120 * 60 || short {
+            let remaining = seconds < 60 ? "1분 미만" : "\(Int(seconds / 60))분"
+            return ("마감까지 " + remaining + (short ? " · 체류 시간 부족" : ""), true)
         }
         return ("운영 중 · \(clock(end))까지", false)
     }
