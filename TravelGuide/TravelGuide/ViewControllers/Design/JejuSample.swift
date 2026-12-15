@@ -43,10 +43,11 @@ struct SavedCourse: Codable, Equatable {
         halla == other.halla && (mode != "weather" || weatherPlan == other.weatherPlan)
     }
 
-    static var currentMinute: Int {
-        let now = Date()
+    static var currentMinute: Int { minute(of: .now) }
+
+    static func minute(of date: Date) -> Int {
         let calendar = OpeningHoursWarning.jejuCalendar
-        return calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 }
 
@@ -189,6 +190,13 @@ enum JejuSample {
         let travel: Int
         let stay: Int
         let arrive: Int
+
+        func openingWarning(on day: Date, includeClosingSoon: Bool) -> OpeningHoursWarning? {
+            let arrival = day.addingTimeInterval(TimeInterval(arrive) * 60)
+            let departure = arrival.addingTimeInterval(TimeInterval(stay) * 60)
+            return OpeningHoursWarning.evaluate(place.openingHours, arrival: arrival, departure: departure,
+                                                includeClosingSoon: includeClosingSoon)
+        }
     }
 
     struct Schedule {
