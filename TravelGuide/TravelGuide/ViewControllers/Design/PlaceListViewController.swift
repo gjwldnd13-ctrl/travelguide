@@ -357,7 +357,8 @@ class PlaceListViewController: PageViewController {
         }
         let ids = discovery?.courseIDs ?? JourneyStore.shared.ids(.itinerary)
         let added = ids.contains(entry.id)
-        let add = actionButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true) { [weak self] in
+        let addedTitle = discovery?.usesHalla == true ? "담기 취소" : "✓ 코스에 담음"
+        let add = actionButton(added ? addedTitle : "+ 코스에 담기", filled: true) { [weak self] in
             if let discovery = self?.discovery {
                 discovery.changeCourse(entry.id)
             } else {
@@ -365,7 +366,7 @@ class PlaceListViewController: PageViewController {
                 self?.updateList()
             }
         }
-        add.isEnabled = !(discover && added && ids.count == 1)
+        add.isEnabled = !(discover && added && ids.count == 1 && discovery?.usesHalla != true)
         let buttons = JejuUI.stack(.horizontal, spacing: 10, [why, add]).distributed()
 
         let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags])
@@ -495,6 +496,42 @@ private extension TravelPreference {
     }
 }
 
+// 산행 코스 자체는 고정이다. 전후에 추가한 장소는 모두 취소할 수 있다.
+@MainActor
+enum HallaStopPicker {
+    static func isActive(in screen: UIViewController) -> Bool {
+        let stacks = screen.tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
+        return stacks.contains { stack in
+            // 저장 목록에서 복원한 코스는 별도 편집본을 사용한다.
+            stack.topViewController is HallasanCourseViewController &&
+                !stack.viewControllers.contains { $0 is SavedViewController }
+        }
+    }
+
+    static var ids: [String] { HallaSelection.before + HallaSelection.after }
+
+    static func toggle(_ id: String, from presenter: UIViewController, changed: @escaping (String) -> Void) {
+        if ids.contains(id) {
+            HallaSelection.before.removeAll { $0 == id }
+            HallaSelection.after.removeAll { $0 == id }
+            changed("코스에서 뺐어요.")
+            return
+        }
+        guard let place = PlaceEntry.find(id) else { return }
+        let dialog = UIAlertController(title: "한라산 코스에 추가", message: place.title, preferredStyle: .alert)
+        for before in [true, false] {
+            let title = before ? "산행 전" : "하산 후"
+            dialog.addAction(UIAlertAction(title: title, style: .default) { _ in
+                guard !ids.contains(id) else { return }
+                if before { HallaSelection.before.append(id) } else { HallaSelection.after.append(id) }
+                changed(title + " 일정에 담았어요.")
+            })
+        }
+        dialog.addAction(UIAlertAction(title: "취소", style: .cancel))
+        presenter.present(dialog, animated: true)
+    }
+}
+
 /// 발견 탭의 "내 취향의 로컬 발견" 목록.
 final class DiscoverListViewController: PlaceListViewController {
     @IBOutlet private weak var backdrop: UIImageView!
@@ -517,11 +554,22 @@ final class DiscoverListViewController: PlaceListViewController {
             .first { $0.itineraryIDs == nil }
     }
 
+    fileprivate var usesHalla: Bool { editingRoute == nil && HallaStopPicker.isActive(in: self) }
+
     fileprivate var courseIDs: [String] {
-        activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
+        if usesHalla { return HallaStopPicker.ids }
+        return activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
     }
 
     fileprivate func changeCourse(_ id: String, from sheet: RecommendationViewController? = nil) {
+        if usesHalla {
+            HallaStopPicker.toggle(id, from: (sheet as UIViewController?) ?? self) { [weak self, weak sheet] message in
+                self?.updateList()
+                sheet?.reload()
+                UIAccessibility.post(notification: .announcement, argument: message)
+            }
+            return
+        }
         let ids = courseIDs
         let remove = ids.contains(id)
         let next = remove ? ids.filter { $0 != id } : ids + [id]
@@ -717,7 +765,11 @@ final class RecommendationViewController: PageViewController {
     weak var owner: DiscoverListViewController?
     weak var savedRoute: RouteFlowViewController?
 
+    var savedUsesHalla = false
+    private var usesHalla: Bool { owner?.usesHalla ?? savedUsesHalla }
+
     private var currentIDs: [String] {
+        if usesHalla { return HallaStopPicker.ids }
         if let owner { return owner.courseIDs }
         if let savedRoute { return savedRoute.ids }
         return JejuSample.routeDraft ?? JejuSample.proposal(active: false, hours: 4)
@@ -764,7 +816,7 @@ final class RecommendationViewController: PageViewController {
                 self?.toggle(.itinerary)
             }
         ]).distributed()
-        (actions.arrangedSubviews.last as? UIButton)?.isEnabled = !(added && ids.count == 1)
+        (actions.arrangedSubviews.last as? UIButton)?.isEnabled = !(added && ids.count == 1 && !usesHalla)
         var views: [UIView] = [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
                                bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted), bodyText(place.address), actions]
         if detail != nil {
@@ -781,6 +833,14 @@ final class RecommendationViewController: PageViewController {
         if kind == .itinerary {
             if let owner {
                 owner.changeCourse(entry.id, from: self)
+                return
+            }
+            if savedUsesHalla {
+                HallaStopPicker.toggle(entry.id, from: self) { [weak self] message in
+                    self?.changed?()
+                    self?.reload()
+                    UIAccessibility.post(notification: .announcement, argument: message)
+                }
                 return
             }
             let ids = currentIDs

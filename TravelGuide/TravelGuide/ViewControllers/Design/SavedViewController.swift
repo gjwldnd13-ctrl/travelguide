@@ -401,7 +401,8 @@ final class SavedViewController: PageViewController {
         let info = [badge(theme?.title ?? place.categoryName, warm: theme == .food),
                     bodyText(place.indoorLabel + " · " + place.visitLabel, size: 13)]
         let top = row(image, title: place.name, lines: info, accessory: heart) { [weak self] in self?.showPlace(place) }
-        let add = action("코스에 추가") { [weak self] in self?.addPlace(place) }
+        let added = HallaStopPicker.isActive(in: self) && HallaStopPicker.ids.contains(place.id)
+        let add = action(added ? "담기 취소" : "코스에 추가") { [weak self] in self?.addPlace(place) }
         let directions = action("길찾기") { [weak self] in self?.directions(place) }
         let actions = JejuUI.stack(.horizontal, spacing: 8, [add, directions]).distributed()
         return cardContainer(JejuUI.stack(.vertical, spacing: 12, [top, actions]), padding: 13)
@@ -421,6 +422,7 @@ final class SavedViewController: PageViewController {
         guard let sheet = UIStoryboard(name: "Discover", bundle: nil)
             .instantiateViewController(withIdentifier: "recommendation") as? RecommendationViewController else { return }
         sheet.entry = place
+        sheet.savedUsesHalla = HallaStopPicker.isActive(in: self)
         sheet.savedRoute = activeRoute
         sheet.modalPresentationStyle = .formSheet
         sheet.preferredContentSize = CGSize(width: 490, height: 720)
@@ -445,18 +447,11 @@ final class SavedViewController: PageViewController {
     }
 
     private func addPlace(_ place: Place) {
-        if otherScreens.contains(where: { $0 is HallasanCourseViewController }) {
-            let dialog = UIAlertController(title: "한라산 코스에 추가", message: place.name, preferredStyle: .alert)
-            for before in [true, false] {
-                dialog.addAction(UIAlertAction(title: before ? "산행 전" : "하산 후", style: .default) { [weak self] _ in
-                    HallaSelection.before.removeAll { $0 == place.id }
-                    HallaSelection.after.removeAll { $0 == place.id }
-                    if before { HallaSelection.before.append(place.id) } else { HallaSelection.after.append(place.id) }
-                    self?.notify("코스에 추가했어요")
-                })
+        if HallaStopPicker.isActive(in: self) {
+            HallaStopPicker.toggle(place.id, from: self) { [weak self] message in
+                self?.reload()
+                self?.notify(message)
             }
-            dialog.addAction(UIAlertAction(title: "취소", style: .cancel))
-            present(dialog, animated: true)
             return
         }
         guard let route = activeRoute else {
