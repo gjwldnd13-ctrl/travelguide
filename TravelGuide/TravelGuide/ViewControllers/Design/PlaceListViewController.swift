@@ -714,8 +714,15 @@ final class RainyDetailViewController: PlaceDetailViewController {
 
 final class RecommendationViewController: PageViewController {
     var entry: Place?
-    var savedActions: (() -> [UIView])?
     weak var owner: DiscoverListViewController?
+    weak var savedRoute: RouteFlowViewController?
+
+    private var currentIDs: [String] {
+        if let owner { return owner.courseIDs }
+        if let savedRoute { return savedRoute.ids }
+        return JejuSample.routeDraft ?? JejuSample.proposal(active: false, hours: 4)
+    }
+
     @IBOutlet fileprivate weak var courseNotice: UIButton!
     var seed = 0
     var changed: (() -> Void)?
@@ -746,18 +753,8 @@ final class RecommendationViewController: PageViewController {
             ? "\(place.locality)에서 찾을 수 있는 \(place.categoryName)입니다. 전체 목록에서 둘러볼 수 있어요."
             : "선택한 취향 ‘\(matching.joined(separator: ", "))’에 맞는 \(place.categoryName)입니다."
         let facts = [place.filter, place.indoorLabel, place.visitLabel].joined(separator: "  ·  ")
-        if let savedActions {
-            var info: [UIView] = [heading(place.name, size: 26), photo, caption]
-            if !place.details.isEmpty && place.details != place.address { info.append(bodyText(place.details)) }
-            info += [bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted)]
-            if let note = place.openingHours.note, !note.isEmpty, !place.details.contains(note) {
-                info.append(bodyText(note, size: 14))
-            }
-            info.append(bodyText(place.address))
-            return info + savedActions()
-        }
         let liked = JourneyStore.shared.ids(.favorite).contains(place.id)
-        let ids = owner?.courseIDs ?? []
+        let ids = currentIDs
         let added = ids.contains(place.id)
         let actions = JejuUI.stack(.horizontal, spacing: 8, [
             largeButton(liked ? "저장 취소" : "저장", filled: false, symbol: liked ? "heart.fill" : "heart") { [weak self] in
@@ -768,21 +765,35 @@ final class RecommendationViewController: PageViewController {
             }
         ]).distributed()
         (actions.arrangedSubviews.last as? UIButton)?.isEnabled = !(added && ids.count == 1)
-        return [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
-                bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted), bodyText(place.address), actions,
-                largeButton("상세 보기", filled: false) { [weak self] in
-                    guard let self else { return }
-                    self.dismiss(animated: true, completion: self.detail)
-                }]
+        var views: [UIView] = [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
+                               bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted), bodyText(place.address), actions]
+        if detail != nil {
+            views.append(largeButton("상세 보기", filled: false) { [weak self] in
+                guard let self else { return }
+                self.dismiss(animated: true, completion: self.detail)
+            })
+        }
+        return views
     }
 
     private func toggle(_ kind: JourneyStore.Kind) {
         guard let entry else { return }
         if kind == .itinerary {
-            owner?.changeCourse(entry.id, from: self)
-            return
+            if let owner {
+                owner.changeCourse(entry.id, from: self)
+                return
+            }
+            let ids = currentIDs
+            let next = ids.contains(entry.id) ? ids.filter { $0 != entry.id } : ids + [entry.id]
+            guard !next.isEmpty else { return }
+            if let savedRoute {
+                savedRoute.replacePlaceIDs(with: next)
+            } else {
+                JejuSample.routeDraft = next
+            }
+        } else {
+            JourneyStore.shared.toggle(kind, id: entry.id)
         }
-        JourneyStore.shared.toggle(kind, id: entry.id)
         changed?()
         reload()
     }

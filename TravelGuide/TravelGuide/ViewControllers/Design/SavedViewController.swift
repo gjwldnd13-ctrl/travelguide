@@ -19,6 +19,7 @@ final class SavedViewController: PageViewController {
     private var byName = false
     private var expanded: String?
     private var undo: (() -> Void)?
+    private var didInitializeExpansion = false
     private var hideTask: Task<Void, Never>?
     private let store = JourneyStore.shared
     private let sand = UIColor(hex: 0xF2E8D9)
@@ -32,7 +33,14 @@ final class SavedViewController: PageViewController {
         sortButton.layer.cornerRadius = 22
         sortButton.layer.borderColor = pagePalette.line.cgColor
         sortButton.layer.borderWidth = 1
-        sortButton.showsMenuAsPrimaryAction = true
+        sortButton.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            self.byName.toggle()
+            self.expanded = nil
+            self.didInitializeExpansion = false
+            self.reload()
+            self.notify(self.byName ? "이름순" : "최근 저장순")
+        }, for: .touchUpInside)
         toast.configuration?.baseBackgroundColor = pagePalette.ink
         toast.configuration?.baseForegroundColor = .white
         toast.addAction(UIAction { [weak self] _ in
@@ -52,6 +60,7 @@ final class SavedViewController: PageViewController {
     override func viewWillAppear(_ animated: Bool) {
         filter = 0
         expanded = nil
+        didInitializeExpansion = false
         super.viewWillAppear(animated)
         scrollView.setContentOffset(.zero, animated: false)
     }
@@ -88,7 +97,7 @@ final class SavedViewController: PageViewController {
     }
 
     override func buildContent() -> [UIView] {
-        sortButton.menu = sortMenu()
+        sortButton.accessibilityValue = byName ? "이름순" : (placesTab ? "최근 좋아요순" : "최근 저장순")
         let courses = store.courses
         let places = PlaceCatalog.shared.resolve(store.ids(.favorite))
         let tabs = SavedTabs(items: ["코스 \(courses.count)", "장소 \(places.count)"])
@@ -119,7 +128,12 @@ final class SavedViewController: PageViewController {
                 if byName { return $0.title.localizedStandardCompare($1.title) == .orderedAscending }
                 return ($0.savedAt ?? .distantPast) > ($1.savedAt ?? .distantPast)
             }
-            if !rows.contains(where: { $0.key == expanded }) { expanded = rows.first?.key }
+            if !didInitializeExpansion && !rows.isEmpty {
+                expanded = rows.first?.key
+                didInitializeExpansion = true
+            } else if let key = expanded, !rows.contains(where: { $0.key == key }) {
+                expanded = nil
+            }
             if rows.isEmpty { views.append(empty()) }
             views += rows.map(courseCard)
         }
@@ -147,6 +161,7 @@ final class SavedViewController: PageViewController {
     private func selectFilter(_ index: Int) {
         filter = index
         expanded = nil
+        didInitializeExpansion = false
         reload()
         scrollView.setContentOffset(.zero, animated: false)
     }
@@ -274,7 +289,7 @@ final class SavedViewController: PageViewController {
             lines.append(bodyText([day, item.savedArea].compactMap { $0 }.joined(separator: " · "), size: 12))
         }
         let top = row(image, title: item.title, lines: lines, accessory: more) { [weak self] in
-            self?.expanded = item.key
+            self?.expanded = self?.expanded == item.key ? nil : item.key
             self?.reload()
         }
         var components = [top]
@@ -285,6 +300,12 @@ final class SavedViewController: PageViewController {
                 let warning = cardContainer(JejuUI.label(status, size: 13, weight: .bold, color: UIColor(hex: 0x9E3423), lines: 0), padding: 10, radius: 12)
                 warning.backgroundColor = UIColor(hex: 0xFFE6DF)
                 components.append(warning)
+            } else {
+                let label = JejuUI.label("✓ 지금 출발해도 운영 중이에요", size: 13, weight: .bold,
+                                         color: UIColor(hex: 0x326B3E), lines: 0)
+                let normal = cardContainer(label, padding: 10, radius: 12)
+                normal.backgroundColor = UIColor(hex: 0xE1F0DD)
+                components.append(normal)
             }
             let depart = action("이 코스로 출발") { [weak self] in self?.open(item, departing: true) }
             let edit = action("열기") { [weak self] in self?.open(item, departing: false) }
@@ -400,30 +421,10 @@ final class SavedViewController: PageViewController {
         guard let sheet = UIStoryboard(name: "Discover", bundle: nil)
             .instantiateViewController(withIdentifier: "recommendation") as? RecommendationViewController else { return }
         sheet.entry = place
+        sheet.savedRoute = activeRoute
         sheet.modalPresentationStyle = .formSheet
         sheet.preferredContentSize = CGSize(width: 490, height: 720)
-        sheet.savedActions = { [weak self, weak sheet] in
-            guard let self else { return [] }
-            let included = self.store.ids(.itinerary).contains(place.id)
-            let itinerary = self.action(included ? "일정에서 빼기" : "일정에 담기") { [weak self, weak sheet] in
-                sheet?.dismiss(animated: true) {
-                    guard let self else { return }
-                    self.store.toggle(.itinerary, id: place.id)
-                    self.reload()
-                    guard self.store.errorMessage == nil else { self.notify("일정을 변경하지 못했어요"); return }
-                    self.notify(included ? "일정에서 뺐어요" : "일정에 담았어요")
-                }
-            }
-            let add = self.action("코스에 추가") { [weak self, weak sheet] in
-                sheet?.dismiss(animated: true) { self?.addPlace(place) }
-            }
-            let unlike = self.action("좋아요 취소") { [weak self, weak sheet] in
-                sheet?.dismiss(animated: true) { self?.unlike(place) }
-            }
-            let directions = self.action("길찾기") { [weak self] in self?.directions(place) }
-            return [JejuUI.stack(.horizontal, spacing: 8, [add, itinerary]).distributed(),
-                    JejuUI.stack(.horizontal, spacing: 8, [unlike, directions]).distributed()]
-        }
+        sheet.changed = { [weak self] in self?.reload() }
         present(sheet, animated: true)
     }
 
@@ -433,10 +434,18 @@ final class SavedViewController: PageViewController {
         UIApplication.shared.open(url)
     }
 
-    private func addPlace(_ place: Place) {
+    private var otherScreens: [UIViewController] {
         let stacks = tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
-        let active = stacks.filter { $0 !== navigationController }.flatMap(\.viewControllers)
-        if active.contains(where: { $0 is HallasanCourseViewController }) {
+        return stacks.filter { $0 !== navigationController }.flatMap(\.viewControllers)
+    }
+
+    // 저장 카드와 추천 팝업에서 같은 코스를 읽고 수정한다.
+    private var activeRoute: RouteFlowViewController? {
+        otherScreens.compactMap { $0 as? RouteFlowViewController }.last
+    }
+
+    private func addPlace(_ place: Place) {
+        if otherScreens.contains(where: { $0 is HallasanCourseViewController }) {
             let dialog = UIAlertController(title: "한라산 코스에 추가", message: place.name, preferredStyle: .alert)
             for before in [true, false] {
                 dialog.addAction(UIAlertAction(title: before ? "산행 전" : "하산 후", style: .default) { [weak self] _ in
@@ -450,8 +459,11 @@ final class SavedViewController: PageViewController {
             present(dialog, animated: true)
             return
         }
-        guard let route = active.compactMap({ $0 as? RouteFlowViewController }).last else {
-            notify("먼저 코스를 만들어 주세요")
+        guard let route = activeRoute else {
+            let ids = JejuSample.routeDraft ?? JejuSample.proposal(active: false, hours: 4)
+            guard !ids.contains(place.id) else { notify("이미 코스에 있는 장소예요"); return }
+            JejuSample.routeDraft = ids + [place.id]
+            notify("기본 코스에 추가했어요")
             return
         }
         guard !route.ids.contains(place.id) else { notify("이미 코스에 있는 장소예요"); return }
