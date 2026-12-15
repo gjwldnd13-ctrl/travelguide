@@ -153,7 +153,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         clearReplies()
         append(text: reply.title, mine: true)
         switch (currentQuestion, reply.value) {
-        case (nil, "__keep"):
+        case (nil, "__keep"), (nil, "__go"):
             finish()
         case (nil, "__redo"):
             await ask(.theme)
@@ -191,6 +191,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
     private func finish() {
         guard !finished else { return }
         finished = true
+        view.endEditing(true)
         OnboardingStore.complete(themes: answers.theme.map { [$0] }, transport: answers.transport, region: region.label)
         if let navigation = navigationController, navigation.presentingViewController != nil {
             navigation.dismiss(animated: true)
@@ -255,7 +256,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         let spacer = UIView()
         let row = UIStackView(arrangedSubviews: mine ? [spacer, bubble] : [bubble, spacer])
         row.axis = .horizontal
-        bubble.widthAnchor.constraint(lessThanOrEqualTo: chatStack.widthAnchor, multiplier: 0.82).isActive = true
+        bubble.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: 0.82).isActive = true
         return row
     }
 
