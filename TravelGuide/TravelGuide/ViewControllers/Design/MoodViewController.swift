@@ -92,7 +92,7 @@ final class MoodViewController: ImmersiveFlowViewController {
     }
 
     override func goBack() {
-        if (tabBarController as? JourneyTabBarController)?.returnToHalla() == true { return }
+        if let tabs = tabBarController as? JourneyTabBarController, tabs.returnFromDiscoverToHallasan() { return }
         go(Segue.themes)
     }
 

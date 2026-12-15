@@ -148,13 +148,19 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         if index == selectedIndex {
             (selectedViewController as? UINavigationController)?.popToRootViewController(animated: true)
         } else {
-            selectedIndex = index
+            selectJourneyTab(at: index)
         }
+    }
+
+    func selectJourneyTab(at index: Int) {
+        guard index != selectedIndex else { return }
+        selectedIndex = index
     }
 
     /// 현재 탭과 지금 보이는 화면에 맞춰 바를 갱신한다.
     private func refreshBar(animated: Bool) {
         if selectedIndex != Tab.saved.rawValue { savedReturnTab = nil }
+        if selectedIndex != Tab.discover.rawValue && selectedIndex != Tab.saved.rawValue { hallaSource = nil }
         guard let bar else { return }
         bar.update(selectedIndex: selectedIndex)
         let top = (selectedViewController as? UINavigationController)?.topViewController
@@ -183,6 +189,10 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     }
 
     func openDiscoverTab() { selectedIndex = Tab.discover.rawValue }
+
+    func returnFromDiscoverToHallasan() -> Bool {
+        selectedIndex == Tab.discover.rawValue && returnToHalla()
+    }
 
     func returnFromSavedToCourse() -> Bool {
         guard let savedReturnTab else { return false }
