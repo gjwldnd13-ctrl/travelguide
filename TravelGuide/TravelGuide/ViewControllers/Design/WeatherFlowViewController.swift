@@ -111,6 +111,7 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
     @IBOutlet private weak var readingLabel: UILabel!
     @IBOutlet private weak var readingStack: UIStackView!
 
+    override var showsSheetTabBar: Bool { false }
     override var palette: FlowPalette { .cool }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("arrow.clockwise", "시연 날씨 전환") }
     override var primaryTitle: String { "지금 날씨 맞춤 코스 보기" }

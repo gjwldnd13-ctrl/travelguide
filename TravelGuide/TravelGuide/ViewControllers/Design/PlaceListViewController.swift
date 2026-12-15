@@ -17,6 +17,11 @@ class PlaceListViewController: PageViewController {
     var segmentTitles: [String]? { nil }
     func entries(forSegment index: Int) -> [Place] { [] }
 
+    func showDetail(_ place: Place) {
+        JejuSample.selectedPlace = place
+        go(detailSegue)
+    }
+
     // MARK: 상태
 
     var segmentIndex = 0
@@ -336,13 +341,9 @@ class PlaceListViewController: PageViewController {
             UIView(),
         ])
 
-        let openDetail = { [weak self] in
-            guard let self else { return }
-            JejuSample.selectedPlace = entry
-            self.go(self.detailSegue)
-        }
+        let openDetail: () -> Void = { [weak self] in self?.showDetail(entry) }
         let discover = self is DiscoverListViewController
-        let why = actionButton(discover ? "왜 추천해요? ›" : "상세 보기 ›", filled: false) { [weak self] in
+        let why = actionButton("왜 추천해요? ›", filled: false) { [weak self] in
             guard discover, let self,
                   let sheet = self.storyboard?.instantiateViewController(withIdentifier: "recommendation")
                     as? RecommendationViewController else { return openDetail() }
@@ -658,6 +659,16 @@ final class RainyPlacesViewController: PlaceListViewController {
         index == 0 ? JejuSample.rainPlaces : JejuSample.indoorEntries
     }
 
+    override func showDetail(_ place: Place) {
+        performSegue(withIdentifier: detailSegue, sender: place)
+    }
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        guard let detail = segue.destination as? RainyDetailViewController, let place = sender as? Place else { return }
+        detail.place = place
+    }
+
     /// 날씨 지도에서 "쉬기"로 들어오면 쉬기 탭부터 보여 준다.
     override func updateHeading(_ heading: String) {
         super.updateHeading(heading)
@@ -744,10 +755,6 @@ class PlaceDetailViewController: PageViewController {
 
 final class LocalDetailViewController: PlaceDetailViewController {
     override var closes: Bool { true }
-}
-
-final class RainyDetailViewController: PlaceDetailViewController {
-    override var primarySegue: String? { "WEA-VC-004-button-1-segue" }
 }
 
 final class RecommendationViewController: PageViewController {

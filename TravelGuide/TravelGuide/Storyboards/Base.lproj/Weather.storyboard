@@ -534,7 +534,44 @@
                                 <rect key="frame" x="0.0" y="107" width="393" height="711"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-content">
-                                        <rect key="frame" x="20" y="12" width="353" height="40"/>
+                                        <rect key="frame" x="20" y="12" width="353" height="350"/>
+                                        <subviews>
+                                            <stackView opaque="NO" axis="vertical" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-photo-group">
+                                                <subviews>
+                                                    <imageView clipsSubviews="YES" contentMode="scaleAspectFill" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-photo">
+                                                        <constraints>
+                                                            <constraint firstAttribute="height" constant="200" id="WEA-VC-004-photo-height"/>
+                                                        </constraints>
+                                                        <userDefinedRuntimeAttributes>
+                                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                <integer key="value" value="18"/>
+                                                            </userDefinedRuntimeAttribute>
+                                                        </userDefinedRuntimeAttributes>
+                                                    </imageView>
+                                                    <label opaque="NO" userInteractionEnabled="NO" text="장소 분위기를 담은 예시 이미지" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-photo-caption">
+                                                        <fontDescription key="fontDescription" type="system" pointSize="12"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
+                                            <stackView opaque="NO" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-title-group">
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" text="장소 이름" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-place-name">
+                                                        <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="28"/>
+                                                        <accessibility key="accessibilityConfiguration">
+                                                            <accessibilityTraits key="traits" header="YES"/>
+                                                        </accessibility>
+                                                    </label>
+                                                    <label opaque="NO" userInteractionEnabled="NO" text="권역 · 거리" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-location">
+                                                        <fontDescription key="fontDescription" type="system" pointSize="14"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
+                                            <stackView opaque="NO" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-recommendation"/>
+                                            <stackView opaque="NO" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-visit-details"/>
+                                            <stackView opaque="NO" distribution="fillEqually" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-map-links"/>
+                                            <stackView opaque="NO" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-feedback"/>
+                                            <stackView opaque="NO" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-course-action"/>
+                                        </subviews>
                                     </stackView>
                                 </subviews>
                                 <constraints>
@@ -562,7 +599,16 @@
                     <connections>
                         <outlet property="backButton" destination="WEA-VC-004-back" id="WEA-VC-004-o-backButton"/>
                         <outlet property="content" destination="WEA-VC-004-content" id="WEA-VC-004-o-content"/>
+                        <outlet property="courseAction" destination="WEA-VC-004-course-action" id="WEA-VC-004-o-course-action"/>
+                        <outlet property="feedback" destination="WEA-VC-004-feedback" id="WEA-VC-004-o-feedback"/>
+                        <outlet property="locationLabel" destination="WEA-VC-004-location" id="WEA-VC-004-o-location"/>
+                        <outlet property="mapLinks" destination="WEA-VC-004-map-links" id="WEA-VC-004-o-map-links"/>
+                        <outlet property="photo" destination="WEA-VC-004-photo" id="WEA-VC-004-o-photo"/>
+                        <outlet property="photoCaption" destination="WEA-VC-004-photo-caption" id="WEA-VC-004-o-photo-caption"/>
+                        <outlet property="placeName" destination="WEA-VC-004-place-name" id="WEA-VC-004-o-place-name"/>
+                        <outlet property="recommendation" destination="WEA-VC-004-recommendation" id="WEA-VC-004-o-recommendation"/>
                         <outlet property="scrollView" destination="WEA-VC-004-scroll" id="WEA-VC-004-o-scrollView"/>
+                        <outlet property="visitDetails" destination="WEA-VC-004-visit-details" id="WEA-VC-004-o-visit-details"/>
                         <segue destination="WEA-RF-001" kind="custom" identifier="WEA-VC-004-button-1-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="WEA-VC-004-button-1-segue"/>
                     </connections>
                 </viewController>
