@@ -13,6 +13,7 @@ final class MoodViewController: ImmersiveFlowViewController {
     private var photoTask: Task<Void, Never>?
     private var isActivePace = JourneyDefaults.isActive
     private var hours = JourneyDefaults.hours
+    private var savedDefaults = (active: JourneyDefaults.isActive, hours: JourneyDefaults.hours)
     private var proposedPlaceIDs: [String] {
         JejuSample.proposal(active: isActivePace, hours: hours)
     }
@@ -28,6 +29,16 @@ final class MoodViewController: ImmersiveFlowViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         applyFeature(animated: false)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        let defaults = (active: JourneyDefaults.isActive, hours: JourneyDefaults.hours)
+        guard defaults != savedDefaults else { return }
+        if defaults.active != savedDefaults.active { isActivePace = defaults.active }
+        if defaults.hours != savedDefaults.hours { hours = defaults.hours }
+        savedDefaults = defaults
+        reloadSheet()
     }
 
     private func themePhoto(for place: Place) -> UIImage? {

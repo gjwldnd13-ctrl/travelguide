@@ -99,7 +99,9 @@ class ImmersiveFlowViewController: ViewController {
         ])
         child.didMove(toParent: self)
         child.useSheetStyle(palette)
-        child.onSelect = { [weak self] index in self?.tabBarController?.selectedIndex = index }
+        child.onSelect = { [weak self] index in
+            (self?.tabBarController as? JourneyTabBarController)?.barTapped(index)
+        }
         tabBarChild = child
     }
 

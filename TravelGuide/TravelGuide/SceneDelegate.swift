@@ -44,8 +44,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     /// 앱을 켠 채로 24시간이 지났다면, 지도(홈)에 있을 때 다시 앞으로 오는 순간 온보딩으로 보낸다.
     private func renewSetupIfNeeded() {
-        guard !OnboardingStore.isFresh, let tabs = window?.rootViewController as? UITabBarController, tabs.selectedIndex == 0,
-              (tabs.selectedViewController as? UINavigationController)?.viewControllers.count == 1,
+        guard !OnboardingStore.isFresh, let tabs = window?.rootViewController as? UITabBarController,
+              tabs.selectedIndex == 0, tabs.presentedViewController == nil,
+              let navigation = tabs.selectedViewController as? UINavigationController,
+              navigation.viewControllers.count == 1, navigation.topViewController?.presentedViewController == nil,
               let onboarding = UIStoryboard(name: "Onboarding", bundle: nil).instantiateInitialViewController(), let window else { return }
         UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve) { window.rootViewController = onboarding }
     }

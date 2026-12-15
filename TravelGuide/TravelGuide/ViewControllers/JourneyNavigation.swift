@@ -81,7 +81,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         // `addChild`를 쓰면 탭 목록(`viewControllers`)에 들어가 버리므로, 뷰만 붙이고 참조는 이 속성으로 유지한다.
         bar.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bar.view)
-        barHeight = bar.view.heightAnchor.constraint(equalToConstant: Self.barContentHeight)
+        barHeight = bar.view.heightAnchor.constraint(equalToConstant: Self.barContentHeight + view.safeAreaInsets.bottom)
         NSLayoutConstraint.activate([
             bar.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -98,12 +98,12 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
-        barHeight.constant = Self.barContentHeight + view.safeAreaInsets.bottom
+        barHeight?.constant = Self.barContentHeight + view.safeAreaInsets.bottom
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        view.bringSubviewToFront(bar.view)
+        if let bar { view.bringSubviewToFront(bar.view) }
     }
 
     override var selectedIndex: Int {
@@ -114,8 +114,20 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         didSet { refreshBar(animated: false) }
     }
 
-    private func barTapped(_ index: Int) {
-        if index == selectedIndex {
+    func showSaved(_ section: SavedViewController.Section) {
+        guard let tabs = viewControllers as? [UINavigationController],
+              let saved = tabs[Tab.saved.rawValue].viewControllers.first as? SavedViewController else { return }
+        saved.section = section
+        tabs[Tab.saved.rawValue].popToRootViewController(animated: false)
+        selectedIndex = Tab.saved.rawValue
+    }
+
+    func barTapped(_ index: Int) {
+        // 다른 탭에서 홈으로 돌아올 때도 코스 만들기 화면 대신 메인 지도를 보여 준다.
+        if index == Tab.home.rawValue, let home = viewControllers?.first as? UINavigationController {
+            home.popToRootViewController(animated: selectedIndex == index)
+            if selectedIndex != index { selectedIndex = index }
+        } else if index == selectedIndex {
             (selectedViewController as? UINavigationController)?.popToRootViewController(animated: true)
         } else {
             selectedIndex = index

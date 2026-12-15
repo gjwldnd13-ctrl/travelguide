@@ -11,10 +11,18 @@ final class ProfileViewController: PageViewController {
     private var chipOn: UIColor { UIColor(light: UIColor(hex: 0x3049D8), dark: UIColor(hex: 0x4A63EA)) }
     private var chipOff: UIColor { UIColor(light: UIColor(hex: 0xF2EBE3), dark: UIColor(hex: 0x2A3D49)) }
 
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        guard segue.identifier == Self.onboardingSegue,
+              let navigation = segue.destination as? UINavigationController,
+              let chat = navigation.topViewController as? ChatOnboardingViewController else { return }
+        chat.skipsSavedPreferences = true
+    }
+
     override func buildContent() -> [UIView] {
         let courses = SavedCourses.all
         return [
-            heading("마이", size: 34),
+            heading("My", size: 34),
             tasteCard(),
             stats(courses: courses.count, places: FavoritePlaces.ids.count),
             sectionTitle("최근 저장한 코스"),
@@ -59,10 +67,10 @@ final class ProfileViewController: PageViewController {
         return button
     }
 
-    /// 누를 수 없는 정보 칩(온보딩에서 고른 취향 표시).
-    private func infoChip(_ title: String) -> UIView {
+    private func preferenceChip(_ title: String, menu: UIMenu) -> UIView {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
+        config.titleLineBreakMode = .byTruncatingTail
         config.baseBackgroundColor = chipOff
         config.baseForegroundColor = pagePalette.ink
         config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
@@ -70,7 +78,10 @@ final class ProfileViewController: PageViewController {
         text.font = .systemFont(ofSize: 13, weight: .heavy)
         config.attributedTitle = text
         let button = UIButton(configuration: config)
-        button.isUserInteractionEnabled = false
+        button.titleLabel?.numberOfLines = 1
+        button.accessibilityLabel = title
+        button.menu = menu
+        button.showsMenuAsPrimaryAction = true
         return button
     }
 
@@ -108,17 +119,45 @@ final class ProfileViewController: PageViewController {
         if LocationAccess.state == .denied {
             views.append(bodyText("위치 권한이 꺼져 있어요. 기본 위치(제주 서부) 기준으로 추천해요.", size: 12))
         }
-        let chips = (OnboardingStore.themes + [OnboardingStore.transport]).map(infoChip)
-        views.append(chipRows(chips, perRow: 2))
+        let icons = ["로컬 맛집": "🍊", "힐링 · 웰니스": "🌿", "트레킹 · 액티비티": "🥾",
+                     "문화 · 공간": "🎨", "한라산 등반": "⛰️", "자동차": "🚙", "대중교통": "🚌",
+                     "도보": "🚶", "자전거": "🚲"]
+        func decorated(_ name: String) -> String {
+            icons[name].map { $0 + " " + name } ?? name
+        }
+        let themes = OnboardingStore.themes
+        let themeActions = OnboardingStore.themeNames.map { theme in
+            UIAction(title: decorated(theme), state: themes.contains(theme) ? .on : .off) { [weak self] _ in
+                var next = OnboardingStore.themes
+                if let index = next.firstIndex(of: theme) {
+                    guard next.count > 1 else { return }
+                    next.remove(at: index)
+                } else {
+                    next.append(theme)
+                }
+                OnboardingStore.themes = next
+                self?.reload()
+            }
+        }
+        let transport = OnboardingStore.transport
+        let transportActions = OnboardingStore.transportNames.map { choice in
+            UIAction(title: decorated(choice), state: transport == choice ? .on : .off) { [weak self] _ in
+                OnboardingStore.transport = choice
+                self?.reload()
+            }
+        }
+        let themeButton = preferenceChip(themes.map(decorated).joined(separator: ", "), menu: UIMenu(title: "여행 취향", children: themeActions))
+        let transportButton = preferenceChip(decorated(transport), menu: UIMenu(title: "이동수단", options: .singleSelection, children: transportActions))
+        transportButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        views.append(chipRows([themeButton, transportButton], perRow: 2))
 
         let next = JejuUI.label("다음 취향 확인 · \(OnboardingStore.nextCheckText)", size: 13, weight: .heavy, color: pagePalette.accent, lines: 0)
         let nextBox = cardContainer(next, padding: 10, radius: 10)
-        nextBox.backgroundColor = chipOff
+        nextBox.backgroundColor = UIColor(light: UIColor(hex: 0xFFE4EC), dark: UIColor(hex: 0x482838))
         nextBox.layer.borderWidth = 0
         views.append(nextBox)
 
         views.append(largeButton("취향 다시 설정", filled: true, symbol: nil) { [weak self] in
-            OnboardingStore.replay = true
             self?.go(Self.onboardingSegue)
         })
         let card = cardContainer(JejuUI.stack(.vertical, spacing: 12, views))
@@ -126,30 +165,59 @@ final class ProfileViewController: PageViewController {
         return card
     }
 
+    private func makeSelectable(_ row: UIView, label: String, action: @escaping () -> Void) {
+        let button = UIButton(type: .custom)
+        button.accessibilityLabel = label
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        button.frame = row.bounds
+        button.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        row.addSubview(button)
+        row.accessibilityElements = [button]
+    }
+
     private func stats(courses: Int, places: Int) -> UIView {
-        func tile(_ value: Int, _ title: String) -> UIView {
+        func tile(_ value: Int, _ title: String, _ section: SavedViewController.Section) -> UIView {
             let number = JejuUI.label("\(value)", size: 28, weight: .heavy, color: pagePalette.accent)
             number.textAlignment = .center
             let caption = JejuUI.label(title, size: 12, weight: .bold, color: pagePalette.muted)
             caption.textAlignment = .center
             let card = cardContainer(JejuUI.stack(.vertical, spacing: 2, [number, caption]), padding: 14, radius: 16)
-            card.isAccessibilityElement = true
-            card.accessibilityLabel = "\(title) \(value)"
+            makeSelectable(card, label: "\(title) \(value)") { [weak self] in
+                (self?.tabBarController as? JourneyTabBarController)?.showSaved(section)
+            }
             return card
         }
-        return JejuUI.stack(.horizontal, spacing: 8, [tile(courses, "저장한 코스"), tile(places, "좋아요한 장소")]).distributed()
+        return JejuUI.stack(.horizontal, spacing: 8, [tile(courses, "저장한 코스", .courses), tile(places, "좋아요한 장소", .places)]).distributed()
     }
 
     private func recentCard(_ courses: [SavedCourse]) -> UIView {
         guard !courses.isEmpty else {
-            return cardContainer(bodyText("아직 저장한 코스가 없어요. 코스 화면에서 ♡를 눌러 저장해 보세요.", size: 14))
+            let message = bodyText("아직 저장한 코스가 없어요.\n코스 화면에서 ♡를 눌러 저장해 보세요.", size: 14)
+            message.textAlignment = .center
+            return cardContainer(message)
         }
         var rows: [UIView] = []
         for (index, course) in courses.enumerated() {
             if index > 0 { rows.append(divider()) }
             let title = JejuUI.label(course.title, size: 15, weight: .heavy, color: pagePalette.ink, lines: 0)
             let facts = bodyText(course.factsLine, size: 12)
-            rows.append(JejuUI.stack(.vertical, spacing: 2, [title, facts]))
+            let arrow = UIImageView(image: UIImage(systemName: "chevron.right"))
+            arrow.tintColor = pagePalette.muted
+            arrow.setContentHuggingPriority(.required, for: .horizontal)
+            let row = JejuUI.stack(.horizontal, spacing: 8, [JejuUI.stack(.vertical, spacing: 2, [title, facts]), arrow])
+            row.alignment = .center
+            row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            makeSelectable(row, label: course.title + ", " + course.factsLine) { [weak self] in
+                guard let self else { return }
+                guard let screen = SavedViewController.courseScreen(for: course, departing: false) else {
+                    let alert = UIAlertController(title: "방문할 수 있는 장소가 없어요", message: nil, preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "확인", style: .default))
+                    self.present(alert, animated: true)
+                    return
+                }
+                self.navigationController?.pushViewController(screen, animated: true)
+            }
+            rows.append(row)
         }
         return cardContainer(JejuUI.stack(.vertical, spacing: 10, rows))
     }
@@ -290,11 +358,18 @@ final class ProfileViewController: PageViewController {
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "취소", style: .cancel))
         alert.addAction(UIAlertAction(title: "초기화하고 다시 시작", style: .destructive) { [weak self] _ in
-            JourneyStore.shared.clear()
+            guard let self else { return }
+            let store = JourneyStore.shared
+            store.clear()
+            if let error = store.errorMessage {
+                let failure = UIAlertController(title: "데이터를 초기화하지 못했어요", message: error, preferredStyle: .alert)
+                failure.addAction(UIAlertAction(title: "확인", style: .default))
+                self.present(failure, animated: true)
+                return
+            }
             OnboardingStore.reset()
-            OnboardingStore.replay = true
-            self?.reload()
-            self?.go(Self.onboardingSegue)
+            self.reload()
+            self.go(Self.onboardingSegue)
         })
         present(alert, animated: true)
     }
