@@ -37,7 +37,11 @@
   "hallasan": [
     "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v1/jeju-bg-hallasan-1.jpg",
     "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v1/jeju-bg-hallasan-2.jpg",
-    "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v1/jeju-bg-hallasan-3.jpg"
+    "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v1/jeju-bg-hallasan-3.jpg",
+    "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v2/hallasan/jeju-bg-hallasan-autumn.jpg",
+    "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v2/hallasan/jeju-bg-hallasan-spring.jpg",
+    "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v2/hallasan/jeju-bg-hallasan-summer.jpg",
+    "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v2/hallasan/jeju-bg-hallasan-winter.jpg"
   ],
   "clear": [
     "https://storage.googleapis.com/jeju-sai-dev-8a076-public-catalog/backgroundImages/v1/jeju-bg-clear-1.jpg",
