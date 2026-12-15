@@ -76,6 +76,16 @@ extension SavedCourse {
 
 
 extension Place {
+    fileprivate var hasVisitDetails: Bool {
+        openingHours.status != "unknown" || !recommendedTimeSlots.isEmpty || courseVisitMinutes != nil || isIndoor != nil
+    }
+
+    var courseVisitMinutes: Int? {
+        if let expectedVisitMinutes, expectedVisitMinutes > 0 { return Int(expectedVisitMinutes) }
+        guard category == "walkingTrail", let usageTime, usageTime.direction == "loop" else { return nil }
+        return [usageTime.maximumMinutes, usageTime.minimumMinutes].compactMap { $0 }.first { $0 > 0 }
+    }
+
     func distance(from origin: CLLocation) -> Double {
         CLLocation(latitude: latitude, longitude: longitude).distance(from: origin)
     }
@@ -135,7 +145,8 @@ enum JejuSample {
         }
     }
 
-    static func rankedPlaces(active: Bool, preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil) -> [Place] {
+    static func rankedPlaces(active: Bool, preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil,
+                             choose: ([Place]) -> Place? = { $0.first }) -> [Place] {
         let activeCategories = ["walkingTrail", "beach", "park", "touristAttraction"]
         let calmCategories = ["restaurant", "cafe", "museum", "market"]
         var categories = active ? activeCategories : calmCategories
@@ -148,29 +159,51 @@ enum JejuSample {
                 .sorted { $0.1 < $1.1 }.map { $0.0 }
         }
         destinations = TravelPreference.ranked(destinations, by: preferences)
-        let places = categories.compactMap { category in destinations.first { $0.category == category } }
+        let places = categories.compactMap { category in choose(destinations.filter { $0.category == category }) }
         return TravelPreference.ranked(places, by: preferences)
     }
 
     /// 같은 행정구역의 방문 후보 중 취향에 맞고 가까운 곳을 우선한다.
     static func proposal(active: Bool, hours: Int, transport: String = "자동차",
-                         preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil) -> [String] {
-        let ranked = rankedPlaces(active: active, preferences: preferences, origin: origin)
-        let budget = hours * 60
-        let first = origin == nil ? ranked.first : ranked.first {
-            let stop = schedule(ids: [$0.id], transport: transport, start: 0, origin: origin).stops.first
-            return (stop.map { $0.arrive + $0.stay } ?? Int.max) <= budget
+                         preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil,
+                         departingAt: Date? = nil) -> [String] {
+        let start = departingAt.map(SavedCourse.minute(of:)) ?? 0
+        let day = departingAt.map(OpeningHoursWarning.jejuCalendar.startOfDay(for:))
+        let deadline = start + hours * 60
+        func canVisit(_ stop: Stop) -> Bool {
+            guard stop.arrive + stop.stay <= deadline else { return false }
+            guard let day else { return true }
+            let warning = stop.openingWarning(on: day, includeClosingSoon: false)
+            return warning != .closedAtArrival && warning != .closesDuringVisit
         }
-        guard let first else { return [] }
+        func chooseStop(from candidates: [Place], after ids: [String]) -> Place? {
+            func visit(_ place: Place) -> Stop? {
+                let stop = schedule(ids: ids + [place.id], transport: transport, start: start, origin: origin).stops.last
+                return stop.flatMap { canVisit($0) ? $0 : nil }
+            }
+            guard var best = candidates.lazy.compactMap(visit).first else { return nil }
+            guard let day else { return best.place }
+            let matches = preferences.filter { $0.matches(best.place) }.count
+            for candidate in candidates where candidate.hasVisitDetails && candidate.id != best.place.id {
+                guard preferences.filter({ $0.matches(candidate) }).count == matches, let stop = visit(candidate) else { continue }
+                if stop.visitEvidence(on: day) > best.visitEvidence(on: day) { best = stop }
+            }
+            return best.place
+        }
+        let ranked = rankedPlaces(active: active, preferences: preferences, origin: origin) { candidates in
+            if origin == nil, day == nil { return candidates.first }
+            return chooseStop(from: candidates, after: [])
+        }
+        let firstEligible = origin == nil && day == nil ? ranked.first : chooseStop(from: ranked, after: [])
+        guard let first = firstEligible else { return [] }
         let count = [2: 2, 4: 3, 6: 5][hours] ?? 3
         let nearby = destinations.filter { $0.id != first.id && $0.category != first.category && $0.region == first.region }
             .map { ($0, first.distance(to: $0)) }.sorted { $0.1 < $1.1 }
         var ids = [first.id]
-        let candidates = TravelPreference.ranked(nearby.map { $0.0 }, by: preferences)
-        for place in candidates {
-            if ids.count == count { break }
-            let next = schedule(ids: ids + [place.id], transport: transport, start: 0, origin: origin)
-            if let last = next.stops.last, last.arrive + last.stay <= budget { ids.append(place.id) }
+        var candidates = TravelPreference.ranked(nearby.map { $0.0 }, by: preferences)
+        while ids.count < count, let place = chooseStop(from: candidates, after: ids) {
+            ids.append(place.id)
+            candidates.removeAll { $0.id == place.id }
         }
         return ids
     }
@@ -182,7 +215,10 @@ enum JejuSample {
     }
 
     static func clockText(_ minutes: Int) -> String {
-        String(format: "%02d:%02d", (minutes / 60) % 24, minutes % 60)
+        let clock = String(format: "%02d:%02d", (minutes / 60) % 24, minutes % 60)
+        let dayOffset = minutes / (24 * 60)
+        if dayOffset == 0 { return clock }
+        return dayOffset == 1 ? "다음 날 \(clock)" : "+\(dayOffset)일 \(clock)"
     }
 
     struct Stop {
@@ -190,6 +226,15 @@ enum JejuSample {
         let travel: Int
         let stay: Int
         let arrive: Int
+
+        func visitEvidence(on day: Date) -> (Int, Int, Int) {
+            let hour = (arrive / 60) % 24
+            let slot = hour < 12 ? "morning" : (hour < 18 ? "afternoon" : "evening")
+            let recommended = hour >= 6 && place.recommendedTimeSlots.contains(slot)
+            let hours = openingWarning(on: day, includeClosingSoon: false) == nil ? 1 : 0
+            return (hours, recommended ? 1 : 0,
+                    (place.courseVisitMinutes == nil ? 0 : 1) + (place.isIndoor == nil ? 0 : 1))
+        }
 
         func openingWarning(on day: Date, includeClosingSoon: Bool) -> OpeningHoursWarning? {
             let arrival = day.addingTimeInterval(TimeInterval(arrive) * 60)
@@ -215,7 +260,7 @@ enum JejuSample {
         let stops = PlaceCatalog.shared.resolve(ids).map { place in
             let meters = previous?.distance(to: place) ?? originLocation.map { place.distance(from: $0) } ?? 0
             let travel = Int(ceil(meters / 500 * factor(transport)))
-            let stay = Int(place.expectedVisitMinutes ?? 55)
+            let stay = place.courseVisitMinutes ?? 55
             let stop = Stop(place: place, travel: travel, stay: stay, arrive: clock + travel)
             previous = place
             clock = stop.arrive + stay

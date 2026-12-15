@@ -25,7 +25,14 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         self.movePlace(self.ids[origin], to: destination)
     }
 
-    private var startMinutes = 15 * 60 + 30
+    var draftDeparture: Date?
+    private lazy var openedAt = Date()
+    private var restoredStartMinutes: Int?
+    private var departureDate: Date { draftDeparture ?? openedAt }
+    private var departureDay: Date { OpeningHoursWarning.jejuCalendar.startOfDay(for: departureDate) }
+    private var startMinutes: Int {
+        restoredStartMinutes ?? (isWeather ? 15 * 60 + 30 : SavedCourse.minute(of: departureDate))
+    }
     private var savedPlanIDs: [String: [String]] = [:]
     private var showingCandidates = false
     private var original: SavedCourse?
@@ -46,7 +53,9 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         if let index = saved.categoryIndex, JejuSample.weatherCategories.indices.contains(index) {
             savedCategory = index
         }
-        startMinutes = departing ? SavedCourse.currentMinute : (saved.departureMinutes ?? startMinutes)
+        let now = Date()
+        draftDeparture = now
+        restoredStartMinutes = departing ? SavedCourse.minute(of: now) : saved.departureMinutes
         editorExpanded = !departing
     }
 
@@ -171,7 +180,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     func refresh() {
         titleLabel.text = courseTitle
         creditLabel.text = "직선거리 기준 · 시간은 예시"
-        let visits = courseVisits(schedule.stops, on: OpeningHoursWarning.jejuCalendar.startOfDay(for: .now))
+        let visits = courseVisits(schedule.stops, on: departureDay)
         configureMap(backgroundMap, visits: visits)
         if usesLocalNavigation {
             headingAlert.text = courseAlert(visits)
@@ -268,7 +277,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func buildSheetContent() -> [UIView] {
         let schedule = self.schedule
-        let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: .now)
+        let day = departureDay
         let visits = courseVisits(schedule.stops, on: day)
         var views: [UIView] = []
         if isWeather {
@@ -470,7 +479,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         button.layer.borderColor = palette.line.cgColor
 
         let name = JejuUI.label(place.name, size: 15, weight: .heavy, color: palette.ink, lines: 0)
-        let stay = place.expectedVisitMinutes == nil ? "체류 예시" : "예상 체류"
+        let stay = place.courseVisitMinutes == nil ? "체류 예시" : "예상 체류"
         let timing = "\(stay) \(stop.stay)분 · 이동 약 \(stop.travel)분"
         let detail = JejuUI.label(timing, size: 12, color: palette.muted, lines: 0)
         let text = JejuUI.stack(.vertical, spacing: 3, [name, detail])
@@ -545,7 +554,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         let nameRow = JejuUI.stack(.horizontal, spacing: 6, nameViews)
         let from = index == 0 ? "출발지점" : "이전 장소"
         let arrival = index == 0 && origin == nil ? "첫 장소" : "\(from)에서 이동 약 \(stop.travel)분"
-        let stay = place.expectedVisitMinutes == nil ? "체류 예시" : "예상 체류"
+        let stay = place.courseVisitMinutes == nil ? "체류 예시" : "예상 체류"
         let detail = JejuUI.label("\(arrival) · \(stay) \(stop.stay)분\n(도착예상시간 \(JejuSample.clockText(stop.arrive)) ~ \(JejuSample.clockText(stop.arrive + stop.stay)))",
                                   size: 12, color: palette.muted, lines: 0)
         let text = JejuUI.stack(.vertical, spacing: 3, [nameRow, detail])

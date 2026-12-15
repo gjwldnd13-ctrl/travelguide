@@ -121,6 +121,12 @@ nonisolated extension Place {
         return moodTags.map { labels[$0] ?? $0 }
     }
 
+    var recommendedTimeLabel: String? {
+        let names = ["morning": "오전", "afternoon": "오후", "evening": "저녁", "sunset": "해 질 녘"]
+        let slots = recommendedTimeSlots.compactMap { names[$0] }
+        return slots.isEmpty ? nil : "추천 방문 시간 · " + slots.joined(separator: " · ")
+    }
+
     var details: String {
         var lines = [locality]
         if let phoneNumber, !phoneNumber.isEmpty { lines.append(phoneNumber) }
@@ -128,6 +134,7 @@ nonisolated extension Place {
             lines.append("\(interval.weekdays.joined(separator: ", ")) \(interval.opensAt)–\(interval.closesAt)")
         }
         if let note = openingHours.note, !note.isEmpty { lines.append(note) }
+        if let recommendedTimeLabel { lines.append(recommendedTimeLabel) }
         if !moodTags.isEmpty { lines.append(displayTags.joined(separator: " · ")) }
         return lines.joined(separator: "\n")
     }

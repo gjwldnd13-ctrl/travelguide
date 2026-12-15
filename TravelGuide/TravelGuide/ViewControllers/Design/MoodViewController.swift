@@ -26,9 +26,9 @@ final class MoodViewController: ImmersiveFlowViewController {
         let coordinate = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .west).center
         return .init(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
-    private var proposedPlaceIDs: [String] {
+    private func proposedPlaceIDs(at departure: Date) -> [String] {
         JejuSample.proposal(active: isActivePace, hours: hours, transport: transport,
-                            preferences: TravelPreference.selected, origin: origin)
+                            preferences: TravelPreference.selected, origin: origin, departingAt: departure)
     }
 
     @IBOutlet private weak var nameLabel: UILabel!
@@ -89,17 +89,24 @@ final class MoodViewController: ImmersiveFlowViewController {
     }
 
     override func primaryTapped() {
-        guard !proposedPlaceIDs.isEmpty else { return }
-        go(Segue.course)
+        let departure = Date()
+        let ids = proposedPlaceIDs(at: departure)
+        guard !ids.isEmpty else {
+            reloadSheet()
+            return
+        }
+        performSegue(withIdentifier: Segue.course, sender: (ids: ids, departure: departure))
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
         guard segue.identifier == Segue.course,
-              let course = segue.destination as? LocalCourseViewController else { return }
+              let course = segue.destination as? LocalCourseViewController,
+              let draft = sender as? (ids: [String], departure: Date) else { return }
         course.transport = transport
         course.origin = origin
-        course.replacePlaceIDs(with: proposedPlaceIDs)
+        course.draftDeparture = draft.departure
+        course.replacePlaceIDs(with: draft.ids)
     }
 
     override func sheetStateChanged(_ expanded: Bool) {
@@ -110,7 +117,7 @@ final class MoodViewController: ImmersiveFlowViewController {
     // MARK: 시트 내용
 
     override func buildSheetContent() -> [UIView] {
-        let ids = proposedPlaceIDs
+        let ids = proposedPlaceIDs(at: .now)
         sheet.footerButton.isEnabled = !ids.isEmpty
         let minutes = JejuSample.totalMinutes(ids: ids, transport: transport, origin: origin)
         let ranked = JejuSample.rankedPlaces(active: isActivePace, preferences: TravelPreference.selected, origin: origin)
