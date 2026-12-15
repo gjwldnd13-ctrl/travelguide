@@ -21,13 +21,13 @@ enum RainyPlacesTemplate {
 enum RainyDetailTemplate {
     static func make(placeID: String) -> RainyDetailViewController? {
         let places = JejuSample.rainEntries
-        guard let place = (places.enjoy + places.rest).first(where: { $0.id == placeID }) else {
+        guard let place = (places.enjoy + places.rest).first(where: { $0.id == placeID })?.place else {
             return nil
         }
 
         let screen: RainyDetailViewController = UIStoryboard(name: "Weather", bundle: nil)
             .instantiateViewController(identifier: "rainyDetail")
-        JejuSample.selectedEntry = place
+        screen.place = place
         return screen
     }
 }
