@@ -16,6 +16,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
     }
 
     override var palette: FlowPalette { .warm }
+    override var showsSheetTabBar: Bool { false }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "저장한 코스 보기") }
     override var primaryTitle: String {
         if let original { return original.halla == savedCourse.halla ? "저장한 코스 보기" : "수정 내용 저장" }
