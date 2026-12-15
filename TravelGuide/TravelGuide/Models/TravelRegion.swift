@@ -1,12 +1,13 @@
 import CoreLocation
 import CoreGraphics
 
-/// 홈 지도에서 고르는 여행 권역 6개. (담당: B · 메인 지도·위치)
+/// 메인 지도(화면설계서 SC-02)에서 고르는 여행 권역 6개. (담당: B · 메인 지도·위치)
 ///
+/// - 권역 선택은 지도·날씨 표시용이다. 코스 추천은 GPS 위치 기준이고, GPS가 없을 때만 고른 권역을 쓴다.
+/// - 앱을 열면 항상 제주전역(`.all`)에서 시작한다.
 /// - `code`는 화면 사이에서 권역을 주고받을 때 쓰는 문자열이다.
 ///   `Place.region`의 권역 코드(F 담당)가 확정되기 전까지 쓰는 **임시 코드**다.
 ///   `Place.region`의 예시 값 `seogwipoCity`는 행정구역(시) 단위라 이 권역과 1:1로 맞지 않는다.
-///   자세한 내용은 docs/spec/home-map-handoff.md 참고.
 /// - 중심 좌표는 대략값이다.
 enum TravelRegion: String, CaseIterable, Codable {
     case all
@@ -16,10 +17,17 @@ enum TravelRegion: String, CaseIterable, Codable {
     case south
     case hallasan
 
-    /// 화면 사이에서 주고받는 권역 코드(임시). `TravelRegion(rawValue:)`로 되돌린다.
+    /// 화면 사이에서 주고받는 권역 코드(임시). `TravelRegion(code:)`로 되돌린다.
+    /// 코드가 바뀌어도 case 이름은 그대로 두고, 이 프로퍼티와 `init?(code:)`만 함께 고친다.
     var code: String { rawValue }
 
-    /// 하단 권역 버튼에 쓰는 짧은 이름.
+    /// 권역 코드로 되돌린다. 모르는 코드면 nil.
+    init?(code: String) {
+        guard let region = Self.allCases.first(where: { $0.code == code }) else { return nil }
+        self = region
+    }
+
+    /// 권역 버튼과 코스 버튼("서부 여행 코스 만들기")에 쓰는 짧은 이름.
     var buttonTitle: String {
         switch self {
         case .all: "제주전역"
@@ -31,7 +39,7 @@ enum TravelRegion: String, CaseIterable, Codable {
         }
     }
 
-    /// 지도와 안내 문구에 쓰는 지명.
+    /// 지도 핀과 하단 권역 표기("서부 · 애월/한림")에 쓰는 지명.
     var placeName: String {
         switch self {
         case .all: "제주 전역"
@@ -43,7 +51,7 @@ enum TravelRegion: String, CaseIterable, Codable {
         }
     }
 
-    /// 권역 중심 좌표(대략값). 직접 고른 경우 이 좌표가 출발 좌표가 된다.
+    /// 권역 중심 좌표(대략값). GPS가 없을 때만 이 좌표가 출발 좌표가 된다.
     var center: CLLocationCoordinate2D {
         switch self {
         case .all: CLLocationCoordinate2D(latitude: 33.38, longitude: 126.55)
@@ -56,8 +64,8 @@ enum TravelRegion: String, CaseIterable, Codable {
     }
 
     /// 섬 일러스트(JejuIslandMap, 3:2) 위에서 지명을 놓을 위치. 이미지 너비·높이에 대한 비율(0...1).
-    /// 서·북·동·남은 시안(jeju-region-map.html)의 핀 위치, 한라산은 일러스트의 산 위치에 맞췄다.
-    /// 제주 전역은 지명을 따로 두지 않는다.
+    /// 서·북·동·남은 시안의 핀 위치, 한라산은 일러스트의 산 위치에 맞췄다.
+    /// 권역을 고르면 지도가 이 위치를 가운데로 확대한다. 제주전역은 확대하지 않으므로 값이 없다.
     var mapAnchor: CGPoint? {
         switch self {
         case .all: nil
@@ -65,25 +73,31 @@ enum TravelRegion: String, CaseIterable, Codable {
         case .north: CGPoint(x: 0.48, y: 0.34)
         case .east: CGPoint(x: 0.77, y: 0.42)
         case .south: CGPoint(x: 0.52, y: 0.69)
-        case .hallasan: CGPoint(x: 0.50, y: 0.47)
+        case .hallasan: CGPoint(x: 0.50, y: 0.50)
         }
     }
 
-    /// "제주 전역"을 뺀 실제 권역 5개. GPS로 가장 가까운 권역을 찾을 때 쓴다.
+    /// 제주전역을 뺀 실제 권역 5개. 지도 핀과 GPS 위치 판정에 쓴다.
     static let areas: [TravelRegion] = allCases.filter { $0 != .all }
 
-    /// 제주도 대략 범위. 이 밖이면 "제주 밖"으로 본다.
+    /// 제주도 대략 범위. 이 밖이면 "제주 밖"으로 본다. 마라도·우도는 안, 추자도는 밖이다.
     static func isInJeju(_ coordinate: CLLocationCoordinate2D) -> Bool {
         (33.10...33.60).contains(coordinate.latitude) && (126.10...127.00).contains(coordinate.longitude)
     }
 
-    /// 좌표에서 중심이 가장 가까운 권역. 제주 밖이면 nil.
+    /// 한라산으로 판정하는 반경(m). 영실·어리목·관음사·성판악 탐방로 입구(약 4~9km)를 포함한다.
+    static let hallasanRadius: CLLocationDistance = 10_000
+
+    /// 좌표에서 가장 가까운 권역. 제주 밖이면 nil.
+    /// 하단 위치 문구("지금 성산/구좌 · GPS")에만 쓴다. 지도를 움직이거나 권역을 대신 고르지 않는다.
+    /// 한라산 중심에서 `hallasanRadius` 안이면 한라산, 그 밖이면 동·서·남·북 중 중심이 가장 가까운 곳이다.
     static func nearest(to coordinate: CLLocationCoordinate2D) -> TravelRegion? {
         guard isInJeju(coordinate) else { return nil }
         let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-        return areas.min { lhs, rhs in
-            here.distance(from: CLLocation(latitude: lhs.center.latitude, longitude: lhs.center.longitude))
-                < here.distance(from: CLLocation(latitude: rhs.center.latitude, longitude: rhs.center.longitude))
+        func distance(to region: TravelRegion) -> CLLocationDistance {
+            here.distance(from: CLLocation(latitude: region.center.latitude, longitude: region.center.longitude))
         }
+        if distance(to: .hallasan) <= hallasanRadius { return .hallasan }
+        return areas.filter { $0 != .hallasan }.min { distance(to: $0) < distance(to: $1) }
     }
 }
