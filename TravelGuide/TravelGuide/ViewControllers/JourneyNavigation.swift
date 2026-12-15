@@ -61,6 +61,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     }
 
     private var showsWeather = false
+    private weak var savedReturnTab: UIViewController?
 
     // MARK: 하단 탭 바
 
@@ -128,6 +129,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 
     /// 현재 탭과 지금 보이는 화면에 맞춰 바를 갱신한다.
     private func refreshBar(animated: Bool) {
+        if selectedIndex != Tab.saved.rawValue { savedReturnTab = nil }
         guard let bar else { return }
         bar.update(selectedIndex: selectedIndex)
         let top = (selectedViewController as? UINavigationController)?.topViewController
@@ -155,8 +157,18 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         animated ? UIView.animate(withDuration: 0.25, animations: change) : change()
     }
 
+    func openDiscoverTab() { selectedIndex = Tab.discover.rawValue }
+
+    func returnFromSavedToCourse() -> Bool {
+        guard let savedReturnTab else { return false }
+        selectedViewController = savedReturnTab
+        return true
+    }
+
     fileprivate func open(_ destination: ViewController, route: Route, heading: String?) {
         guard let tabs = viewControllers as? [UINavigationController] else { return }
+        let previous = selectedViewController as? UINavigationController
+        let returnsToCourse = route == .saved && previous?.topViewController is LocalCourseViewController
         if let usesWeather = route.usesWeather, usesWeather != showsWeather {
             switchRecommendationTabs(tabs, toWeather: usesWeather)
         }
@@ -165,7 +177,10 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         let animated = selectedViewController === navigation
         if let existing = navigation.viewControllers.last(where: { $0.restorationIdentifier == route.rawValue }) as? ViewController {
             if let course = existing as? LocalCourseViewController,
-               let placeIDs = (destination as? LocalCourseViewController)?.selectedPlaceIDs {
+               let incoming = destination as? LocalCourseViewController,
+               let placeIDs = incoming.selectedPlaceIDs {
+                course.transport = incoming.transport
+                course.origin = incoming.origin
                 course.replacePlaceIDs(with: placeIDs)
             }
             if let heading { existing.updateHeading(heading) }
@@ -177,6 +192,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
             navigation.pushViewController(destination, animated: animated)
         }
         selectedViewController = navigation
+        if returnsToCourse { savedReturnTab = previous }
     }
 
     private func switchRecommendationTabs(_ tabs: [UINavigationController], toWeather: Bool) {

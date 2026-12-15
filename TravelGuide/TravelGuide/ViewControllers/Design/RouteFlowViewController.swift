@@ -15,6 +15,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     var plan = "A"
     var transport = "자동차"
+    var origin: SavedCourse.Origin?
     var itineraryIDs: [String]?
     private var lastDraft: [String]?
     private static let defaultRoute = JejuSample.proposal(active: false, hours: 4)
@@ -32,12 +33,14 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private var originalIDs: [String] = []
     private var savedCategory: Int?
     private var category: Int { savedCategory ?? JejuSample.categoryIndex }
+    private var usesLocalNavigation: Bool { self is LocalCourseViewController && itineraryIDs == nil }
 
     func restore(_ saved: SavedCourse, departing: Bool) {
         original = saved
         originalIDs = saved.availableIDs
         selectedPlaceIDs = originalIDs
         transport = saved.transport
+        origin = saved.origin
         plan = saved.weatherPlan
         if let index = saved.categoryIndex, JejuSample.weatherCategories.indices.contains(index) {
             savedCategory = index
@@ -58,12 +61,18 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     @IBOutlet private weak var recenterButton: UIButton!
 
     override var palette: FlowPalette { isWeather ? .cool : .warm }
+    override var showsSheetTabBar: Bool { !usesLocalNavigation }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "저장한 코스 보기") }
     override var primaryTitle: String {
         if original != nil { return modified ? "수정 내용 저장" : "저장한 코스 보기" }
-        return isSaved ? "저장 해제" : "코스 저장"
+        if !isSaved { return "코스 저장" }
+        return usesLocalNavigation ? "저장한 코스 보기" : "저장 해제"
     }
-    override var primarySymbol: String? { original != nil ? "checkmark" : isSaved ? "heart.slash" : "heart" }
+    override var primarySymbol: String? {
+        if original != nil { return "checkmark" }
+        if !isSaved { return "heart" }
+        return usesLocalNavigation ? "arrow.right" : "heart.slash"
+    }
 
     // MARK: 계산값
 
@@ -93,8 +102,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
                            title: original?.title ?? (courseTitle + (isWeather ? " · 플랜 \(plan)" : "")),
                            mode: mode, transport: transport, ids: ids, savedAt: original?.savedAt,
                            savedArea: original?.savedArea, savedPlan: isWeather ? plan : nil,
-                           departureMinutes: startMinutes, travelMinutes: JejuSample.totalMinutes(ids: ids, transport: transport),
-                           categoryIndex: isWeather ? category : nil)
+                           departureMinutes: startMinutes, travelMinutes: JejuSample.totalMinutes(ids: ids, transport: transport, origin: origin),
+                           categoryIndex: isWeather ? category : nil, origin: origin)
     }
 
     private var isSaved: Bool { original != nil || SavedCourses.match(course) != nil }
@@ -170,7 +179,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         config?.image = UIImage(systemName: isSaved ? "heart.fill" : "heart",
                                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
         trailingButton.configuration = config
-        trailingButton.accessibilityLabel = "저장한 코스 보기"
+        trailingButton.accessibilityLabel = usesLocalNavigation && !isSaved ? "코스 저장" : "저장한 코스 보기"
     }
 
     // MARK: 동작
@@ -188,13 +197,32 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         }
     }
 
-    /// 상단 하트는 저장 여부와 관계없이 저장 화면으로 이동한다. 저장은 시트의 버튼으로 한다.
     override func trailingTapped() {
-        if original != nil || itineraryIDs != nil { goBack() } else { openSavedTab() }
+        if original != nil || itineraryIDs != nil {
+            goBack()
+        } else if usesLocalNavigation {
+            primaryTapped()
+        } else {
+            openSavedTab()
+        }
     }
 
     override func primaryTapped() {
-        toggleSaved() // 저장되어 있으면 해제하고, 아니면 저장한다.
+        if usesLocalNavigation, original == nil, isSaved {
+            go(savedSegue)
+        } else {
+            toggleSaved()
+        }
+    }
+
+    override func goBack() {
+        if usesLocalNavigation, original == nil,
+           navigationController?.viewControllers.count == 1,
+           let tabs = tabBarController as? JourneyTabBarController {
+            tabs.openDiscoverTab()
+        } else {
+            super.goBack()
+        }
     }
 
     override func sheetStateChanged(_ expanded: Bool) {
@@ -216,7 +244,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     // MARK: 시트 내용
 
     override func buildSheetContent() -> [UIView] {
-        let schedule = JejuSample.schedule(ids: ids, transport: transport, start: startMinutes)
+        let schedule = JejuSample.schedule(ids: ids, transport: transport, start: startMinutes, origin: origin)
         let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: .now)
         var views: [UIView] = []
         if isWeather {
@@ -237,12 +265,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             views.append(JejuUI.label("등록된 운영시간 기준", size: 12, color: palette.muted))
         }
         for (index, stop) in schedule.stops.enumerated() {
-            let arrival = day.addingTimeInterval(TimeInterval(stop.arrive) * 60)
-            let departure = arrival.addingTimeInterval(TimeInterval(stop.stay) * 60)
-            let warning = isWeather ? nil : OpeningHoursWarning.evaluate(
-                stop.place.openingHours, arrival: arrival, departure: departure
-            )
-            views.append(waypointRow(index: index, stop: stop, warning: warning))
+            views.append(waypointRow(index: index, stop: stop, warning: operatingWarning(for: stop, on: day)))
         }
         views.append(addPlaceButton())
         if showingCandidates {
@@ -251,16 +274,13 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             let candidates = PlaceCatalog.shared.places.lazy.filter { place in
                 !included.contains(place.id) && TravelPreference.allCases.contains { (preferences.isEmpty || preferences.contains($0)) && $0.matches(place) }
             }.prefix(5)
-            for place in candidates {
-                let button = UIButton(type: .system)
-                button.setTitle("＋ " + place.name, for: .normal)
-                button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-                button.addAction(UIAction { [weak self] _ in
-                    guard let self, !self.ids.contains(place.id) else { return }
-                    self.showingCandidates = false
-                    self.replacePlaceIDs(with: self.ids + [place.id])
-                }, for: .touchUpInside)
-                views.append(button)
+            let cards = Array(candidates).compactMap { place -> UIView? in
+                let preview = JejuSample.schedule(ids: ids + [place.id], transport: transport, start: startMinutes, origin: origin)
+                guard let stop = preview.stops.last else { return nil }
+                return candidateCard(stop, warning: operatingWarning(for: stop, on: day))
+            }
+            if !cards.isEmpty {
+                views.append(JejuUI.stack(.vertical, spacing: 8, cards))
             }
             let more = UIButton(type: .system)
             more.setTitle("내 취향의 로컬 발견 더 보기 ›", for: .normal)
@@ -347,15 +367,86 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         return box
     }
 
+    private func operatingWarning(for stop: JejuSample.Stop, on day: Date) -> OpeningHoursWarning? {
+        guard !isWeather else { return nil }
+        let arrival = day.addingTimeInterval(TimeInterval(stop.arrive) * 60)
+        let departure = arrival.addingTimeInterval(TimeInterval(stop.stay) * 60)
+        return OpeningHoursWarning.evaluate(stop.place.openingHours, arrival: arrival, departure: departure)
+    }
+
+    private var waypointBackground: UIColor { isWeather ? palette.option : UIColor(hex: 0xE3F1F0) }
+
+    private func placeThumbnail(_ place: Place) -> UIImageView {
+        let image = UIImageView()
+        PlacePhoto.show(place, in: image)
+        image.contentMode = .scaleAspectFill
+        image.clipsToBounds = true
+        image.layer.cornerRadius = 8
+        image.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            image.widthAnchor.constraint(equalToConstant: 64),
+            image.heightAnchor.constraint(equalToConstant: 52),
+        ])
+        return image
+    }
+
+    private func candidateCard(_ stop: JejuSample.Stop, warning: OpeningHoursWarning?) -> UIButton {
+        let place = stop.place
+        let button = UIButton(type: .system)
+        button.backgroundColor = waypointBackground
+        button.layer.cornerRadius = 14
+        button.layer.borderWidth = 1
+        button.layer.borderColor = palette.line.cgColor
+
+        let name = JejuUI.label(place.name, size: 15, weight: .heavy, color: palette.ink, lines: 0)
+        let stay = place.expectedVisitMinutes == nil ? "체류 예시" : "예상 체류"
+        let timing = "\(stay) \(stop.stay)분 · 이동 약 \(stop.travel)분"
+        let detail = JejuUI.label(timing, size: 12, color: palette.muted, lines: 0)
+        let text = JejuUI.stack(.vertical, spacing: 3, [name, detail])
+        if let warning {
+            let color = warning == .unverified ? palette.muted : UIColor(hex: 0x8F3C14)
+            text.addArrangedSubview(JejuUI.label(warning.rawValue, size: 12, weight: .bold, color: color, lines: 0))
+        }
+
+        let plus = JejuUI.label("＋", size: 17, weight: .bold, color: palette.ctaText)
+        plus.textAlignment = .center
+        plus.backgroundColor = palette.cta
+        plus.layer.cornerRadius = 15
+        plus.clipsToBounds = true
+        let content = JejuUI.stack(.horizontal, spacing: 10, [placeThumbnail(place), text, plus])
+        content.alignment = .center
+        content.isUserInteractionEnabled = false
+        button.addSubview(content)
+        NSLayoutConstraint.activate([
+            plus.widthAnchor.constraint(equalToConstant: 30), plus.heightAnchor.constraint(equalToConstant: 30),
+            content.topAnchor.constraint(equalTo: button.topAnchor, constant: 8),
+            content.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -8),
+            content.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 8),
+            content.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -10),
+        ])
+        button.accessibilityLabel = ["＋ " + place.name, timing, warning?.rawValue].compactMap { $0 }.joined(separator: ", ")
+        button.addAction(UIAction { [weak self] _ in
+            guard let self, !self.ids.contains(place.id) else { return }
+            self.showingCandidates = false
+            self.replacePlaceIDs(with: self.ids + [place.id])
+        }, for: .touchUpInside)
+        return button
+    }
+
     private func waypointRow(index: Int, stop: JejuSample.Stop, warning: OpeningHoursWarning?) -> UIView {
         let place = stop.place
         let row = CourseStopRow()
-        row.backgroundColor = isWeather ? palette.option : UIColor(hex: 0xE3F1F0)
+        row.backgroundColor = waypointBackground
         row.layer.cornerRadius = 16
         row.layer.borderWidth = 1
         row.layer.borderColor = palette.line.cgColor
         row.addAction(UIAction { [weak self] _ in
             guard let self else { return }
+            if self is LocalCourseViewController {
+                let visit = PlaceDetailViewController.CourseVisit(stop: stop, warning: warning)
+                self.performSegue(withIdentifier: self.detailSegue, sender: visit)
+                return
+            }
             JejuSample.selectedPlace = place
             self.go(self.detailSegue)
         }, for: .touchUpInside)
@@ -368,12 +459,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         badge.layer.borderColor = (isWeather ? palette.accent : UIColor(hex: 0xB84A14)).cgColor
         badge.clipsToBounds = true
 
-        let image = UIImageView()
-        PlacePhoto.show(place, in: image)
-        image.contentMode = .scaleAspectFill
-        image.clipsToBounds = true
-        image.layer.cornerRadius = 8
-        image.translatesAutoresizingMaskIntoConstraints = false
+        let image = placeThumbnail(place)
 
         let name = JejuUI.label(place.name, size: 16, weight: .heavy, color: palette.ink)
         var nameViews: [UIView] = [name]
@@ -382,7 +468,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         }
         nameViews.append(UIView())
         let nameRow = JejuUI.stack(.horizontal, spacing: 6, nameViews)
-        let arrival = index == 0 ? "첫 장소" : "이전 장소에서 이동 약 \(stop.travel)분"
+        let from = index == 0 ? "출발지점" : "이전 장소"
+        let arrival = index == 0 && origin == nil ? "첫 장소" : "\(from)에서 이동 약 \(stop.travel)분"
         let stay = place.expectedVisitMinutes == nil ? "체류 예시" : "예상 체류"
         let detail = JejuUI.label("\(arrival) · \(stay) \(stop.stay)분\n(도착예상시간 \(JejuSample.clockText(stop.arrive)) ~ \(JejuSample.clockText(stop.arrive + stop.stay)))",
                                   size: 12, color: palette.muted, lines: 0)
@@ -410,7 +497,6 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         row.addSubview(content)
         NSLayoutConstraint.activate([
             badge.widthAnchor.constraint(equalToConstant: 28), badge.heightAnchor.constraint(equalToConstant: 28),
-            image.widthAnchor.constraint(equalToConstant: 64), image.heightAnchor.constraint(equalToConstant: 52),
             remove.widthAnchor.constraint(equalToConstant: 36), remove.heightAnchor.constraint(equalToConstant: 44),
             content.topAnchor.constraint(equalTo: row.topAnchor, constant: 10),
             content.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -10),
@@ -477,7 +563,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         button.heightAnchor.constraint(equalToConstant: 52).isActive = true
         button.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            if self.original != nil {
+            if self.original != nil || (!self.isWeather && self.itineraryIDs == nil) {
                 self.showingCandidates.toggle()
                 self.refresh()
             } else {
@@ -522,6 +608,12 @@ final class LocalCourseViewController: RouteFlowViewController {
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
+        if segue.identifier == detailSegue,
+           let visit = sender as? PlaceDetailViewController.CourseVisit,
+           let navigation = segue.destination as? UINavigationController,
+           let detail = navigation.viewControllers.first as? LocalDetailViewController {
+            detail.courseVisit = visit
+        }
         guard let picker = segue.destination as? CoursePlacePickerViewController else { return }
         picker.includedIDs = Set(ids)
         picker.onAdd = { [weak self] id in
