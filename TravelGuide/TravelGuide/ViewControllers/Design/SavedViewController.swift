@@ -56,6 +56,13 @@ final class SavedViewController: PageViewController {
         scrollView.setContentOffset(.zero, animated: false)
     }
 
+    override func goBack() {
+        if navigationController?.viewControllers.count == 1,
+           let tabs = tabBarController as? JourneyTabBarController,
+           tabs.returnFromSavedToCourse() { return }
+        super.goBack()
+    }
+
     private func clearToast() {
         hideTask?.cancel()
         toast.isHidden = true
