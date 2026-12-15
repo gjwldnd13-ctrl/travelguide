@@ -113,12 +113,14 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         busy = true
         let loader = Task { await self.refreshWeather() }
         // 위치와 날씨는 최대 2.5초만 기다린다. 못 가져오면 기본값(서부, 맑음)으로 진행한다.
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await loader.value }
-            group.addTask { try? await Task.sleep(nanoseconds: 2_500_000_000) }
-            await group.next()
-            group.cancelAll()
+        let timeout = Task {
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard !Task.isCancelled else { return }
+            loader.cancel()
+            self.resumeLocation(nil)
         }
+        await loader.value
+        timeout.cancel()
         updateChips()
         await say([greeting()], lead: true)
         if OnboardingStore.completedAt != nil && !OnboardingStore.replay {
@@ -143,7 +145,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
             offer(wet ? [all[2], all[1], all[0], all[3]] : all, question: .theme)
         case .transport:
             await say(["좋아, 기억해 둘게.", "차는 있어?"])
-            offer([Reply(title: "있어", value: "자동차"), Reply(title: "자전거 탈 거야", value: "자전거"), Reply(title: "없어, 뚜벅이야", value: "도보")], question: .transport)
+            offer([Reply(title: "있어", value: "자동차"), Reply(title: "자전거 탈 거야", value: "자전거"), Reply(title: "대중교통을 이용할 거야", value: "대중교통"), Reply(title: "없어, 뚜벅이야", value: "도보")], question: .transport)
         }
         busy = false
     }
@@ -309,6 +311,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
 
     private func refreshWeather() async {
         let coordinate = await currentCoordinate()
+        guard !Task.isCancelled else { return }
         let target = coordinate.map { here in
             Self.regions.min { distance($0, here) < distance($1, here) } ?? Self.regions[0]
         } ?? Self.regions[0]
@@ -349,8 +352,11 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         }
         return await withCheckedContinuation { continuation in
             locationContinuation = continuation
-            locator.requestWhenInUseAuthorization()
-            locator.requestLocation()
+            if locator.authorizationStatus == .notDetermined {
+                locator.requestWhenInUseAuthorization()
+            } else {
+                locator.requestLocation()
+            }
         }
     }
 

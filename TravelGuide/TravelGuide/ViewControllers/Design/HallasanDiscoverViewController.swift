@@ -78,6 +78,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     override var palette: FlowPalette { .warm }
+    override var showsSheetTabBar: Bool { false }
     override var primaryTitle: String { "한라산 맞춤 코스 보기" }
 
     private var course: HallaCourse {

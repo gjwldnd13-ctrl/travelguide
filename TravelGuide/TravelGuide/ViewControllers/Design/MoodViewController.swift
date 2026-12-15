@@ -83,7 +83,10 @@ final class MoodViewController: ImmersiveFlowViewController {
         applyFeature(animated: true)
     }
 
-    override func goBack() { go(Segue.themes) }
+    override func goBack() {
+        if let tabs = tabBarController as? JourneyTabBarController, tabs.returnFromDiscoverToHallasan() { return }
+        go(Segue.themes)
+    }
 
     override func primaryTapped() {
         guard !proposedPlaceIDs.isEmpty else { return }
