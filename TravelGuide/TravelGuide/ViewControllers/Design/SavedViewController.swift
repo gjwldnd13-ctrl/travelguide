@@ -68,7 +68,7 @@ final class SavedViewController: PageViewController {
     override func goBack() {
         if navigationController?.viewControllers.count == 1,
            let tabs = tabBarController as? JourneyTabBarController,
-           tabs.returnFromSavedToCourse() { return }
+           tabs.returnFromSavedToCourse() || tabs.returnToHalla() { return }
         super.goBack()
     }
 
@@ -450,7 +450,9 @@ final class SavedViewController: PageViewController {
 
     // 저장 카드와 추천 팝업에서 같은 코스를 읽고 수정한다.
     private var activeRoute: RouteFlowViewController? {
-        otherScreens.compactMap { $0 as? RouteFlowViewController }.last
+        otherScreens.compactMap { $0 as? RouteFlowViewController }.last {
+            $0.isWeather || $0.isViewLoaded || $0.selectedPlaceIDs != nil
+        }
     }
 
     private func addPlace(_ place: Place) {
@@ -462,7 +464,7 @@ final class SavedViewController: PageViewController {
             return
         }
         guard let route = activeRoute else {
-            let ids = JejuSample.routeDraft ?? JejuSample.proposal(active: false, hours: 4)
+            let ids = JejuSample.routeDraft ?? LocalCourseSettings.proposal()
             guard !ids.contains(place.id) else { notify("이미 코스에 있는 장소예요"); return }
             JejuSample.routeDraft = ids + [place.id]
             notify("기본 코스에 추가했어요")

@@ -62,6 +62,19 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 
     private var showsWeather = false
     private weak var savedReturnTab: UIViewController?
+    // 다른 탭에 남아 있는 산행 화면과 실제로 발견·저장을 연 산행 화면을 구분한다.
+    private weak var hallaSource: HallasanCourseViewController?
+
+    var hasHallaSource: Bool {
+        guard let hallaSource, let stack = hallaSource.navigationController else { return false }
+        return stack.topViewController === hallaSource && stack.tabBarController === self
+    }
+
+    func returnToHalla() -> Bool {
+        guard hasHallaSource, let stack = hallaSource?.navigationController else { return false }
+        selectedViewController = stack
+        return true
+    }
 
     // MARK: 하단 탭 바
 
@@ -112,6 +125,18 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     }
 
     override var selectedIndex: Int {
+        willSet {
+            if newValue == Tab.discover.rawValue || newValue == Tab.saved.rawValue {
+                if selectedIndex == Tab.home.rawValue {
+                    let home = selectedViewController as? UINavigationController
+                    hallaSource = home?.topViewController as? HallasanCourseViewController
+                } else if selectedIndex != Tab.discover.rawValue && selectedIndex != Tab.saved.rawValue {
+                    hallaSource = nil
+                }
+            } else {
+                hallaSource = nil
+            }
+        }
         didSet { refreshBar(animated: false) }
     }
 
@@ -167,6 +192,9 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 
     fileprivate func open(_ destination: ViewController, route: Route, heading: String?) {
         guard let tabs = viewControllers as? [UINavigationController] else { return }
+        if route == .localCourse || route == .weatherCourse || route == .themes || route == .home {
+            hallaSource = nil
+        }
         let previous = selectedViewController as? UINavigationController
         let returnsToCourse = route == .saved && previous?.topViewController is LocalCourseViewController
         if let usesWeather = route.usesWeather, usesWeather != showsWeather {

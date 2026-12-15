@@ -1,5 +1,21 @@
 import UIKit
 
+// 로컬 무드와 발견에서 새 코스를 만들 때 같은 여행 조건을 사용한다.
+@MainActor
+enum LocalCourseSettings {
+    static var transport: String {
+        OnboardingStore.transport == "대중교통" ? "버스" : OnboardingStore.transport
+    }
+    static var origin: SavedCourse.Origin {
+        let coordinate = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .west).center
+        return .init(latitude: coordinate.latitude, longitude: coordinate.longitude)
+    }
+    static func proposal() -> [String] {
+        JejuSample.proposal(active: JourneyDefaults.isActive, hours: JourneyDefaults.hours, transport: transport,
+                            preferences: TravelPreference.selected, origin: origin)
+    }
+}
+
 /// 발견 탭의 첫 화면. 큰 사진으로 오늘 어울리는 장소를 보여 주고, 시트에서 여행 조건과 맞춤 코스를 고른다.
 final class MoodViewController: ImmersiveFlowViewController {
     private enum Segue {
@@ -19,17 +35,9 @@ final class MoodViewController: ImmersiveFlowViewController {
         get { JourneyDefaults.hours }
         set { JourneyDefaults.hours = newValue }
     }
-    private var transport: String {
-        OnboardingStore.transport == "대중교통" ? "버스" : OnboardingStore.transport
-    }
-    private var origin: SavedCourse.Origin {
-        let coordinate = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .west).center
-        return .init(latitude: coordinate.latitude, longitude: coordinate.longitude)
-    }
-    private var proposedPlaceIDs: [String] {
-        JejuSample.proposal(active: isActivePace, hours: hours, transport: transport,
-                            preferences: TravelPreference.selected, origin: origin)
-    }
+    private var transport: String { LocalCourseSettings.transport }
+    private var origin: SavedCourse.Origin { LocalCourseSettings.origin }
+    private var proposedPlaceIDs: [String] { LocalCourseSettings.proposal() }
 
     @IBOutlet private weak var nameLabel: UILabel!
     @IBOutlet private weak var minutesLabel: UILabel!
@@ -83,7 +91,10 @@ final class MoodViewController: ImmersiveFlowViewController {
         applyFeature(animated: true)
     }
 
-    override func goBack() { go(Segue.themes) }
+    override func goBack() {
+        if (tabBarController as? JourneyTabBarController)?.returnToHalla() == true { return }
+        go(Segue.themes)
+    }
 
     override func primaryTapped() {
         guard !proposedPlaceIDs.isEmpty else { return }

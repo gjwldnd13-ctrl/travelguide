@@ -500,12 +500,7 @@ private extension TravelPreference {
 @MainActor
 enum HallaStopPicker {
     static func isActive(in screen: UIViewController) -> Bool {
-        let stacks = screen.tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
-        return stacks.contains { stack in
-            // 저장 목록에서 복원한 코스는 별도 편집본을 사용한다.
-            stack.topViewController is HallasanCourseViewController &&
-                !stack.viewControllers.contains { $0 is SavedViewController }
-        }
+        (screen.tabBarController as? JourneyTabBarController)?.hasHallaSource == true
     }
 
     static var ids: [String] { HallaSelection.before + HallaSelection.after }
@@ -544,14 +539,14 @@ final class DiscoverListViewController: PlaceListViewController {
 
     @IBOutlet private weak var courseNotice: UIButton!
     private var noticeTask: Task<Void, Never>?
-    private lazy var suggestedIDs = JejuSample.proposal(active: false, hours: 4)
+    private lazy var suggestedIDs = LocalCourseSettings.proposal()
 
-    // 저장 목록에서 따로 연 일정은 바꾸지 않는다.
+    // 탭에 미리 만들어진 빈 화면과 저장 목록에서 따로 연 일정은 제외한다.
     private var activeCourse: RouteFlowViewController? {
         if let editingRoute { return editingRoute }
         let stacks = tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
         return stacks.flatMap(\.viewControllers).compactMap { $0 as? LocalCourseViewController }
-            .first { $0.itineraryIDs == nil }
+            .first { $0.itineraryIDs == nil && ($0.isViewLoaded || $0.selectedPlaceIDs != nil) }
     }
 
     fileprivate var usesHalla: Bool { editingRoute == nil && HallaStopPicker.isActive(in: self) }
@@ -566,7 +561,7 @@ final class DiscoverListViewController: PlaceListViewController {
             HallaStopPicker.toggle(id, from: (sheet as UIViewController?) ?? self) { [weak self, weak sheet] message in
                 self?.updateList()
                 sheet?.reload()
-                UIAccessibility.post(notification: .announcement, argument: message)
+                self?.showNotice(message, from: sheet)
             }
             return
         }
@@ -581,10 +576,13 @@ final class DiscoverListViewController: PlaceListViewController {
         }
         updateList()
         sheet?.reload()
+        showNotice(remove ? "코스에서 뺐어요." : "코스에 담았어요.", from: sheet)
+    }
+
+    private func showNotice(_ message: String, from sheet: RecommendationViewController?) {
         let button: UIButton = sheet?.courseNotice ?? courseNotice
         noticeTask?.cancel()
         courseNotice.isHidden = true
-        let message = remove ? "코스에서 뺐어요." : "코스에 담았어요."
         button.configuration?.baseBackgroundColor = pagePalette.ink
         button.configuration?.baseForegroundColor = .white
         button.configuration?.title = message + "   코스 보기 →"
@@ -598,10 +596,20 @@ final class DiscoverListViewController: PlaceListViewController {
         }
     }
 
+    override func goBack() {
+        if usesHalla, let tabs = tabBarController as? JourneyTabBarController, tabs.returnToHalla() {
+            navigationController?.popViewController(animated: false)
+            return
+        }
+        super.goBack()
+    }
+
     fileprivate func showCourse() {
         noticeTask?.cancel()
         courseNotice.isHidden = true
-        if let editingRoute {
+        if usesHalla {
+            goBack()
+        } else if let editingRoute {
             navigationController?.popToViewController(editingRoute, animated: true)
         } else {
             go("DIS-VC-002-button-2-segue")
@@ -611,6 +619,9 @@ final class DiscoverListViewController: PlaceListViewController {
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
         if let destination = segue.destination as? LocalCourseViewController {
+            let current = activeCourse
+            destination.transport = current?.transport ?? LocalCourseSettings.transport
+            destination.origin = current == nil ? LocalCourseSettings.origin : current?.origin
             destination.replacePlaceIDs(with: courseIDs)
         }
     }
@@ -789,7 +800,7 @@ final class RecommendationViewController: PageViewController {
         if usesHalla { return HallaStopPicker.ids }
         if let owner { return owner.courseIDs }
         if let savedRoute { return savedRoute.ids }
-        return JejuSample.routeDraft ?? JejuSample.proposal(active: false, hours: 4)
+        return JejuSample.routeDraft ?? LocalCourseSettings.proposal()
     }
 
     @IBOutlet fileprivate weak var courseNotice: UIButton!
