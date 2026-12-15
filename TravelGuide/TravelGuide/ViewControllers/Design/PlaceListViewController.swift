@@ -716,11 +716,18 @@ final class RainyPlacesViewController: PlaceListViewController {
 
 /// 장소 상세. 목록에서 고른 장소의 설명과 이유를 보여 준다.
 class PlaceDetailViewController: PageViewController {
+    struct CourseVisit {
+        let stop: JejuSample.Stop
+        let warning: OpeningHoursWarning?
+    }
+
     var primarySegue: String? { nil }
     var closes: Bool { false }
+    var courseVisit: CourseVisit?
 
     override func buildContent() -> [UIView] {
-        let entry = JejuSample.selectedEntry ?? JejuSample.discoverEntries[0]
+        let entry = courseVisit.map { PlaceEntry(place: $0.stop.place) }
+            ?? JejuSample.selectedEntry ?? JejuSample.discoverEntries[0]
         let photo = UIImageView(image: entry.image)
         photo.contentMode = .scaleAspectFill
         photo.clipsToBounds = true
@@ -738,9 +745,19 @@ class PlaceDetailViewController: PageViewController {
             JejuUI.label("왜 추천해요?", size: 16, weight: .heavy, color: pagePalette.ink),
             bodyText(entry.story, size: 15),
         ])
-        let note = bodyText("운영 시간과 날씨는 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요.", size: 13)
+        let note = bodyText(courseVisit == nil
+            ? "운영 시간과 날씨는 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요."
+            : "운영시간은 등록된 정보 기준이에요. 방문 전에 공식 안내를 확인해 주세요.", size: 13)
 
-        var views: [UIView] = [photo, heading(entry.title, size: 28), tags, bodyText(entry.summary), cardContainer(why), note]
+        var views: [UIView] = [photo, heading(entry.title, size: 28), tags]
+        if let visit = courseVisit {
+            let arrival = JejuSample.clockText(visit.stop.arrive)
+            let departure = JejuSample.clockText(visit.stop.arrive + visit.stop.stay)
+            views.append(bodyText("예상 방문 시간 \(arrival) ~ \(departure)", size: 15))
+            let status = visit.warning?.rawValue ?? "예상 방문 시간에 운영 중"
+            views.append(bodyText(status, size: 15))
+        }
+        views.append(contentsOf: [bodyText(entry.summary), cardContainer(why), note])
 
         let added = Itinerary.contains(entry.id)
         views.append(largeButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true, symbol: nil) { [weak self] in
