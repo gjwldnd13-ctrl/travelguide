@@ -1,10 +1,22 @@
 import Foundation
 
 /// 제주 현지 시각으로 예상 방문 구간과 장소의 주간 운영시간을 비교한다.
-enum OpeningHoursWarning: String {
-    case unverified = "운영시간 확인 필요"
-    case closedAtArrival = "도착 시 운영시간 아님"
-    case closesDuringVisit = "체류 중 마감"
+enum OpeningHoursWarning: Equatable {
+    case unverified
+    case closedAtArrival
+    case closesDuringVisit
+    case closingSoon(minutes: Int)
+
+    var text: String {
+        switch self {
+        case .unverified: return "운영시간 확인 필요"
+        case .closedAtArrival: return "도착 시 운영시간 아님"
+        case .closesDuringVisit: return "체류 중 마감"
+        case .closingSoon(let minutes): return "마감까지 \(minutes)분 남음"
+        }
+    }
+
+    private static let closingSoonSeconds: TimeInterval = 120 * 60
 
     static let jejuCalendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -14,21 +26,23 @@ enum OpeningHoursWarning: String {
 
     private static let weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 
-    static func evaluate(_ hours: Place.OpeningHours?, arrival: Date, departure: Date) -> Self? {
+    static func evaluate(_ hours: Place.OpeningHours?, arrival: Date, departure: Date, includeClosingSoon: Bool = false) -> Self? {
         guard let hours else { return .unverified }
         if hours.status == "alwaysOpen" { return nil }
         guard hours.status == "weekly", !hours.intervals.isEmpty, arrival <= departure else { return .unverified }
 
-        guard let windows = windows(hours, from: arrival, through: departure) else { return .unverified }
+        let horizon = includeClosingSoon ? max(departure, arrival.addingTimeInterval(closingSoonSeconds)) : departure
+        guard let windows = windows(hours, from: arrival, through: horizon) else { return .unverified }
         var openUntil = arrival
         for window in windows {
             if window.start > openUntil { break }
-            if window.end > openUntil {
-                openUntil = window.end
-                if openUntil >= departure { return nil }
-            }
+            openUntil = max(openUntil, window.end)
         }
-        return openUntil > arrival ? .closesDuringVisit : .closedAtArrival
+        if openUntil == arrival { return .closedAtArrival }
+        if openUntil < departure { return .closesDuringVisit }
+        let remaining = openUntil.timeIntervalSince(arrival)
+        guard includeClosingSoon, remaining <= closingSoonSeconds else { return nil }
+        return .closingSoon(minutes: Int((remaining / 60).rounded(.up)))
     }
 
     /// 발견에서는 제주 현지 시각을 기준으로 전날부터 이어진 영업과 중간 휴식도 구분한다.
@@ -38,7 +52,7 @@ enum OpeningHoursWarning: String {
         guard hours.status == "weekly", !hours.intervals.isEmpty,
               let tomorrow = calendar.date(byAdding: .day, value: 1, to: time),
               let periods = windows(hours, from: time, through: tomorrow) else {
-            return (Self.unverified.rawValue, false)
+            return (Self.unverified.text, false)
         }
         func clock(_ date: Date) -> String {
             String(format: "%02d:%02d", calendar.component(.hour, from: date), calendar.component(.minute, from: date))
@@ -56,7 +70,7 @@ enum OpeningHoursWarning: String {
         guard end > time else { return ("운영 종료 또는 휴무", true) }
         let seconds = end.timeIntervalSince(time)
         let short = stay.map { TimeInterval($0) * 60 > seconds } ?? false
-        if seconds <= 120 * 60 || short {
+        if seconds <= closingSoonSeconds || short {
             let remaining = seconds < 60 ? "1분 미만" : "\(Int(seconds / 60))분"
             return ("마감까지 " + remaining + (short ? " · 체류 시간 부족" : ""), true)
         }

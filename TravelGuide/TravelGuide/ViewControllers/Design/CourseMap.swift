@@ -6,9 +6,58 @@ extension Place {
     }
 }
 
-/// 경로선을 그릴 때만 필요한 최소한의 MapKit 대리자. 핀과 선 모양은 MapKit 기본값을 쓴다.
+final class CourseStopPin: MKPointAnnotation {
+    let index: Int
+    let place: Place
+    let warning: OpeningHoursWarning?
+
+    init(index: Int, place: Place, warning: OpeningHoursWarning?) {
+        self.index = index
+        self.place = place
+        self.warning = warning
+        super.init()
+        coordinate = place.coordinate
+        title = place.name
+    }
+}
+
 final class CourseMapDelegate: NSObject, MKMapViewDelegate {
     static let shared = CourseMapDelegate()
+
+    func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+        guard let pin = annotation as? CourseStopPin else { return nil }
+        let view = MKAnnotationView(annotation: pin, reuseIdentifier: nil)
+        view.frame.size = CGSize(width: 138, height: 38)
+        view.centerOffset = CGPoint(x: 0, y: -19)
+        view.isAccessibilityElement = true
+        view.accessibilityTraits = .button
+        let number = "\(pin.index + 1)"
+        let alert = pin.warning != nil && pin.warning != .unverified
+        view.accessibilityLabel = [number, pin.place.name, pin.warning?.text].compactMap { $0 }.joined(separator: ", ")
+        view.backgroundColor = UIColor(hex: 0xFCF8EE)
+        view.layer.cornerRadius = 10
+        view.layer.borderWidth = 1.5
+        let color = UIColor(hex: alert ? 0xA33822 : 0xB84A14)
+        view.layer.borderColor = color.cgColor
+        let photo = UIImageView(frame: CGRect(x: 4, y: 4, width: 30, height: 30))
+        photo.contentMode = .scaleAspectFill
+        photo.layer.cornerRadius = 6
+        photo.clipsToBounds = true
+        PlacePhoto.show(pin.place, in: photo)
+        view.addSubview(photo)
+        let label = UILabel(frame: CGRect(x: 39, y: 3, width: 94, height: 32))
+        label.font = .systemFont(ofSize: 11, weight: .heavy)
+        label.textColor = alert ? color : FlowPalette.warm.ink
+        label.numberOfLines = 2
+        label.text = "\(alert ? "⚠ " : "")\(number). \(pin.place.name)"
+        view.addSubview(label)
+        return view
+    }
+    func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+        guard let pin = view.annotation as? CourseStopPin, let map = mapView as? CourseMapView else { return }
+        map.deselectAnnotation(pin, animated: false)
+        map.onStopSelected?(pin.index)
+    }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
         guard let polyline = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
@@ -21,11 +70,11 @@ final class CourseMapDelegate: NSObject, MKMapViewDelegate {
 
 extension MKMapView {
     /// 경유지를 기본 핀으로 표시하고 순서대로 선을 잇는다.
-    func showCourse(_ places: [Place]) {
+    func showCourse(_ places: [Place], stopPins: [MKPointAnnotation]? = nil) {
         delegate = CourseMapDelegate.shared
         removeAnnotations(annotations)
         removeOverlays(overlays)
-        let pins = places.enumerated().map { index, place -> MKPointAnnotation in
+        let pins: [MKPointAnnotation] = stopPins ?? places.enumerated().map { index, place in
             let pin = MKPointAnnotation()
             pin.coordinate = place.coordinate
             pin.title = "\(index + 1). \(place.name)"
@@ -61,12 +110,14 @@ extension MKMapView {
     /// 경로 전체가 화면에 들어오도록 지도 영역을 맞춘다.
     func recenterOnCourse(animated: Bool = true) {
         guard bounds.width > 0, let polyline = overlays.compactMap({ $0 as? MKPolyline }).first else { return }
-        setVisibleMapRect(polyline.boundingMapRect, edgePadding: UIEdgeInsets(top: 60, left: 60, bottom: 50, right: 60), animated: animated)
+        let inset: CGFloat = annotations.contains { $0 is CourseStopPin } ? 76 : 60
+        setVisibleMapRect(polyline.boundingMapRect, edgePadding: UIEdgeInsets(top: 60, left: inset, bottom: 50, right: inset), animated: animated)
     }
 }
 
 /// 크기가 정해진 뒤에 경로에 맞춰 영역을 잡는 지도. 레이아웃 전에는 크기가 0이라 영역을 맞출 수 없다.
 final class CourseMapView: MKMapView {
+    var onStopSelected: ((Int) -> Void)?
     private var fittedSize: CGSize = .zero
 
     override func layoutSubviews() {

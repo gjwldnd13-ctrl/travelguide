@@ -469,7 +469,7 @@ private final class DiscoveryHoursLabel: UILabel {
         let calendar = OpeningHoursWarning.jejuCalendar
         let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: now, stay: place.expectedVisitMinutes)
         textColor = status.warning ? UIColor(hex: 0xAE302A) : muted
-        guard place.openingHours.status == "weekly", status.text != OpeningHoursWarning.unverified.rawValue else {
+        guard place.openingHours.status == "weekly", status.text != OpeningHoursWarning.unverified.text else {
             text = status.text
             return
         }
@@ -706,7 +706,7 @@ class PlaceDetailViewController: PageViewController {
             let arrival = JejuSample.clockText(visit.stop.arrive)
             let departure = JejuSample.clockText(visit.stop.arrive + visit.stop.stay)
             views.append(bodyText("예상 방문 시간 \(arrival) ~ \(departure)", size: 15))
-            let status = visit.warning?.rawValue ?? "예상 방문 시간에 운영 중"
+            let status = visit.warning?.text ?? "예상 방문 시간에 운영 중"
             views.append(bodyText(status, size: 15))
         }
         views.append(contentsOf: [bodyText(entry.summary), cardContainer(why), note])

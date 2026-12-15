@@ -34,6 +34,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private var savedCategory: Int?
     private var category: Int { savedCategory ?? JejuSample.categoryIndex }
     private var usesLocalNavigation: Bool { self is LocalCourseViewController && itineraryIDs == nil }
+    private lazy var headingAlert = JejuUI.label("", size: 13, weight: .bold, color: UIColor(hex: 0xA33822), lines: 2)
 
     func restore(_ saved: SavedCourse, departing: Bool) {
         original = saved
@@ -110,6 +111,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if usesLocalNavigation { titleStack.addArrangedSubview(headingAlert) }
         recenterButton.accessibilityLabel = "지도 중심으로"
         recenterButton.addAction(UIAction { [weak self] _ in self?.backgroundMap.recenterOnCourse() }, for: .touchUpInside)
         rebuildPlanBar()
@@ -169,7 +171,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     func refresh() {
         titleLabel.text = courseTitle
         creditLabel.text = "직선거리 기준 · 시간은 예시"
-        backgroundMap.showCourse(PlaceCatalog.shared.resolve(ids))
+        let visits = courseVisits(schedule.stops, on: OpeningHoursWarning.jejuCalendar.startOfDay(for: .now))
+        configureMap(backgroundMap, visits: visits)
+        if usesLocalNavigation {
+            headingAlert.text = courseAlert(visits)
+            headingAlert.isHidden = headingAlert.text == nil
+        }
         updateSavedButton()
         reloadSheet()
     }
@@ -243,9 +250,26 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     // MARK: 시트 내용
 
+    private var schedule: JejuSample.Schedule {
+        JejuSample.schedule(ids: ids, transport: transport, start: startMinutes, origin: origin)
+    }
+
+    private func courseVisits(_ stops: [JejuSample.Stop], on day: Date) -> [PlaceDetailViewController.CourseVisit] {
+        stops.map { .init(stop: $0, warning: operatingWarning(for: $0, on: day)) }
+    }
+
+    private func courseAlert(_ visits: [PlaceDetailViewController.CourseVisit]) -> String? {
+        let lines = visits.compactMap { visit -> String? in
+            guard let warning = visit.warning, warning != .unverified else { return nil }
+            return "⚠ \(visit.stop.place.name) · \(warning.text)"
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
     override func buildSheetContent() -> [UIView] {
-        let schedule = JejuSample.schedule(ids: ids, transport: transport, start: startMinutes, origin: origin)
+        let schedule = self.schedule
         let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: .now)
+        let visits = courseVisits(schedule.stops, on: day)
         var views: [UIView] = []
         if isWeather {
             views.append(weatherHeader())
@@ -253,7 +277,16 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         } else {
             views.append(JejuUI.label(courseTitle, size: 28, weight: .heavy, color: palette.ink, lines: 0))
         }
-        views.append(embeddedMap())
+        if usesLocalNavigation, let text = courseAlert(visits) {
+            let label = JejuUI.label(text, size: 13, weight: .bold, color: UIColor(hex: 0xA33822), lines: 0)
+            let banner = JejuUI.stack(.vertical, [label])
+            banner.isLayoutMarginsRelativeArrangement = true
+            banner.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 9, leading: 12, bottom: 9, trailing: 12)
+            banner.backgroundColor = UIColor(hex: 0xFFF1E7)
+            banner.layer.cornerRadius = 12
+            views.append(banner)
+        }
+        views.append(embeddedMap(visits: visits))
         views.append(transportRow())
         views.append(timingBox(travelMinutes: schedule.travelMinutes))
         if !isWeather, schedule.stops.contains(where: { $0.place.displayTags.contains("노을") }) {
@@ -264,8 +297,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         if !isWeather {
             views.append(JejuUI.label("등록된 운영시간 기준", size: 12, color: palette.muted))
         }
-        for (index, stop) in schedule.stops.enumerated() {
-            views.append(waypointRow(index: index, stop: stop, warning: operatingWarning(for: stop, on: day)))
+        for (index, visit) in visits.enumerated() {
+            views.append(waypointRow(index: index, visit: visit))
         }
         views.append(addPlaceButton())
         if showingCandidates {
@@ -328,11 +361,27 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         return JejuUI.stack(.horizontal, spacing: 6, buttons).distributed()
     }
 
-    private func embeddedMap() -> UIView {
+    private func configureMap(_ map: CourseMapView, visits: [PlaceDetailViewController.CourseVisit]) {
+        let places = visits.map(\.stop.place)
+        guard usesLocalNavigation else {
+            map.showCourse(places)
+            return
+        }
+        let pins = visits.enumerated().map { index, visit in
+            CourseStopPin(index: index, place: visit.stop.place, warning: visit.warning)
+        }
+        map.onStopSelected = { [weak self] index in
+            guard visits.indices.contains(index) else { return }
+            self?.openVisit(visits[index])
+        }
+        map.showCourse(places, stopPins: pins)
+    }
+
+    private func embeddedMap(visits: [PlaceDetailViewController.CourseVisit]) -> UIView {
         let map = CourseMapView()
         map.layer.cornerRadius = 18
         map.clipsToBounds = true
-        map.showCourse(PlaceCatalog.shared.resolve(ids))
+        configureMap(map, visits: visits)
         map.heightAnchor.constraint(equalToConstant: 210).isActive = true
         return map
     }
@@ -371,7 +420,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         guard !isWeather else { return nil }
         let arrival = day.addingTimeInterval(TimeInterval(stop.arrive) * 60)
         let departure = arrival.addingTimeInterval(TimeInterval(stop.stay) * 60)
-        return OpeningHoursWarning.evaluate(stop.place.openingHours, arrival: arrival, departure: departure)
+        return OpeningHoursWarning.evaluate(stop.place.openingHours, arrival: arrival, departure: departure,
+                                            includeClosingSoon: usesLocalNavigation)
     }
 
     private var waypointBackground: UIColor { isWeather ? palette.option : UIColor(hex: 0xE3F1F0) }
@@ -405,7 +455,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         let text = JejuUI.stack(.vertical, spacing: 3, [name, detail])
         if let warning {
             let color = warning == .unverified ? palette.muted : UIColor(hex: 0x8F3C14)
-            text.addArrangedSubview(JejuUI.label(warning.rawValue, size: 12, weight: .bold, color: color, lines: 0))
+            text.addArrangedSubview(JejuUI.label(warning.text, size: 12, weight: .bold, color: color, lines: 0))
         }
 
         let plus = JejuUI.label("＋", size: 17, weight: .bold, color: palette.ctaText)
@@ -424,7 +474,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             content.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 8),
             content.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -10),
         ])
-        button.accessibilityLabel = ["＋ " + place.name, timing, warning?.rawValue].compactMap { $0 }.joined(separator: ", ")
+        button.accessibilityLabel = ["＋ " + place.name, timing, warning?.text].compactMap { $0 }.joined(separator: ", ")
         button.addAction(UIAction { [weak self] _ in
             guard let self, !self.ids.contains(place.id) else { return }
             self.showingCandidates = false
@@ -433,7 +483,18 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         return button
     }
 
-    private func waypointRow(index: Int, stop: JejuSample.Stop, warning: OpeningHoursWarning?) -> UIView {
+    private func openVisit(_ visit: PlaceDetailViewController.CourseVisit) {
+        if self is LocalCourseViewController {
+            performSegue(withIdentifier: detailSegue, sender: visit)
+        } else {
+            JejuSample.selectedPlace = visit.stop.place
+            go(detailSegue)
+        }
+    }
+
+    private func waypointRow(index: Int, visit: PlaceDetailViewController.CourseVisit) -> UIView {
+        let stop = visit.stop
+        let warning = visit.warning
         let place = stop.place
         let row = CourseStopRow()
         row.backgroundColor = waypointBackground
@@ -441,14 +502,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         row.layer.borderWidth = 1
         row.layer.borderColor = palette.line.cgColor
         row.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            if self is LocalCourseViewController {
-                let visit = PlaceDetailViewController.CourseVisit(stop: stop, warning: warning)
-                self.performSegue(withIdentifier: self.detailSegue, sender: visit)
-                return
-            }
-            JejuSample.selectedPlace = place
-            self.go(self.detailSegue)
+            self?.openVisit(visit)
         }, for: .touchUpInside)
 
         let badge = JejuUI.label("\(index + 1)", size: 14, weight: .heavy, color: isWeather ? palette.ink : UIColor(hex: 0x8F3C14))
@@ -476,7 +530,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         let text = JejuUI.stack(.vertical, spacing: 3, [nameRow, detail])
         if let warning {
             let color = warning == .unverified ? palette.muted : UIColor(hex: 0x8F3C14)
-            text.addArrangedSubview(JejuUI.label(warning.rawValue, size: 12, weight: .bold, color: color, lines: 0))
+            text.addArrangedSubview(JejuUI.label(warning.text, size: 12, weight: .bold, color: color, lines: 0))
         }
 
         let remove = UIButton(type: .system)
@@ -504,7 +558,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             content.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -4),
         ])
         var accessibilityText = "\(index + 1)번 \(place.name), \(detail.text?.replacingOccurrences(of: "\n", with: " ") ?? "")"
-        if let warning { accessibilityText += ", \(warning.rawValue)" }
+        if let warning { accessibilityText += ", \(warning.text)" }
         row.accessibilityLabel = accessibilityText
         return row
     }
