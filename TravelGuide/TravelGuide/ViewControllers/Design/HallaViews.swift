@@ -7,10 +7,11 @@ enum HallaUI {
 
     /// 색 바탕의 안내 줄. 입산 가능 여부와 마감 임박을 알린다.
     static func banner(_ text: String, tone: Tone) -> UIView {
+        // 시안 기준: 여유 있음은 초록, 마감 1시간 이내는 옅은 빨강, 입산 시작 전과 마감 후는 진한 빨강에 흰 글자.
         let colors: (text: UInt32, background: UInt32) = switch tone {
-        case .ok: (0x1F6B2A, 0xE4F4E4)
-        case .tight: (0x8F3C14, 0xFFEBDD)
-        case .closed: (0xA3201A, 0xFCE4E1)
+        case .ok: (0x2F5B29, 0xE3F1DE)
+        case .tight: (0xC0261A, 0xFFE3DF)
+        case .closed: (0xFFFFFF, 0xC0261A)
         }
         let label = JejuUI.label(text, size: 13, weight: .heavy, color: UIColor(hex: colors.text), lines: 0)
         let box = UIView()
