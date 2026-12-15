@@ -10,11 +10,25 @@ struct PagePalette {
     let accent: UIColor
     let highlight: UIColor
     let cta: UIColor
+    /// 채운 큰 버튼 위의 글자색.
+    var ctaInk: UIColor = .white
 
     static let cream = PagePalette(
         background: UIColor(hex: 0xF6F0E6), card: UIColor(hex: 0xFCF7F0), ink: UIColor(hex: 0x231F2B),
         muted: UIColor(hex: 0x6E626B), line: UIColor(hex: 0xE5D9C8), accent: UIColor(hex: 0x3049D8),
         highlight: UIColor(hex: 0xF2761E), cta: UIColor(hex: 0xB84A14))
+
+    /// 화면설계서 v1.0의 색 체계. 라이트는 크림, 다크는 청록 네이비이고 앱 설정에 따라 바뀐다.
+    static let adaptive = PagePalette(
+        background: UIColor(light: UIColor(hex: 0xF6F0E6), dark: UIColor(hex: 0x17232C)),
+        card: UIColor(light: UIColor(hex: 0xFFFDF8), dark: UIColor(hex: 0x22333E)),
+        ink: UIColor(light: UIColor(hex: 0x231F2B), dark: UIColor(hex: 0xF7F5EF)),
+        muted: UIColor(light: UIColor(hex: 0x6E626B), dark: UIColor(hex: 0xC2D1D8)),
+        line: UIColor(light: UIColor(hex: 0xE5D9C8), dark: UIColor(hex: 0x455861)),
+        accent: UIColor(light: UIColor(hex: 0x3049D8), dark: UIColor(hex: 0x8B9DFF)),
+        highlight: UIColor(light: UIColor(hex: 0xF2761E), dark: UIColor(hex: 0xFFAB6E)),
+        cta: UIColor(light: UIColor(hex: 0xFF9F66), dark: UIColor(hex: 0xFFAB6E)),
+        ctaInk: UIColor(light: UIColor(hex: 0x2B1A0D), dark: UIColor(hex: 0x2B1A0D)))
 
     static let sky = PagePalette(
         background: UIColor(hex: 0xE9F4F7), card: UIColor(hex: 0xFFFDF5), ink: UIColor(hex: 0x17323B),
@@ -35,11 +49,12 @@ class PageViewController: ViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.backgroundColor = pagePalette.background
         if let backButton {
             backButton.configuration?.image = UIImage(systemName: "chevron.left",
                                                       withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
             backButton.layer.borderWidth = 1
-            backButton.layer.borderColor = pagePalette.line.cgColor
+            backButton.layer.borderColor = pagePalette.line.resolvedColor(with: traitCollection).cgColor
             backButton.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
         }
     }
@@ -47,7 +62,17 @@ class PageViewController: ViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
+        view.backgroundColor = pagePalette.background
         reload()
+    }
+
+    /// 라이트/다크가 바뀌면 테두리 색(`cgColor`)까지 새로 만들도록 내용을 다시 그린다.
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
+        view.backgroundColor = pagePalette.background
+        backButton?.layer.borderColor = pagePalette.line.resolvedColor(with: traitCollection).cgColor
+        if isViewLoaded, view.window != nil { reload() }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -93,7 +118,7 @@ class PageViewController: ViewController {
         card.backgroundColor = pagePalette.card
         card.layer.cornerRadius = radius
         card.layer.borderWidth = 1
-        card.layer.borderColor = pagePalette.line.cgColor
+        card.layer.borderColor = pagePalette.line.resolvedColor(with: traitCollection).cgColor
         inner.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(inner)
         NSLayoutConstraint.activate([
@@ -110,7 +135,7 @@ class PageViewController: ViewController {
         var config = filled ? UIButton.Configuration.filled() : UIButton.Configuration.plain()
         config.cornerStyle = .large
         config.baseBackgroundColor = filled ? pagePalette.cta : .clear
-        config.baseForegroundColor = filled ? .white : pagePalette.ink
+        config.baseForegroundColor = filled ? pagePalette.ctaInk : pagePalette.ink
         config.imagePlacement = .trailing
         config.imagePadding = 8
         config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16)
@@ -124,7 +149,7 @@ class PageViewController: ViewController {
         if !filled {
             button.layer.cornerRadius = 16
             button.layer.borderWidth = 1.5
-            button.layer.borderColor = pagePalette.line.cgColor
+            button.layer.borderColor = pagePalette.line.resolvedColor(with: traitCollection).cgColor
         }
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return button

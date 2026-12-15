@@ -11,8 +11,8 @@ final class MoodViewController: ImmersiveFlowViewController {
 
     private var featureIndex = 0
     private var photoTask: Task<Void, Never>?
-    private var isActivePace = false
-    private var hours = 4
+    private var isActivePace = JourneyDefaults.isActive
+    private var hours = JourneyDefaults.hours
     private var proposedPlaceIDs: [String] {
         JejuSample.proposal(active: isActivePace, hours: hours)
     }
@@ -30,13 +30,26 @@ final class MoodViewController: ImmersiveFlowViewController {
         applyFeature(animated: false)
     }
 
+    private func themePhoto(for place: Place) -> UIImage? {
+        if place.moodTags.contains("노을 감상에 좋음") || place.moodTags.contains("sunset") {
+            return UIImage(named: "ThemeSunset")
+        }
+        switch place.category {
+        case "beach": return UIImage(named: "ThemeCoast")
+        case "cafe": return UIImage(named: "ThemeCafe")
+        case "park", "walkingTrail": return UIImage(named: "ThemeGrove")
+        default: return nil
+        }
+    }
+
     private func applyFeature(animated: Bool) {
         guard !JejuSample.moodFeature.isEmpty else { return }
         let place = JejuSample.moodFeature[featureIndex % JejuSample.moodFeature.count]
         let update = {
             self.photoTask?.cancel()
             self.photoTask = TravelBackground.show(TravelBackground.group(for: place),
-                                                   in: self.backgroundImageView, place: place) { [weak label = self.minutesLabel] in
+                                                   in: self.backgroundImageView, place: place,
+                                                   fallbackImage: self.themePhoto(for: place)) { [weak label = self.minutesLabel] in
                 label?.text = place.categoryName
             }
             self.eyebrowLabel?.text = "로컬 무드 · 제주"

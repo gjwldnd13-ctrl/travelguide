@@ -22,6 +22,10 @@ enum TravelPreference: String, CaseIterable {
         set { UserDefaults.standard.set(allCases.filter(newValue.contains).map(\.rawValue), forKey: key) }
     }
 
+    static func reset() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
     func matches(_ place: Place) -> Bool {
         switch self {
         case .food:
