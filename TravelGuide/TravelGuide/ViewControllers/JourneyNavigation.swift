@@ -211,6 +211,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
                let placeIDs = incoming.selectedPlaceIDs {
                 course.transport = incoming.transport
                 course.origin = incoming.origin
+                course.draftDeparture = incoming.draftDeparture ?? course.draftDeparture
                 course.replacePlaceIDs(with: placeIDs)
             }
             if let heading { existing.updateHeading(heading) }

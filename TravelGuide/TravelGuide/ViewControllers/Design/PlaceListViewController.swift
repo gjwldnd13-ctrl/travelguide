@@ -683,16 +683,22 @@ class PlaceDetailViewController: PageViewController {
         let entry = courseVisit.map { PlaceEntry(place: $0.stop.place) }
             ?? JejuSample.selectedEntry ?? JejuSample.discoverEntries[0]
         let photo = UIImageView(image: entry.image)
+        let localPlace = self is LocalDetailViewController ? entry.place : nil
+        if let localPlace { PlacePhoto.show(localPlace, in: photo) }
         photo.contentMode = .scaleAspectFill
         photo.clipsToBounds = true
         photo.layer.cornerRadius = 22
         photo.translatesAutoresizingMaskIntoConstraints = false
         photo.heightAnchor.constraint(equalToConstant: 240).isActive = true
 
+        let indoor = localPlace?.indoorLabel ?? (entry.isIndoor ? "실내" : "야외")
+        let knownStay = localPlace?.courseVisitMinutes
+        let stayLabel = knownStay == nil ? "체류 예시" : "예상 체류"
+        let stay = courseVisit?.stop.stay ?? knownStay ?? Int(entry.stayMinutes)
         let tags = JejuUI.stack(.horizontal, spacing: 6, [
             PaddedLabel(text: entry.badge, size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9)),
-            PaddedLabel(text: entry.isIndoor ? "실내" : "야외", size: 12, weight: .heavy, color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFEBDD)),
-            PaddedLabel(text: "◷ 체류 예시 \(entry.stayMinutes)분", size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xEFE9E0)),
+            PaddedLabel(text: indoor, size: 12, weight: .heavy, color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFEBDD)),
+            PaddedLabel(text: "◷ \(stayLabel) \(stay)분", size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xEFE9E0)),
             UIView(),
         ])
         let why = JejuUI.stack(.vertical, spacing: 6, [
