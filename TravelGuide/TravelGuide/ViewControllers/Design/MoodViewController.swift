@@ -54,28 +54,37 @@ final class MoodViewController: ImmersiveFlowViewController {
         reloadSheet()
     }
 
-    private func themePhoto(for place: Place) -> UIImage? {
-        if place.moodTags.contains("노을 감상에 좋음") || place.moodTags.contains("sunset") {
-            return UIImage(named: "ThemeSunset")
-        }
+    // 서버의 같은 대분류에도 서로 다른 풍경이 있어 제목과 사진을 함께 고른다.
+    private func feature(for place: Place) -> (title: String, photos: [String], fallback: String) {
         switch place.category {
-        case "beach": return UIImage(named: "ThemeCoast")
-        case "cafe": return UIImage(named: "ThemeCafe")
-        case "park", "walkingTrail": return UIImage(named: "ThemeGrove")
-        default: return nil
+        case "beach" where place.moodTags.contains("노을 감상에 좋음") || place.moodTags.contains("sunset"):
+            return ("바다 위로 번지는 노을", ["sunset-1", "sunset-3"], "ThemeSunset")
+        case "beach":
+            return ("파도 소리 따라 걷는 해안길", ["activity-2", "day-2", "nature-1"], "ThemeCoast")
+        case "park", "walkingTrail":
+            return ("초록 바람이 머무는 마을 숲", ["activity-3", "morning-2"], "ThemeGrove")
+        case "cafe":
+            return ("향긋한 커피 한 잔의 여유", ["food-2"], "ThemeCafe")
+        case "restaurant":
+            return ("제주의 맛을 한 상 가득", ["food-1"], "ArtFood")
+        case "museum":
+            return ("제주의 이야기를 만나요", ["culture-2"], "ArtGallery")
+        default:
+            return (place.locality, [], place.art)
         }
     }
 
     private func applyFeature(animated: Bool) {
-        guard !JejuSample.moodFeature.isEmpty else { return }
-        let place = JejuSample.moodFeature[featureIndex % JejuSample.moodFeature.count]
+        let places = JejuSample.moodFeature
+        guard !places.isEmpty else { return }
+        let place = places[featureIndex % places.count]
+        let feature = feature(for: place)
         let update = {
             self.photoTask?.cancel()
-            self.photoTask = TravelBackground.show(TravelBackground.group(for: place),
-                                                   in: self.backgroundImageView, place: place,
-                                                   fallbackImage: self.themePhoto(for: place))
+            self.photoTask = TravelBackground.showMood(feature.photos, in: self.backgroundImageView,
+                                                       fallback: feature.fallback)
             self.eyebrowLabel?.text = TripStartStore.current?.source == .gps ? "로컬 무드 · 현재 위치" : "로컬 무드 · 제주 현지 위치 기반"
-            self.titleLabel.text = place.locality
+            self.titleLabel.text = feature.title
             self.nameLabel.text = place.name
             self.minutesLabel.text = "차로 \(JejuSample.totalMinutes(ids: [place.id], transport: "자동차", origin: self.origin))분"
         }

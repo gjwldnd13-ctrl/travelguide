@@ -31,16 +31,23 @@ enum TravelBackground {
         return data
     }
 
-    static func group(for place: Place) -> String {
-        switch place.filter {
-        case "맛집·카페": return "food"
-        case "자연·관광": return "nature"
-        case "문화·시장": return "culture"
-        case "산책·액티비티": return "activity"
-        case "숙박": return "lodging"
-        case "교통·주차": return "transport"
-        case "한라산": return "hallasan"
-        default: return "facility"
+    /// 로컬 무드는 제목에 맞는 v2 목록의 파일만 사용한다. 실패하면 같은 테마의 번들 사진을 유지한다.
+    static func showMood(_ photos: [String], in view: UIImageView, fallback: String) -> Task<Void, Never> {
+        view.contentMode = .scaleAspectFill
+        view.clipsToBounds = true
+        view.image = UIImage(named: fallback)
+        view.accessibilityLabel = "제주 분위기 예시 이미지"
+        return Task { [weak view] in
+            let groups = await catalog()
+            for photo in photos.shuffled() {
+                guard !Task.isCancelled, view != nil else { return }
+                guard let url = groups.values.joined().first(where: { $0.lastPathComponent == "jeju-bg-\(photo).jpg" }),
+                      let data = await fetch(url, type: "image/jpeg"),
+                      let image = UIImage(data: data) else { continue }
+                guard !Task.isCancelled else { return }
+                view?.image = image
+                return
+            }
         }
     }
 
