@@ -55,9 +55,9 @@ final class FlowSheetView: UIView {
         footerButton.accessibilityLabel = title
     }
 
-    func setExpanded(_ expanded: Bool) {
+    func setExpanded(_ expanded: Bool, showsTabBar: Bool) {
         isExpanded = expanded
-        tabNavHeight.constant = expanded ? Self.tabNavExpandedHeight : 0
+        tabNavHeight.constant = expanded && showsTabBar ? Self.tabNavExpandedHeight : 0
         scrollView.alpha = expanded ? 1 : 0
         scrollView.isUserInteractionEnabled = expanded
         handleButton.accessibilityLabel = expanded ? "옵션 접기" : "옵션 펼치기"

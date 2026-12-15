@@ -3,8 +3,9 @@ import UIKit
 /// 전체 화면 사진·지도 위에 머리글과 바텀 시트를 올리는 화면의 공통 뼈대.
 /// 발견(로컬 무드), 날씨 지도, 코스 화면이 이 클래스를 상속한다.
 class ImmersiveFlowViewController: ViewController {
-    /// 시트가 있는 화면은 탭 바를 시트 안에 넣는다.
+    /// 전체 화면 위에는 공통 탭 바를 띄우지 않는다.
     override var hidesJourneyBar: Bool { true }
+    var showsSheetTabBar: Bool { true }
 
     // MARK: 하위 클래스가 정하는 값
 
@@ -43,7 +44,7 @@ class ImmersiveFlowViewController: ViewController {
         sheetTop = sheet.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 64)
         sheetBottom.isActive = false
         sheet.bottomAnchor.constraint(equalTo: view.bottomAnchor).isActive = true
-        embedTabBar()
+        if showsSheetTabBar { embedTabBar() }
         sheet.apply(palette)
         sheet.onToggle = { [weak self] in self?.toggleSheet() }
         sheet.onPrimary = { [weak self] in self?.primaryTapped() }
@@ -74,7 +75,7 @@ class ImmersiveFlowViewController: ViewController {
         isSheetExpanded = expanded
         sheetHeight.isActive = !expanded
         sheetTop.isActive = expanded
-        sheet.setExpanded(expanded)
+        sheet.setExpanded(expanded, showsTabBar: showsSheetTabBar)
         sheetStateChanged(expanded)
         let changes = { self.view.layoutIfNeeded() }
         if animated {

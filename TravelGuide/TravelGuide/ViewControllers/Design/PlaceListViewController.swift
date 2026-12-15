@@ -469,7 +469,7 @@ private final class DiscoveryHoursLabel: UILabel {
         let calendar = OpeningHoursWarning.jejuCalendar
         let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: now, stay: place.expectedVisitMinutes)
         textColor = status.warning ? UIColor(hex: 0xAE302A) : muted
-        guard place.openingHours.status == "weekly", status.text != OpeningHoursWarning.unverified.rawValue else {
+        guard place.openingHours.status == "weekly", status.text != OpeningHoursWarning.unverified.text else {
             text = status.text
             return
         }
@@ -668,11 +668,20 @@ final class RainyPlacesViewController: PlaceListViewController {
 
 /// 장소 상세. 목록에서 고른 장소의 설명과 이유를 보여 준다.
 class PlaceDetailViewController: PageViewController {
+    struct CourseVisit {
+        let stop: JejuSample.Stop
+        let warning: OpeningHoursWarning?
+    }
+
     var primarySegue: String? { nil }
     var closes: Bool { false }
+    var courseVisit: CourseVisit?
+    var canRemoveCourseStop = false
+    var removeCourseStop: (() -> Bool)?
 
     override func buildContent() -> [UIView] {
-        let entry = JejuSample.selectedEntry ?? JejuSample.discoverEntries[0]
+        let entry = courseVisit.map { PlaceEntry(place: $0.stop.place) }
+            ?? JejuSample.selectedEntry ?? JejuSample.discoverEntries[0]
         let photo = UIImageView(image: entry.image)
         photo.contentMode = .scaleAspectFill
         photo.clipsToBounds = true
@@ -690,15 +699,38 @@ class PlaceDetailViewController: PageViewController {
             JejuUI.label("왜 추천해요?", size: 16, weight: .heavy, color: pagePalette.ink),
             bodyText(entry.story, size: 15),
         ])
-        let note = bodyText("운영 시간과 날씨는 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요.", size: 13)
+        let note = bodyText(courseVisit == nil
+            ? "운영 시간과 날씨는 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요."
+            : "운영시간은 등록된 정보 기준이에요. 방문 전에 공식 안내를 확인해 주세요.", size: 13)
 
-        var views: [UIView] = [photo, heading(entry.title, size: 28), tags, bodyText(entry.summary), cardContainer(why), note]
+        var views: [UIView] = [photo, heading(entry.title, size: 28), tags]
+        if let visit = courseVisit {
+            let hours = visit.stop.place.openingHours
+            let arrival = JejuSample.clockText(visit.stop.arrive)
+            let departure = JejuSample.clockText(visit.stop.arrive + visit.stop.stay)
+            let registered = bodyText("등록된 운영시간\n" + OpeningHoursWarning.registeredHoursText(hours), size: 15)
+            views.append(cardContainer(registered))
+            if let note = hours.note, !note.isEmpty { views.append(bodyText(note, size: 13)) }
+            views.append(bodyText("예상 방문 시간 \(arrival) ~ \(departure)", size: 15))
+            let status = visit.warning?.text ?? "예상 방문 시간에 운영 중"
+            views.append(bodyText("도착 \(arrival) 기준 · \(status)", size: 15))
+        }
+        views.append(contentsOf: [bodyText(entry.summary), cardContainer(why), note])
 
         let added = Itinerary.contains(entry.id)
-        views.append(largeButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true, symbol: nil) { [weak self] in
+        let itineraryTitle = courseVisit == nil ? (added ? "✓ 코스에 담음" : "+ 코스에 담기")
+            : (added ? "일정에서 빼기" : "＋ 일정에 담기")
+        views.append(largeButton(itineraryTitle, filled: true, symbol: nil) { [weak self] in
             Itinerary.toggle(entry.id)
             if let segue = self?.primarySegue, !added { self?.go(segue) } else { self?.reload() }
         })
+        if let removeCourseStop {
+            let button = largeButton("코스에서 빼기", filled: false, symbol: nil) { [weak self] in
+                if removeCourseStop() { self?.goBack() }
+            }
+            button.isEnabled = canRemoveCourseStop
+            views.append(button)
+        }
         views.append(largeButton("닫기", filled: false, symbol: nil) { [weak self] in self?.goBack() })
         return views
     }

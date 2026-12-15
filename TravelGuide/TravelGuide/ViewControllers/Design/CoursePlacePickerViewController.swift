@@ -20,14 +20,7 @@ private struct CoursePlaceCandidate {
     static var all: [Self] { PlaceCatalog.shared.places.map { Self(record: $0) } }
 
     var hoursText: String {
-        let hours = record.openingHours
-        if hours.status == "alwaysOpen" { return "상시 개방" }
-        let names = ["mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"]
-        let intervals = hours.intervals.map { interval in
-            let days = Set(interval.weekdays) == Set(names.keys) ? "매일" : interval.weekdays.compactMap { names[$0] }.joined(separator: "·")
-            return "\(days) \(interval.opensAt)–\(interval.closesAt)"
-        }
-        return intervals.isEmpty ? "운영시간 확인 필요" : intervals.joined(separator: "\n")
+        OpeningHoursWarning.registeredHoursText(record.openingHours)
     }
 }
 

@@ -10,6 +10,12 @@ struct HallaSaved: Codable, Equatable {
 
 /// 저장한 코스. JourneyStore가 Core Data에 저장한다.
 struct SavedCourse: Codable, Equatable {
+    struct Origin: Codable, Equatable {
+        let latitude: Double
+        let longitude: Double
+        var location: CLLocation { CLLocation(latitude: latitude, longitude: longitude) }
+    }
+
     var key: String
     var title: String
     let mode: String
@@ -24,6 +30,7 @@ struct SavedCourse: Codable, Equatable {
     var departureMinutes: Int?
     var travelMinutes: Int?
     var categoryIndex: Int?
+    var origin: Origin?
 
     var weatherPlan: String {
         savedPlan ?? (key.hasPrefix("weather:B:") ? "B" : "A")
@@ -36,10 +43,11 @@ struct SavedCourse: Codable, Equatable {
         halla == other.halla && (mode != "weather" || weatherPlan == other.weatherPlan)
     }
 
-    static var currentMinute: Int {
-        let now = Date()
+    static var currentMinute: Int { minute(of: .now) }
+
+    static func minute(of date: Date) -> Int {
         let calendar = OpeningHoursWarning.jejuCalendar
-        return calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 }
 
@@ -68,9 +76,12 @@ extension SavedCourse {
 
 
 extension Place {
+    func distance(from origin: CLLocation) -> Double {
+        CLLocation(latitude: latitude, longitude: longitude).distance(from: origin)
+    }
+
     func distance(to other: Place) -> Double {
-        CLLocation(latitude: latitude, longitude: longitude)
-            .distance(from: CLLocation(latitude: other.latitude, longitude: other.longitude))
+        distance(from: CLLocation(latitude: other.latitude, longitude: other.longitude))
     }
 }
 
@@ -124,23 +135,42 @@ enum JejuSample {
         }
     }
 
-    static func rankedPlaces(active: Bool) -> [Place] {
-        let categories = active ? ["walkingTrail", "beach", "park", "touristAttraction"] : ["restaurant", "cafe", "museum", "market"]
-        let destinations = self.destinations
-        return categories.compactMap { category in destinations.first { $0.category == category } }
+    static func rankedPlaces(active: Bool, preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil) -> [Place] {
+        let activeCategories = ["walkingTrail", "beach", "park", "touristAttraction"]
+        let calmCategories = ["restaurant", "cafe", "museum", "market"]
+        var categories = active ? activeCategories : calmCategories
+        if !preferences.isEmpty {
+            categories += (active ? calmCategories : activeCategories) + ["sportsFacility"]
+        }
+        var destinations = self.destinations
+        if let location = origin?.location {
+            destinations = destinations.map { ($0, $0.distance(from: location)) }
+                .sorted { $0.1 < $1.1 }.map { $0.0 }
+        }
+        destinations = TravelPreference.ranked(destinations, by: preferences)
+        let places = categories.compactMap { category in destinations.first { $0.category == category } }
+        return TravelPreference.ranked(places, by: preferences)
     }
 
-    /// 같은 동네를 우선해 가까운 순으로 방문 후보를 고른다.
-    static func proposal(active: Bool, hours: Int, transport: String = "자동차") -> [String] {
-        guard let first = rankedPlaces(active: active).first else { return [] }
+    /// 같은 행정구역의 방문 후보 중 취향에 맞고 가까운 곳을 우선한다.
+    static func proposal(active: Bool, hours: Int, transport: String = "자동차",
+                         preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil) -> [String] {
+        let ranked = rankedPlaces(active: active, preferences: preferences, origin: origin)
+        let budget = hours * 60
+        let first = origin == nil ? ranked.first : ranked.first {
+            let stop = schedule(ids: [$0.id], transport: transport, start: 0, origin: origin).stops.first
+            return (stop.map { $0.arrive + $0.stay } ?? Int.max) <= budget
+        }
+        guard let first else { return [] }
         let count = [2: 2, 4: 3, 6: 5][hours] ?? 3
         let nearby = destinations.filter { $0.id != first.id && $0.category != first.category && $0.region == first.region }
             .map { ($0, first.distance(to: $0)) }.sorted { $0.1 < $1.1 }
         var ids = [first.id]
-        for (place, _) in nearby {
+        let candidates = TravelPreference.ranked(nearby.map { $0.0 }, by: preferences)
+        for place in candidates {
             if ids.count == count { break }
-            let next = schedule(ids: ids + [place.id], transport: transport, start: 0)
-            if let last = next.stops.last, last.arrive + last.stay <= hours * 60 { ids.append(place.id) }
+            let next = schedule(ids: ids + [place.id], transport: transport, start: 0, origin: origin)
+            if let last = next.stops.last, last.arrive + last.stay <= budget { ids.append(place.id) }
         }
         return ids
     }
@@ -160,6 +190,13 @@ enum JejuSample {
         let travel: Int
         let stay: Int
         let arrive: Int
+
+        func openingWarning(on day: Date, includeClosingSoon: Bool) -> OpeningHoursWarning? {
+            let arrival = day.addingTimeInterval(TimeInterval(arrive) * 60)
+            let departure = arrival.addingTimeInterval(TimeInterval(stay) * 60)
+            return OpeningHoursWarning.evaluate(place.openingHours, arrival: arrival, departure: departure,
+                                                includeClosingSoon: includeClosingSoon)
+        }
     }
 
     struct Schedule {
@@ -171,11 +208,12 @@ enum JejuSample {
     }
 
     /// 출발 위치가 없는 시연 경로는 첫 장소에서 시작한다. 직선거리 기준의 예시 시간이다.
-    static func schedule(ids: [String], transport: String, start: Int) -> Schedule {
+    static func schedule(ids: [String], transport: String, start: Int, origin: SavedCourse.Origin? = nil) -> Schedule {
         var clock = start
         var previous: Place?
+        let originLocation = origin?.location
         let stops = PlaceCatalog.shared.resolve(ids).map { place in
-            let meters = previous?.distance(to: place) ?? 0
+            let meters = previous?.distance(to: place) ?? originLocation.map { place.distance(from: $0) } ?? 0
             let travel = Int(ceil(meters / 500 * factor(transport)))
             let stay = Int(place.expectedVisitMinutes ?? 55)
             let stop = Stop(place: place, travel: travel, stay: stay, arrive: clock + travel)
@@ -186,8 +224,8 @@ enum JejuSample {
         return Schedule(stops: stops)
     }
 
-    static func totalMinutes(ids: [String], transport: String) -> Int {
-        schedule(ids: ids, transport: transport, start: 0).travelMinutes
+    static func totalMinutes(ids: [String], transport: String, origin: SavedCourse.Origin? = nil) -> Int {
+        schedule(ids: ids, transport: transport, start: 0, origin: origin).travelMinutes
     }
 
     static let weatherPreviews: [JejuWeatherPreview] = [

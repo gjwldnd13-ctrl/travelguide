@@ -308,6 +308,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
     private func finish() {
         guard !finished else { return }
         finished = true
+        view.endEditing(true)
         stopTracking()
         OnboardingStore.complete(themes: answers.theme.map { [$0] }, transport: answers.transport, region: region.label)
         if let navigation = navigationController, navigation.presentingViewController != nil {

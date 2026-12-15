@@ -61,12 +61,14 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     }
 
     private var showsWeather = false
+    private weak var savedReturnTab: UIViewController?
+    private weak var discoverReturnCourse: HallasanCourseViewController?
 
     // MARK: 하단 탭 바
 
     /// 시스템 탭 바는 숨기고(자리만 남겨 두어 화면 아래 여백은 그대로 유지된다) 시안 모양의 바를 대신 붙인다.
-    private var bar: JourneyBarViewController!
-    private var barHeight: NSLayoutConstraint!
+    private var bar: JourneyBarViewController?
+    private var barHeight: NSLayoutConstraint?
     /// 바 안쪽 높이(시안의 61pt). 아래에 안전 영역(홈 인디케이터)이 더해진다.
     private static let barContentHeight: CGFloat = 61
     /// 숨겨 둔 시스템 탭 바가 이미 잡아 두는 높이. 모자란 만큼만 화면 아래 여백을 더한다.
@@ -74,20 +76,24 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        guard let bar = UIStoryboard(name: "Main", bundle: nil)
+            .instantiateViewController(withIdentifier: "journeyBar") as? JourneyBarViewController,
+              let barView = bar.view else { return }
         tabBar.isHidden = true
         tabBar.isUserInteractionEnabled = false
 
-        bar = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "journeyBar") as? JourneyBarViewController
         // `addChild`를 쓰면 탭 목록(`viewControllers`)에 들어가 버리므로, 뷰만 붙이고 참조는 이 속성으로 유지한다.
-        bar.view.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(bar.view)
-        barHeight = bar.view.heightAnchor.constraint(equalToConstant: Self.barContentHeight + view.safeAreaInsets.bottom)
+        barView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(barView)
+        let height = barView.heightAnchor.constraint(equalToConstant: Self.barContentHeight + view.safeAreaInsets.bottom)
         NSLayoutConstraint.activate([
-            bar.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bar.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            bar.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            barHeight,
+            barView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            barView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            barView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            height,
         ])
+        barHeight = height
+        self.bar = bar
         bar.onSelect = { [weak self] index in self?.barTapped(index) }
 
         for navigation in viewControllers as? [UINavigationController] ?? [] {
@@ -103,7 +109,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        if let bar { view.bringSubviewToFront(bar.view) }
+        if let barView = bar?.view { view.bringSubviewToFront(barView) }
     }
 
     override var selectedIndex: Int {
@@ -130,13 +136,22 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         } else if index == selectedIndex {
             (selectedViewController as? UINavigationController)?.popToRootViewController(animated: true)
         } else {
-            selectedIndex = index
+            selectJourneyTab(at: index)
         }
+    }
+
+    func selectJourneyTab(at index: Int) {
+        guard index != selectedIndex else { return }
+        let course = (selectedViewController as? UINavigationController)?.topViewController as? HallasanCourseViewController
+        selectedIndex = index
+        if index == Tab.discover.rawValue { discoverReturnCourse = course }
     }
 
     /// 현재 탭과 지금 보이는 화면에 맞춰 바를 갱신한다.
     private func refreshBar(animated: Bool) {
-        guard bar != nil else { return }
+        if selectedIndex != Tab.saved.rawValue { savedReturnTab = nil }
+        if selectedIndex != Tab.discover.rawValue { discoverReturnCourse = nil }
+        guard let bar else { return }
         bar.update(selectedIndex: selectedIndex)
         let top = (selectedViewController as? UINavigationController)?.topViewController
         if let top { applyBarState(to: top) }
@@ -157,13 +172,33 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     }
 
     private func setBarHidden(_ hidden: Bool, animated: Bool) {
-        let change = { self.bar.view.alpha = hidden ? 0 : 1 }
-        bar.view.isUserInteractionEnabled = !hidden
+        guard let barView = bar?.view else { return }
+        let change = { barView.alpha = hidden ? 0 : 1 }
+        barView.isUserInteractionEnabled = !hidden
         animated ? UIView.animate(withDuration: 0.25, animations: change) : change()
+    }
+
+    func openDiscoverTab() { selectedIndex = Tab.discover.rawValue }
+
+    func returnFromDiscoverToHallasan() -> Bool {
+        guard selectedIndex == Tab.discover.rawValue,
+              let course = discoverReturnCourse,
+              let navigation = course.navigationController,
+              navigation.topViewController === course else { return false }
+        selectedViewController = navigation
+        return true
+    }
+
+    func returnFromSavedToCourse() -> Bool {
+        guard let savedReturnTab else { return false }
+        selectedViewController = savedReturnTab
+        return true
     }
 
     fileprivate func open(_ destination: ViewController, route: Route, heading: String?) {
         guard let tabs = viewControllers as? [UINavigationController] else { return }
+        let previous = selectedViewController as? UINavigationController
+        let returnsToCourse = route == .saved && previous?.topViewController is LocalCourseViewController
         if let usesWeather = route.usesWeather, usesWeather != showsWeather {
             switchRecommendationTabs(tabs, toWeather: usesWeather)
         }
@@ -172,7 +207,10 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         let animated = selectedViewController === navigation
         if let existing = navigation.viewControllers.last(where: { $0.restorationIdentifier == route.rawValue }) as? ViewController {
             if let course = existing as? LocalCourseViewController,
-               let placeIDs = (destination as? LocalCourseViewController)?.selectedPlaceIDs {
+               let incoming = destination as? LocalCourseViewController,
+               let placeIDs = incoming.selectedPlaceIDs {
+                course.transport = incoming.transport
+                course.origin = incoming.origin
                 course.replacePlaceIDs(with: placeIDs)
             }
             if let heading { existing.updateHeading(heading) }
@@ -184,6 +222,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
             navigation.pushViewController(destination, animated: animated)
         }
         selectedViewController = navigation
+        if returnsToCourse { savedReturnTab = previous }
     }
 
     private func switchRecommendationTabs(_ tabs: [UINavigationController], toWeather: Bool) {
@@ -201,16 +240,16 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 extension JourneyTabBarController {
     /// 화면이 바뀔 때, 하단 바를 숨겨야 하는 화면(`hidesJourneyBar`)이면 함께 숨긴다.
     func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
-        guard navigationController === selectedViewController else { return }
+        guard navigationController === selectedViewController, let barView = bar?.view else { return }
         let hidden = Self.hidesBar(viewController)
         applyBarState(to: viewController)
-        bar.view.isUserInteractionEnabled = !hidden
+        barView.isUserInteractionEnabled = !hidden
         if let coordinator = navigationController.transitionCoordinator, animated {
-            coordinator.animate(alongsideTransition: { _ in self.bar.view.alpha = hidden ? 0 : 1 }, completion: { context in
+            coordinator.animate(alongsideTransition: { _ in barView.alpha = hidden ? 0 : 1 }, completion: { context in
                 if context.isCancelled { self.refreshBar(animated: false) }
             })
         } else {
-            bar.view.alpha = hidden ? 0 : 1
+            barView.alpha = hidden ? 0 : 1
         }
     }
 }
