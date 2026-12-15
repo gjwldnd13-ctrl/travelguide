@@ -383,7 +383,31 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         map.clipsToBounds = true
         configureMap(map, visits: visits)
         map.heightAnchor.constraint(equalToConstant: 210).isActive = true
-        return map
+        guard usesLocalNavigation else { return map }
+
+        let areas = Set(visits.compactMap { $0.stop.place.area })
+        let area = areas.count == 1 ? areas.first : nil
+        let region = area == "central" ? TravelRegion.hallasan : area.flatMap(TravelRegion.init(code:)) ?? .all
+        let label = PaddedLabel(text: region.placeName + " · 시연 경로", size: 12, weight: .bold,
+                                color: palette.ink, background: palette.card)
+        let center = JejuUI.circleButton(symbol: "scope", label: "지도 중심으로")
+        center.isEnabled = !visits.isEmpty
+        center.addAction(UIAction { [weak map] _ in map?.recenterOnCourse() }, for: .touchUpInside)
+
+        let container = UIView()
+        map.translatesAutoresizingMaskIntoConstraints = false
+        [map, label, center].forEach { container.addSubview($0) }
+        NSLayoutConstraint.activate([
+            map.topAnchor.constraint(equalTo: container.topAnchor),
+            map.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            map.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            map.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            label.topAnchor.constraint(equalTo: map.topAnchor, constant: 8),
+            label.leadingAnchor.constraint(equalTo: map.leadingAnchor, constant: 8),
+            center.bottomAnchor.constraint(equalTo: map.bottomAnchor, constant: -8),
+            center.trailingAnchor.constraint(equalTo: map.trailingAnchor, constant: -8),
+        ])
+        return container
     }
 
     private func transportRow() -> UIView {
@@ -418,10 +442,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     private func operatingWarning(for stop: JejuSample.Stop, on day: Date) -> OpeningHoursWarning? {
         guard !isWeather else { return nil }
-        let arrival = day.addingTimeInterval(TimeInterval(stop.arrive) * 60)
-        let departure = arrival.addingTimeInterval(TimeInterval(stop.stay) * 60)
-        return OpeningHoursWarning.evaluate(stop.place.openingHours, arrival: arrival, departure: departure,
-                                            includeClosingSoon: usesLocalNavigation)
+        return stop.openingWarning(on: day, includeClosingSoon: usesLocalNavigation)
     }
 
     private var waypointBackground: UIColor { isWeather ? palette.option : UIColor(hex: 0xE3F1F0) }
@@ -563,11 +584,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         return row
     }
 
-    private func removeStop(_ id: String) {
-        var next = ids
-        next.removeAll { $0 == id }
-        guard !next.isEmpty else { return }
+    @discardableResult
+    fileprivate func removeStop(_ id: String) -> Bool {
+        let next = ids.filter { $0 != id }
+        guard next.count < ids.count, !PlaceCatalog.shared.resolve(next).isEmpty else { return false }
         replacePlaceIDs(with: next)
+        return true
     }
 
     private func reorderHandle(for place: Place, at index: Int) -> UIView {
@@ -667,6 +689,12 @@ final class LocalCourseViewController: RouteFlowViewController {
            let navigation = segue.destination as? UINavigationController,
            let detail = navigation.viewControllers.first as? LocalDetailViewController {
             detail.courseVisit = visit
+            if itineraryIDs == nil {
+                detail.canRemoveCourseStop = PlaceCatalog.shared.resolve(ids).count > 1
+                detail.removeCourseStop = { [weak self] in
+                    self?.removeStop(visit.stop.place.id) ?? false
+                }
+            }
         }
         guard let picker = segue.destination as? CoursePlacePickerViewController else { return }
         picker.includedIDs = Set(ids)

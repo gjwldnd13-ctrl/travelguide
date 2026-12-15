@@ -81,14 +81,10 @@ extension MKMapView {
             return pin
         }
         addAnnotations(pins)
-        guard places.count > 1 else {
-            if let place = places.first {
-                setRegion(MKCoordinateRegion(center: place.coordinate, latitudinalMeters: 1000, longitudinalMeters: 1000), animated: false)
-            }
-            return
+        if places.count > 1 {
+            addOverlay(MKPolyline(coordinates: places.map(\.coordinate), count: places.count))
         }
-        addOverlay(MKPolyline(coordinates: places.map(\.coordinate), count: places.count))
-        recenterOnCourse()
+        recenterOnCourse(animated: places.count > 1)
     }
 
     /// 이름이 붙은 지점을 기본 핀으로 표시하고 순서대로 선을 잇는다.
@@ -109,7 +105,13 @@ extension MKMapView {
 
     /// 경로 전체가 화면에 들어오도록 지도 영역을 맞춘다.
     func recenterOnCourse(animated: Bool = true) {
-        guard bounds.width > 0, let polyline = overlays.compactMap({ $0 as? MKPolyline }).first else { return }
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        guard let polyline = overlays.compactMap({ $0 as? MKPolyline }).first else {
+            if let pin = annotations.first(where: { $0 is MKPointAnnotation }) {
+                setRegion(MKCoordinateRegion(center: pin.coordinate, latitudinalMeters: 1000, longitudinalMeters: 1000), animated: animated)
+            }
+            return
+        }
         let inset: CGFloat = annotations.contains { $0 is CourseStopPin } ? 76 : 60
         setVisibleMapRect(polyline.boundingMapRect, edgePadding: UIEdgeInsets(top: 60, left: inset, bottom: 50, right: inset), animated: animated)
     }

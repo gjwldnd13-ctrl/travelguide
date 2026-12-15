@@ -26,6 +26,17 @@ enum OpeningHoursWarning: Equatable {
 
     private static let weekdays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 
+    static func registeredHoursText(_ hours: Place.OpeningHours) -> String {
+        if hours.status == "alwaysOpen" { return "상시 개방" }
+        let names = ["일", "월", "화", "수", "목", "금", "토"]
+        let intervals = hours.intervals.map { interval in
+            let days = interval.weekdays.compactMap { weekdays.firstIndex(of: $0).map { names[$0] } }
+            let label = Set(days).count == weekdays.count ? "매일" : days.joined(separator: "·")
+            return "\(label) \(interval.opensAt)–\(interval.closesAt)"
+        }
+        return intervals.isEmpty ? Self.unverified.text : intervals.joined(separator: "\n")
+    }
+
     static func evaluate(_ hours: Place.OpeningHours?, arrival: Date, departure: Date, includeClosingSoon: Bool = false) -> Self? {
         guard let hours else { return .unverified }
         if hours.status == "alwaysOpen" { return nil }

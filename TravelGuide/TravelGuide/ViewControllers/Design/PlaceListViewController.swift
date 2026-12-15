@@ -676,6 +676,8 @@ class PlaceDetailViewController: PageViewController {
     var primarySegue: String? { nil }
     var closes: Bool { false }
     var courseVisit: CourseVisit?
+    var canRemoveCourseStop = false
+    var removeCourseStop: (() -> Bool)?
 
     override func buildContent() -> [UIView] {
         let entry = courseVisit.map { PlaceEntry(place: $0.stop.place) }
@@ -703,19 +705,32 @@ class PlaceDetailViewController: PageViewController {
 
         var views: [UIView] = [photo, heading(entry.title, size: 28), tags]
         if let visit = courseVisit {
+            let hours = visit.stop.place.openingHours
             let arrival = JejuSample.clockText(visit.stop.arrive)
             let departure = JejuSample.clockText(visit.stop.arrive + visit.stop.stay)
+            let registered = bodyText("등록된 운영시간\n" + OpeningHoursWarning.registeredHoursText(hours), size: 15)
+            views.append(cardContainer(registered))
+            if let note = hours.note, !note.isEmpty { views.append(bodyText(note, size: 13)) }
             views.append(bodyText("예상 방문 시간 \(arrival) ~ \(departure)", size: 15))
             let status = visit.warning?.text ?? "예상 방문 시간에 운영 중"
-            views.append(bodyText(status, size: 15))
+            views.append(bodyText("도착 \(arrival) 기준 · \(status)", size: 15))
         }
         views.append(contentsOf: [bodyText(entry.summary), cardContainer(why), note])
 
         let added = Itinerary.contains(entry.id)
-        views.append(largeButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true, symbol: nil) { [weak self] in
+        let itineraryTitle = courseVisit == nil ? (added ? "✓ 코스에 담음" : "+ 코스에 담기")
+            : (added ? "일정에서 빼기" : "＋ 일정에 담기")
+        views.append(largeButton(itineraryTitle, filled: true, symbol: nil) { [weak self] in
             Itinerary.toggle(entry.id)
             if let segue = self?.primarySegue, !added { self?.go(segue) } else { self?.reload() }
         })
+        if let removeCourseStop {
+            let button = largeButton("코스에서 빼기", filled: false, symbol: nil) { [weak self] in
+                if removeCourseStop() { self?.goBack() }
+            }
+            button.isEnabled = canRemoveCourseStop
+            views.append(button)
+        }
         views.append(largeButton("닫기", filled: false, symbol: nil) { [weak self] in self?.goBack() })
         return views
     }
