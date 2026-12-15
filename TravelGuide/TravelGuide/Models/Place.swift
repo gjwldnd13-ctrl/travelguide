@@ -1,12 +1,15 @@
 /// 지도, 추천, 코스 화면에서 공통으로 사용하는 장소 정보입니다.
 /// JSON 키는 내보내기 문서의 `fields`에 있는 이름과 일치합니다.
-struct Place: Codable, Equatable, Identifiable {
+nonisolated struct Place: Codable, Equatable, Identifiable {
     /// 장소를 식별하는 원본 데이터의 고유 ID입니다.
     let id: String
     let name: String
     let address: String
     let phoneNumber: String?
 
+    /// 장소 실사진과 대분류 예시 이미지. 이전 배포 파일에는 없을 수 있다.
+    var imageURL: String?
+    var categoryImageURLs: [String]?
     let category: String
     /// 기존 업종과 함께 확인된 부가 업종입니다. 동일 매장의 문서 ID를 유지합니다.
     var additionalCategories: [String]?

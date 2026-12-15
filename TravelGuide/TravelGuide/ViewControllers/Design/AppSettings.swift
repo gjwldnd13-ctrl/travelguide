@@ -17,7 +17,10 @@ enum OnboardingStore {
 
     static var themes: [String] {
         get { UserDefaults.standard.stringArray(forKey: themesKey) ?? ["로컬 맛집", "힐링 · 웰니스"] }
-        set { UserDefaults.standard.set(newValue, forKey: themesKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: themesKey)
+            TravelPreference.selected = Set(TravelPreference.allCases.filter { newValue.contains($0.title) })
+        }
     }
 
     static var transport: String {
@@ -66,6 +69,7 @@ enum OnboardingStore {
 
     static func reset() {
         for key in [themesKey, transportKey, regionKey, completedKey] { UserDefaults.standard.removeObject(forKey: key) }
+        TravelPreference.reset()
     }
 }
 

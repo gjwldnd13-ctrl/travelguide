@@ -5,6 +5,7 @@
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25506"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
     </dependencies>
     <scenes>
         <!--내 맞춤 코스-->
@@ -267,7 +268,7 @@
                         <outlet property="backgroundMap" destination="COU-VC-001-map" id="COU-VC-001-out-backgroundMap"/>
                         <outlet property="recenterButton" destination="COU-VC-001-recenter" id="COU-VC-001-out-recenterButton"/>
                         <segue destination="COU-RF-001" kind="presentation" identifier="COU-VC-001-button-1-segue" id="COU-VC-001-button-1-segue"/>
-                        <segue destination="COU-RF-002" kind="custom" identifier="COU-VC-001-button-2-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="COU-VC-001-button-2-segue"/>
+                        <segue destination="CPP-list" kind="show" identifier="COU-VC-001-button-2-segue" id="COU-VC-001-button-2-segue"/>
                         <segue destination="COU-RF-003" kind="custom" identifier="COU-VC-001-button-3-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="COU-VC-001-button-3-segue"/>
                     </connections>
                 </viewController>
@@ -565,13 +566,157 @@
             </objects>
             <point key="canvasLocation" x="-1781" y="1075"/>
         </scene>
-        <!--discover-->
-        <scene sceneID="COU-RF-002-scene">
+        <!--장소 추가-->
+        <scene sceneID="CPP-list-scene">
             <objects>
-                <viewControllerPlaceholder storyboardName="Discover" referencedIdentifier="discover" id="COU-RF-002" sceneMemberID="viewController"/>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="COU-RF-002-firstResponder" sceneMemberID="firstResponder"/>
+                <viewController storyboardIdentifier="coursePlacePicker" id="CPP-list" customClass="CoursePlacePickerViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="CPP-list-view">
+                        <rect key="frame" x="-1217" y="1075" width="393" height="852"/>
+                        <subviews>
+                            <searchBar contentMode="redraw" searchBarStyle="minimal" placeholder="장소명, 카테고리 또는 주소 검색" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-search">
+                                <rect key="frame" x="12" y="103" width="369" height="56"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="56" id="CPP-search-height"/>
+                                </constraints>
+                                <textInputTraits key="textInputTraits" returnKeyType="search"/>
+                            </searchBar>
+                            <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-table">
+                                <rect key="frame" x="0.0" y="159" width="393" height="659"/>
+                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                <prototypes>
+                                    <tableViewCell contentMode="scaleToFill" accessoryType="disclosureIndicator" reuseIdentifier="CoursePlaceCell" id="CPP-cell">
+                                        <rect key="frame" x="0.0" y="28" width="393" height="76"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" contentMode="center" tableViewCell="CPP-cell" id="CPP-cell-content">
+                                            <rect key="frame" x="-1217" y="1075" width="369" height="76"/>
+                                        </tableViewCellContentView>
+                                    </tableViewCell>
+                                </prototypes>
+                            </tableView>
+                            <label hidden="YES" userInteractionEnabled="NO" contentMode="left" text="검색 결과가 없어요" textAlignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-empty">
+                                <rect key="frame" x="120" y="478" width="153" height="21"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                            </label>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="CPP-list-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="CPP-search" firstAttribute="top" secondItem="CPP-list-safe" secondAttribute="top" id="CPP-search-top"/>
+                            <constraint firstItem="CPP-search" firstAttribute="leading" secondItem="CPP-list-safe" secondAttribute="leading" constant="12" id="CPP-search-lead"/>
+                            <constraint firstItem="CPP-list-safe" firstAttribute="trailing" secondItem="CPP-search" secondAttribute="trailing" constant="12" id="CPP-search-trail"/>
+                            <constraint firstItem="CPP-table" firstAttribute="top" secondItem="CPP-search" secondAttribute="bottom" id="CPP-table-top"/>
+                            <constraint firstItem="CPP-table" firstAttribute="leading" secondItem="CPP-list-safe" secondAttribute="leading" id="CPP-table-lead"/>
+                            <constraint firstItem="CPP-table" firstAttribute="trailing" secondItem="CPP-list-safe" secondAttribute="trailing" id="CPP-table-trail"/>
+                            <constraint firstItem="CPP-table" firstAttribute="bottom" secondItem="CPP-list-safe" secondAttribute="bottom" id="CPP-table-bottom"/>
+                            <constraint firstItem="CPP-empty" firstAttribute="centerX" secondItem="CPP-table" secondAttribute="centerX" id="CPP-empty-x"/>
+                            <constraint firstItem="CPP-empty" firstAttribute="centerY" secondItem="CPP-table" secondAttribute="centerY" id="CPP-empty-y"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" title="장소 추가" id="CPP-list-nav"/>
+                    <connections>
+                        <outlet property="searchBar" destination="CPP-search" id="CPP-search-out"/>
+                        <outlet property="tableView" destination="CPP-table" id="CPP-table-out"/>
+                        <outlet property="emptyLabel" destination="CPP-empty" id="CPP-empty-out"/>
+                        <segue destination="CPP-detail" kind="show" identifier="showCoursePlace" id="CPP-show-detail"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="CPP-list-responder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="-1217" y="1075"/>
+        </scene>
+        <!--장소 정보-->
+        <scene sceneID="CPP-detail-scene">
+            <objects>
+                <viewController id="CPP-detail" customClass="CoursePlaceDetailViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="CPP-detail-view">
+                        <rect key="frame" x="-1217" y="1075" width="393" height="852"/>
+                        <subviews>
+                            <scrollView clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-detail-scroll">
+                                <rect key="frame" x="0.0" y="103" width="393" height="645"/>
+                                <subviews>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="14" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-detail-stack">
+                                        <rect key="frame" x="20" y="16" width="353" height="440"/>
+                                        <subviews>
+                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-photo">
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="200" id="CPP-photo-height"/>
+                                                </constraints>
+                                            </imageView>
+                                            <label text="장소명" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-name">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
+                                                <accessibility key="accessibilityConfiguration">
+                                                    <accessibilityTraits key="traits" header="YES"/>
+                                                </accessibility>
+                                            </label>
+                                            <label text="카테고리" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-category">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleSubhead"/>
+                                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                            </label>
+                                            <label text="장소 소개" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-description">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                            </label>
+                                            <label text="주소" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-address-title">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                                            </label>
+                                            <label text="제주시 애월읍" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-address">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                            </label>
+                                            <label text="운영시간" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-hours-title">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                                            </label>
+                                            <label text="운영시간 확인 필요" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-hours">
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                            </label>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <viewLayoutGuide key="contentLayoutGuide" id="CPP-content-guide"/>
+                                <viewLayoutGuide key="frameLayoutGuide" id="CPP-frame-guide"/>
+                                <constraints>
+                                    <constraint firstItem="CPP-detail-stack" firstAttribute="top" secondItem="CPP-content-guide" secondAttribute="top" constant="16" id="CPP-stack-top"/>
+                                    <constraint firstItem="CPP-detail-stack" firstAttribute="leading" secondItem="CPP-content-guide" secondAttribute="leading" constant="20" id="CPP-stack-lead"/>
+                                    <constraint firstItem="CPP-content-guide" firstAttribute="trailing" secondItem="CPP-detail-stack" secondAttribute="trailing" constant="20" id="CPP-stack-trail"/>
+                                    <constraint firstItem="CPP-content-guide" firstAttribute="bottom" secondItem="CPP-detail-stack" secondAttribute="bottom" constant="24" id="CPP-stack-bottom"/>
+                                    <constraint firstItem="CPP-detail-stack" firstAttribute="width" secondItem="CPP-frame-guide" secondAttribute="width" constant="-40" id="CPP-stack-width"/>
+                                </constraints>
+                            </scrollView>
+                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-add">
+                                <rect key="frame" x="20" y="760" width="353" height="48"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="CPP-add-height"/>
+                                </constraints>
+                                <buttonConfiguration key="configuration" style="filled" title="코스에 추가" cornerStyle="large"/>
+                                <connections>
+                                    <action selector="addPlace" destination="CPP-detail" eventType="touchUpInside" id="CPP-add-action"/>
+                                </connections>
+                            </button>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="CPP-detail-safe"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="CPP-detail-scroll" firstAttribute="top" secondItem="CPP-detail-safe" secondAttribute="top" id="CPP-scroll-top"/>
+                            <constraint firstItem="CPP-detail-scroll" firstAttribute="leading" secondItem="CPP-detail-safe" secondAttribute="leading" id="CPP-scroll-lead"/>
+                            <constraint firstItem="CPP-detail-scroll" firstAttribute="trailing" secondItem="CPP-detail-safe" secondAttribute="trailing" id="CPP-scroll-trail"/>
+                            <constraint firstItem="CPP-add" firstAttribute="top" secondItem="CPP-detail-scroll" secondAttribute="bottom" constant="12" id="CPP-add-top"/>
+                            <constraint firstItem="CPP-add" firstAttribute="leading" secondItem="CPP-detail-safe" secondAttribute="leading" constant="20" id="CPP-add-lead"/>
+                            <constraint firstItem="CPP-detail-safe" firstAttribute="trailing" secondItem="CPP-add" secondAttribute="trailing" constant="20" id="CPP-add-trail"/>
+                            <constraint firstItem="CPP-detail-safe" firstAttribute="bottom" secondItem="CPP-add" secondAttribute="bottom" constant="10" id="CPP-add-bottom"/>
+                        </constraints>
+                    </view>
+                    <navigationItem key="navigationItem" title="장소 정보" id="CPP-detail-nav"/>
+                    <connections>
+                        <outlet property="photo" destination="CPP-photo" id="CPP-photo-out"/>
+                        <outlet property="nameLabel" destination="CPP-name" id="CPP-name-out"/>
+                        <outlet property="categoryLabel" destination="CPP-category" id="CPP-category-out"/>
+                        <outlet property="descriptionLabel" destination="CPP-description" id="CPP-description-out"/>
+                        <outlet property="addressLabel" destination="CPP-address" id="CPP-address-out"/>
+                        <outlet property="hoursLabel" destination="CPP-hours" id="CPP-hours-out"/>
+                        <outlet property="addButton" destination="CPP-add" id="CPP-add-out"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="CPP-detail-responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-1217" y="2150"/>
         </scene>
         <!--saved-->
         <scene sceneID="COU-RF-003-scene">
@@ -600,5 +745,11 @@
         <image name="heart" width="128" height="128"/>
         <image name="heart" catalog="system" width="128" height="111"/>
         <image name="scope" width="128" height="128"/>
+        <systemColor name="secondaryLabelColor">
+            <color red="0.235" green="0.235" blue="0.263" alpha="0.6" colorSpace="custom" customColorSpace="sRGB"/>
+        </systemColor>
+        <systemColor name="systemBackgroundColor">
+            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
     </resources>
 </document>

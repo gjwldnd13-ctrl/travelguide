@@ -122,12 +122,17 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         applyWeather()
     }
 
+    private var backgroundTask: Task<Void, Never>?
+
     private func applyWeather() {
         let current = preview
         eyebrowLabel?.text = "날씨 지도 · 제주 현지 위치 기반"
         titleLabel.text = current.headline
         readingLabel.text = "\(current.temperature)°C · \(current.detail)"
         effects.apply(current.sky)
+        backgroundTask?.cancel()
+        let group = current.sky == .clear && Bool.random() ? TravelBackground.timeGroup() : String(describing: current.sky)
+        backgroundTask = TravelBackground.show(group, in: backgroundImageView)
         reloadSheet()
     }
 
@@ -150,8 +155,6 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         let category = JejuSample.weatherCategories[categoryIndex]
         let candidate = Array(category.planA.prefix(2))
         let ranked = JejuSample.rankedPlaces(active: false)
-        let spots = [ranked[0], ranked.first { JejuSample.place($0).art != JejuSample.place(ranked[0]).art } ?? ranked[1]]
-
         return [
             weatherHeader(current),
             warningButton(current),
@@ -160,9 +163,8 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
             categoryRow(),
             candidateCard(category.name, ids: candidate),
             sectionTitle("내 취향의 로컬 발견"),
-            JejuUI.stack(.horizontal, spacing: 8, spots.map { id in
-                let place = JejuSample.place(id)
-                return spotCard(place, detail: "\(place.minutes)분 거리 · 차량 기준") { [weak self] in self?.go(Segue.enjoy) }
+            JejuUI.stack(.horizontal, spacing: 8, ranked.prefix(2).map { place in
+                return spotCard(place, detail: place.locality) { [weak self] in self?.go(Segue.enjoy) }
             }).distributed(),
         ]
     }
@@ -296,14 +298,14 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         card.layer.borderWidth = 1
         card.layer.borderColor = palette.line.cgColor
         card.clipsToBounds = true
-        let first = JejuSample.place(ids[0])
-        let image = UIImageView(image: first.image)
+        let first = PlaceCatalog.shared.resolve(ids).first
+        let image = UIImageView(image: first?.image)
         image.contentMode = .scaleAspectFill
         image.clipsToBounds = true
         image.layer.cornerRadius = 12
         image.translatesAutoresizingMaskIntoConstraints = false
         let title = JejuUI.label("\(name) 코스", size: 17, weight: .heavy, color: palette.ink)
-        let route = JejuUI.label(ids.map { JejuSample.place($0).name }.joined(separator: " → "), size: 13, color: palette.muted, lines: 0)
+        let route = JejuUI.label(PlaceCatalog.shared.resolve(ids).map(\.name).joined(separator: " → "), size: 13, color: palette.muted, lines: 0)
         let column = JejuUI.stack(.vertical, spacing: 4, [title, route])
         card.addSubview(image)
         card.addSubview(column)

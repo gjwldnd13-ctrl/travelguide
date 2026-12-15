@@ -10,7 +10,7 @@ final class MoodViewController: ImmersiveFlowViewController {
     }
 
     private var featureIndex = 0
-    /// 마이의 "여행 기본 설정"에서 정한 값으로 시작한다.
+    private var photoTask: Task<Void, Never>?
     private var isActivePace = JourneyDefaults.isActive
     private var hours = JourneyDefaults.hours
     private var proposedPlaceIDs: [String] {
@@ -30,21 +30,32 @@ final class MoodViewController: ImmersiveFlowViewController {
         applyFeature(animated: false)
     }
 
-    /// 발견 화면 위쪽 큰 사진은 docs/thema images의 사진을 쓴다. 없는 장소는 기존 그림을 쓴다.
-    private static let themeHero = ["coast": "ThemeCoast", "sunset": "ThemeSunset", "cafe": "ThemeCafe", "grove": "ThemeGrove"]
-
-    private var featured: JejuPlace {
-        JejuSample.place(JejuSample.moodFeature[featureIndex % JejuSample.moodFeature.count])
+    private func themePhoto(for place: Place) -> UIImage? {
+        if place.moodTags.contains("노을 감상에 좋음") || place.moodTags.contains("sunset") {
+            return UIImage(named: "ThemeSunset")
+        }
+        switch place.category {
+        case "beach": return UIImage(named: "ThemeCoast")
+        case "cafe": return UIImage(named: "ThemeCafe")
+        case "park", "walkingTrail": return UIImage(named: "ThemeGrove")
+        default: return nil
+        }
     }
 
     private func applyFeature(animated: Bool) {
-        let place = featured
+        guard !JejuSample.moodFeature.isEmpty else { return }
+        let place = JejuSample.moodFeature[featureIndex % JejuSample.moodFeature.count]
         let update = {
-            self.backgroundImageView.image = Self.themeHero[place.id].flatMap { UIImage(named: $0) } ?? place.image
-            self.eyebrowLabel?.text = "로컬 무드 · 제주 현지 위치 기반"
-            self.titleLabel.text = place.caption
+            self.photoTask?.cancel()
+            self.photoTask = TravelBackground.show(TravelBackground.group(for: place),
+                                                   in: self.backgroundImageView, place: place,
+                                                   fallbackImage: self.themePhoto(for: place)) { [weak label = self.minutesLabel] in
+                label?.text = place.categoryName
+            }
+            self.eyebrowLabel?.text = "로컬 무드 · 제주"
+            self.titleLabel.text = place.locality
             self.nameLabel.text = place.name
-            self.minutesLabel.text = "차로 \(place.minutes)분"
+            self.minutesLabel.text = place.categoryName + " · 배경은 예시 이미지"
         }
         if animated {
             UIView.transition(with: view, duration: 0.3, options: .transitionCrossDissolve, animations: update)
@@ -80,19 +91,18 @@ final class MoodViewController: ImmersiveFlowViewController {
         let ids = proposedPlaceIDs
         let minutes = JejuSample.totalMinutes(ids: ids, transport: "자동차")
         let ranked = JejuSample.rankedPlaces(active: isActivePace)
-        let first = ranked[0]
-        let second = ranked.first { JejuSample.place($0).art != JejuSample.place(first).art } ?? ranked[1]
-
         return [
             locationChip(),
-            JejuUI.label("내 위치 기준, 어디를 여행할까요?", size: 26, weight: .heavy, color: palette.ink, lines: 0),
+            JejuUI.label("오늘은 어디를 여행할까요?", size: 26, weight: .heavy, color: palette.ink, lines: 0),
             conditionBox(),
-            sectionTitle("오늘의 맞춤 코스", hint: "취향 반영"),
+            sectionTitle("오늘의 맞춤 코스", hint: "컨디션·시간 기준"),
             planCard(ids: ids, minutes: minutes),
             sectionTitle("내 취향의 로컬 발견", linkTitle: "더 보기 ›", link: { [weak self] in self?.go(Segue.discover) }),
-            JejuUI.stack(.horizontal, spacing: 8, [first, second].map { id in
-                let place = JejuSample.place(id)
-                return spotCard(place, detail: "\(place.minutes)분 거리 · 차량 기준") { [weak self] in self?.go(Segue.detail) }
+            JejuUI.stack(.horizontal, spacing: 8, ranked.prefix(2).map { place in
+                return spotCard(place, detail: place.locality) { [weak self] in
+                    JejuSample.selectedPlace = place
+                    self?.go(Segue.detail)
+                }
             }).distributed(),
         ]
     }
@@ -103,7 +113,7 @@ final class MoodViewController: ImmersiveFlowViewController {
         config.baseForegroundColor = palette.ink
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 12, bottom: 7, trailing: 12)
-        var title = AttributedString("⌖ 제주 현지 위치 기반 ›")
+        var title = AttributedString("제주 테마 선택 ›")
         title.font = .systemFont(ofSize: 13, weight: .heavy)
         config.attributedTitle = title
         let button = UIButton(configuration: config)
@@ -174,7 +184,7 @@ final class MoodViewController: ImmersiveFlowViewController {
         card.addSubview(ring)
 
         let title = JejuUI.label(isActivePace ? "바람 따라 걷는 코스" : "천천히 머무는 코스", size: 24, weight: .heavy, color: .white, lines: 0)
-        let route = JejuUI.label(ids.map { JejuSample.place($0).name }.joined(separator: " → "), size: 13, color: UIColor(hex: 0xE8EAFF), lines: 0)
+        let route = JejuUI.label(PlaceCatalog.shared.resolve(ids).map(\.name).joined(separator: " → "), size: 13, color: UIColor(hex: 0xE8EAFF), lines: 0)
         let facts = JejuUI.stack(.horizontal, spacing: 5, ["약 \(minutes)분 이동", "\(ids.count)곳 방문", "자동차"].map {
             PaddedLabel(text: $0, size: 11, weight: .heavy, color: .white, background: UIColor.white.withAlphaComponent(0.16))
         } + [UIView()])

@@ -17,24 +17,54 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
 
     override var palette: FlowPalette { .warm }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "저장한 코스 보기") }
-    override var primaryTitle: String { isSaved ? "저장 해제" : "코스 저장" }
-    override var primarySymbol: String? { isSaved ? "heart.slash" : "heart" }
+    override var primaryTitle: String {
+        if let original { return original.halla == savedCourse.halla ? "저장한 코스 보기" : "수정 내용 저장" }
+        return isSaved ? "저장 해제" : "코스 저장"
+    }
+    override var primarySymbol: String? { original != nil ? "checkmark" : isSaved ? "heart.slash" : "heart" }
+
+    private var original: SavedCourse?
+    private var editorExpanded: Bool?
+    private var picked: String?
+    private var localBefore: [String] = []
+    private var localAfter: [String] = []
+    private var beforeIDs: [String] {
+        get { original == nil ? HallaSelection.before : localBefore }
+        set { if original == nil { HallaSelection.before = newValue } else { localBefore = newValue } }
+    }
+    private var afterIDs: [String] {
+        get { original == nil ? HallaSelection.after : localAfter }
+        set { if original == nil { HallaSelection.after = newValue } else { localAfter = newValue } }
+    }
+
+    func restore(_ saved: SavedCourse, departing: Bool) {
+        guard let halla = saved.halla else { return }
+        original = saved
+        picked = halla.courseID
+        localBefore = halla.before
+        localAfter = halla.after
+        let start = departing ? SavedCourse.currentMinute : (saved.departureMinutes ?? halla.startHour * 60)
+        planner.startHour = start / 60
+        planner.startMinute = start % 60
+        editorExpanded = !departing
+    }
 
     private var isPickerOpen = false
 
     private var course: HallaCourse {
-        HallaSelection.pickedCourseID.flatMap(planner.course) ?? planner.recommended()
+        (picked ?? HallaSelection.pickedCourseID).flatMap(planner.course) ?? planner.recommended()
     }
 
     /// 지금 보고 있는 코스를 저장 목록에 넣을 때 쓰는 값. 코스, 출발 시각, 추가한 장소가 같으면 같은 코스로 본다.
     private var savedCourse: SavedCourse {
-        let before = HallaSelection.before, after = HallaSelection.after
-        let key = (["hallasan", course.id, String(planner.startHour), "b"] + before + ["a"] + after).joined(separator: ":")
-        return SavedCourse(key: key, title: "한라산 \(course.name)", mode: "hallasan", transport: "도보", ids: [],
-                           halla: HallaSaved(courseID: course.id, startHour: planner.startHour, before: before, after: after))
+        SavedCourse(key: original?.key ?? UUID().uuidString, title: original?.title ?? "한라산 \(course.name)",
+                    mode: "hallasan", transport: "도보", ids: [],
+                    halla: HallaSaved(courseID: course.id, startHour: planner.startHour, before: beforeIDs, after: afterIDs),
+                    savedAt: original?.savedAt, savedArea: original?.savedArea,
+                    departureMinutes: planner.startHour * 60 + planner.startMinute)
     }
 
-    private var isSaved: Bool { SavedCourses.contains(savedCourse.key) }
+    private var isSaved: Bool { original != nil || SavedCourses.match(savedCourse) != nil }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -45,9 +75,15 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        planner.goal = HallaSelection.goal
-        planner.startHour = HallaSelection.startHour
+        if original == nil {
+            planner.goal = HallaSelection.goal
+            planner.startHour = HallaSelection.startHour
+        }
         refresh()
+        if let editorExpanded {
+            setSheetExpanded(editorExpanded, animated: false)
+            self.editorExpanded = nil
+        }
     }
 
     override func sheetStateChanged(_ expanded: Bool) {
@@ -72,21 +108,29 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
     }
 
     /// 상단 하트는 저장 여부와 관계없이 저장 화면으로 이동한다. 저장은 시트의 버튼으로 한다.
-    override func trailingTapped() { openSavedTab() }
+    override func trailingTapped() { if original == nil { openSavedTab() } else { goBack() } }
 
     override func primaryTapped() {
-        SavedCourses.toggle(savedCourse)
-        refresh()
+        if let original {
+            if original.halla == savedCourse.halla { goBack(); return }
+            SavedCourses.save(savedCourse, from: self) { [weak self] in self?.goBack() }
+        } else if let saved = SavedCourses.match(savedCourse) {
+            JourneyStore.shared.removeCourse(saved)
+            refresh()
+        } else {
+            SavedCourses.save(savedCourse, from: self) { [weak self] in self?.refresh() }
+        }
     }
 
     private func setStart(_ hour: Int) {
         planner.startHour = hour
-        HallaSelection.startHour = hour
+        planner.startMinute = 0
+        if original == nil { HallaSelection.startHour = hour }
         refresh()
     }
 
     private func choose(_ course: HallaCourse) {
-        HallaSelection.pickedCourseID = course.id
+        if original == nil { HallaSelection.pickedCourseID = course.id } else { picked = course.id }
         refresh()
     }
 
@@ -101,8 +145,8 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
             JejuUI.label("출발 예정 시각", size: 12, weight: .bold, color: palette.muted),
             startChips(),
         ]
-        let before = HallaSelection.before.filter { HallaExtras.resolve($0) != nil }
-        let after = HallaSelection.after.filter { HallaExtras.resolve($0) != nil }
+        let before = beforeIDs.filter { HallaExtras.resolve($0) != nil }
+        let after = afterIDs.filter { HallaExtras.resolve($0) != nil }
         if !before.isEmpty || !after.isEmpty {
             views.append(JejuUI.label("산행 코스는 고정이에요. 저장한 장소만 산행 전이나 하산 후에 추가하거나 뺄 수 있어요.",
                                       size: 12, color: palette.muted, lines: 0))
@@ -210,7 +254,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         remove.tintColor = palette.ink
         remove.accessibilityLabel = "\(entry.title) 코스에서 빼기"
         remove.addAction(UIAction { [weak self] _ in
-            if isBefore { HallaSelection.before.removeAll { $0 == id } } else { HallaSelection.after.removeAll { $0 == id } }
+            if isBefore { self?.beforeIDs.removeAll { $0 == id } } else { self?.afterIDs.removeAll { $0 == id } }
             self?.refresh()
         }, for: .touchUpInside)
 
@@ -271,7 +315,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
             let button = UIButton(configuration: config)
             button.accessibilityLabel = "\(entry.title) \(title)에 추가"
             button.addAction(UIAction { [weak self] _ in
-                if isBefore { HallaSelection.before.append(entry.id) } else { HallaSelection.after.append(entry.id) }
+                if isBefore { self?.beforeIDs.append(entry.id) } else { self?.afterIDs.append(entry.id) }
                 self?.refresh()
             }, for: .touchUpInside)
             return button

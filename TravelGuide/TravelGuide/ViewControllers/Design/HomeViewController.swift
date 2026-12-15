@@ -12,17 +12,20 @@ final class HomeViewController: ViewController {
     @IBOutlet private weak var temperatureTitleLabel: UILabel!
     @IBOutlet private weak var temperatureValueLabel: UILabel!
     @IBOutlet private weak var sourceLabel: UILabel!
-    @IBOutlet private weak var themeButton: UIButton!
     @IBOutlet private weak var savedButton: UIButton!
     @IBOutlet private weak var chipsCollectionView: UICollectionView!
     @IBOutlet private weak var sheetView: UIView!
     @IBOutlet private weak var regionLabel: UILabel!
+    @IBOutlet private weak var statusLabel: UILabel!
     @IBOutlet private weak var courseButton: UIButton!
 
     private let regions = JejuRegion.allCases
     private var currentRegion = JejuRegion.overview
     private var metric = WeatherMetric.temperature
     private let hintLabel = UILabel()
+    /// GPS 현재 위치. 하단 위치 문구와 출발 좌표에만 쓰고, 권역을 대신 고르지 않는다.
+    private let location = HomeLocationTracker()
+    private var chipLayoutWidth: CGFloat = 0
 
     private let rust = UIColor(red: 0.694, green: 0.31, blue: 0.145, alpha: 1)
 
@@ -36,6 +39,45 @@ final class HomeViewController: ViewController {
         mapView.onSelectRegion = { [weak self] region in self?.select(region) }
         configureTemperatureTap()
         apply(.overview, animated: false)
+
+        // 가로 화면에서는 권역 칩이 하단 시트 안에 놓이므로 시트보다 앞에 둔다.
+        view.bringSubviewToFront(chipsCollectionView)
+        location.onChange = { [weak self] in self?.updateStatus() }
+        location.start()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // 가로에서는 지도를 크게 보여 주려고 시연 날씨 문구를 숨긴다(같은 값이 날씨 카드에 있다).
+        sourceLabel.isHidden = traitCollection.verticalSizeClass == .compact
+        // 칩 폭은 목록 폭으로 계산하므로 화면이 돌면 다시 계산한다.
+        let width = chipsCollectionView.bounds.width
+        guard width != chipLayoutWidth else { return }
+        chipLayoutWidth = width
+        chipsCollectionView.collectionViewLayout.invalidateLayout()
+        chipsCollectionView.scrollToItem(at: IndexPath(item: currentRegion.rawValue, section: 0),
+                                         at: .centeredHorizontally, animated: false)
+    }
+
+    private func updateStatus() {
+        let text = location.statusText(selected: currentRegion.travelRegion)
+        statusLabel.text = text
+        statusLabel.accessibilityLabel = text
+    }
+
+    /// 하트 옆 숫자는 기기에 저장한(JourneyStore) 좋아요한 장소와 저장한 코스의 합이다.
+    private func updateSavedCount() {
+        let count = JourneyStore.shared.ids(.favorite).count + JourneyStore.shared.courses.count
+        savedButton.configuration?.title = "\(count)"
+        savedButton.accessibilityLabel = "저장한 장소와 코스 \(count)개"
+    }
+
+    /// 코스 만들기(한라산 정보 포함)로 넘어갈 때 출발 정보를 남긴다.
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        let start = location.tripStart(selected: currentRegion.travelRegion)
+        TripStartStore.save(start)
+        (segue.destination as? TripStartReceiving)?.tripStart = start
     }
 
     private func configureTemperatureTap() {
@@ -79,6 +121,7 @@ final class HomeViewController: ViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
+        updateSavedCount()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -92,18 +135,10 @@ final class HomeViewController: ViewController {
     // MARK: - 설정
 
     private func configureHeaderButtons() {
-        var theme = UIButton.Configuration.filled()
-        theme.image = UIImage(systemName: "circle.lefthalf.filled")
-        theme.baseBackgroundColor = UIColor.white.withAlphaComponent(0.78)
-        theme.baseForegroundColor = UIColor(red: 0.10, green: 0.12, blue: 0.13, alpha: 1)
-        theme.cornerStyle = .capsule
-        themeButton.configuration = theme
-        themeButton.accessibilityLabel = "화면 모드"
-
         var saved = UIButton.Configuration.filled()
         saved.image = UIImage(systemName: "heart")
         saved.imagePadding = 8
-        saved.title = "저장  0"
+        saved.title = "0"
         saved.baseBackgroundColor = UIColor.white.withAlphaComponent(0.78)
         saved.baseForegroundColor = UIColor(red: 0.10, green: 0.12, blue: 0.13, alpha: 1)
         saved.cornerStyle = .capsule
@@ -114,7 +149,6 @@ final class HomeViewController: ViewController {
             return attributes
         }
         savedButton.configuration = saved
-        savedButton.accessibilityLabel = "저장한 장소 0개"
         savedButton.addAction(UIAction { [weak self] _ in self?.openSavedTab() }, for: .touchUpInside)
     }
 
@@ -169,6 +203,7 @@ final class HomeViewController: ViewController {
         regionLabel.text = region.areaTitle
         sourceLabel.text = "시연 날씨 · \(Int(region.sampleTemperature.rounded()))°C"
         updateCourseButton(title: region.courseButtonTitle)
+        updateStatus()
 
         mapView.setRegion(isOverview ? nil : region, animated: animated)
         let changes = { [self] in

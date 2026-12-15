@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>지금 있는 곳 기준으로 가까운 장소와 날씨를 추천하기 위해 위치를 사용해요.</string>
+	<string>지금 있는 곳에서 가장 가까운 제주 권역을 골라 여행 코스를 만들 때 위치를 사용합니다.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

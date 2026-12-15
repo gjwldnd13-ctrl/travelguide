@@ -290,9 +290,7 @@ final class ProfileViewController: PageViewController {
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "취소", style: .cancel))
         alert.addAction(UIAlertAction(title: "초기화하고 다시 시작", style: .destructive) { [weak self] _ in
-            SavedCourses.all = []
-            FavoritePlaces.ids = []
-            Itinerary.ids = []
+            JourneyStore.shared.clear()
             OnboardingStore.reset()
             OnboardingStore.replay = true
             self?.reload()
