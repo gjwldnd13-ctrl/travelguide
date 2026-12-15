@@ -14,7 +14,9 @@ private final class SavedTabs: UISegmentedControl {
 final class SavedViewController: PageViewController {
     @IBOutlet private weak var sortButton: UIButton!
     @IBOutlet private weak var toast: UIButton!
-    private var placesTab = false
+    enum Section { case courses, places }
+    var section: Section = .courses
+    private var placesTab: Bool { section == .places }
     private var filter = 0
     private var byName = false
     private var expanded: String?
@@ -106,7 +108,7 @@ final class SavedViewController: PageViewController {
         tabs.selectedSegmentTintColor = pagePalette.card
         tabs.heightAnchor.constraint(equalToConstant: 48).isActive = true
         tabs.addAction(UIAction { [weak self, weak tabs] _ in
-            self?.placesTab = tabs?.selectedSegmentIndex == 1
+            self?.section = tabs?.selectedSegmentIndex == 1 ? .places : .courses
             self?.selectFilter(0)
         }, for: .valueChanged)
         var views: [UIView] = [heading("저장"), tabs, chips()]
@@ -379,16 +381,24 @@ final class SavedViewController: PageViewController {
     }
 
     private func open(_ item: SavedCourse, departing: Bool) {
+        guard let screen = Self.courseScreen(for: item, departing: departing) else {
+            notify("방문할 수 있는 장소가 없어요")
+            return
+        }
+        navigationController?.pushViewController(screen, animated: true)
+    }
+
+    static func courseScreen(for item: SavedCourse, departing: Bool) -> UIViewController? {
         if item.halla != nil {
             let screen = UIStoryboard(name: "Hallasan", bundle: nil).instantiateViewController(withIdentifier: "hallaCourse") as! HallasanCourseViewController
             screen.restore(item, departing: departing)
-            navigationController?.pushViewController(screen, animated: true)
+            return screen
         } else {
-            guard !item.availableIDs.isEmpty else { notify("방문할 수 있는 장소가 없어요"); return }
+            guard !item.availableIDs.isEmpty else { return nil }
             let id = item.mode == "weather" ? "weatherCourse" : "localCourse"
             let screen = UIStoryboard(name: "Course", bundle: nil).instantiateViewController(withIdentifier: id) as! RouteFlowViewController
             screen.restore(item, departing: departing)
-            navigationController?.pushViewController(screen, animated: true)
+            return screen
         }
     }
 
