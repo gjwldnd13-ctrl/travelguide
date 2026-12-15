@@ -282,19 +282,14 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     private func meter(left: Int, total: Int, title: String, detail: String) -> UIView {
-        let low = total > 0 && Double(left) / Double(total) < 0.15
-        let bar = UIProgressView(progressViewStyle: .bar)
-        bar.progress = total > 0 ? Float(left) / Float(total) : 0
-        bar.progressTintColor = low ? UIColor(hex: 0xC4452D) : UIColor(hex: 0x2F7A2B)
-        bar.trackTintColor = palette.line
-        bar.layer.cornerRadius = 3
-        bar.clipsToBounds = true
-        let column = JejuUI.stack(.vertical, spacing: 6, [
-            JejuUI.label(title, size: 15, weight: .heavy, color: low ? UIColor(hex: 0xC4452D) : palette.ink),
-            bar,
-            JejuUI.label(detail, size: 12, color: palette.muted),
+        let share = total > 0 ? Double(left) / Double(total) : 0
+        let low = share < 0.15
+        let column = JejuUI.stack(.vertical, spacing: 4, [
+            JejuUI.label(title, size: 16, weight: .heavy, color: low ? Self.danger : palette.ink),
+            JejuUI.label(detail, size: 11, color: palette.muted),
+            shareBar(share, low: low),
         ])
-        bar.heightAnchor.constraint(equalToConstant: 6).isActive = true
+        column.setCustomSpacing(9, after: column.arrangedSubviews[1])
         return card(column, padding: 12)
     }
 
@@ -305,19 +300,37 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         for (index, lot) in course.lots.enumerated() {
             let left = data.parkingLeft(for: course, lotIndex: index, startHour: planner.startHour, date: today) ?? 0
             let share = lot.total > 0 ? Double(left) / Double(lot.total) : 0
-            let tint = share < 0.15 ? UIColor(hex: 0xC4452D) : palette.ink
-            let name = JejuUI.label(lot.name, size: 15, weight: .heavy, color: palette.ink)
-            let detail = JejuUI.label("입구에서 약 \(lot.distance)km", size: 12, color: palette.muted)
-            let space = JejuUI.label("\(left)/\(lot.total)대", size: 15, weight: .heavy, color: tint)
+            let low = share < 0.15
+            let name = JejuUI.label(lot.name, size: 14, weight: .heavy, color: palette.ink, lines: 0)
+            let detail = JejuUI.label("입구에서 약 \(lot.distance)km · 총 \(lot.total)대", size: 11, color: palette.muted, lines: 0)
+            let space = JejuUI.label(left > 0 ? "주차 자리 \(left)대 남음" : "만차", size: 13, weight: .heavy,
+                                     color: low ? Self.danger : UIColor(hex: 0x2F5B29))
             space.setContentHuggingPriority(.required, for: .horizontal)
-            let row = JejuUI.stack(.horizontal, spacing: 8, [JejuUI.stack(.vertical, spacing: 2, [name, detail]), space])
-            row.alignment = .center
-            views.append(card(row, padding: 12))
+            space.setContentCompressionResistancePriority(.required, for: .horizontal)
+            let top = JejuUI.stack(.horizontal, spacing: 10, [JejuUI.stack(.vertical, spacing: 2, [name, detail]), space])
+            top.alignment = .center
+            views.append(card(JejuUI.stack(.vertical, spacing: 9, [top, shareBar(share, low: low)]), padding: 12))
         }
         views.append(note("국립공원 주차장 요금(소형): 최초 1시간 1,000원, 이후 20분당 500원, 하루 최대 13,000원."))
         if data.isDemo { views.append(note("※ 주차 자리는 시연용 예시 값이에요. 실제 현황은 공식 안내에서 확인해 주세요.")) }
         return block(views)
     }
+
+    /// 남은 비율을 보여 주는 막대. 15% 미만이면 빨강. 너무 작아도 보이도록 최소 3%는 채운다.
+    private func shareBar(_ share: Double, low: Bool) -> UIView {
+        let bar = UIProgressView(progressViewStyle: .bar)
+        bar.progress = Float(max(0.03, min(1, share)))
+        bar.progressTintColor = low ? Self.danger : UIColor(hex: 0x3049D8)
+        bar.trackTintColor = UIColor(hex: 0xD9D4CB)
+        bar.layer.cornerRadius = 3.5
+        bar.clipsToBounds = true
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.heightAnchor.constraint(equalToConstant: 7).isActive = true
+        bar.isAccessibilityElement = false
+        return bar
+    }
+
+    private static let danger = UIColor(hex: 0xC0261A)
 
     // MARK: 주변 시설
 
@@ -397,12 +410,19 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
                                                      current: position(of: key)) { [weak self] choice in
             HallaSelection.before.removeAll { $0 == key }
             HallaSelection.after.removeAll { $0 == key }
+            let message: String
             switch choice {
-            case .before?: HallaSelection.before.append(key)
-            case .after?: HallaSelection.after.append(key)
-            case nil: break
+            case .before?:
+                HallaSelection.before.append(key)
+                message = "산행 전 코스에 추가했어요."
+            case .after?:
+                HallaSelection.after.append(key)
+                message = "하산 후 코스에 추가했어요."
+            case nil:
+                message = "코스에서 뺐어요."
             }
             self?.reloadSheet()
+            self?.showToast(message, bottomOffset: 200)
         }
         present(controller, animated: true)
     }

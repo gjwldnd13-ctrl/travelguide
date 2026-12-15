@@ -51,6 +51,19 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
 
     private var isPickerOpen = false
 
+    /// 바텀 시트 위로 안내가 보이도록 아래에서 띄우는 거리.
+    private static let toastOffset: CGFloat = 200
+
+    /// 추가한 장소를 끌어 옮길 때 쓴다. 일정 행(출발 전 장소, 4단계, 하산 후 장소)을 위에서부터 센 순서로 다룬다.
+    private lazy var stopReorder = CourseStopReorder(sheet: sheet) { [weak self] origin, destination in
+        self?.moveExtra(origin: origin, destination: destination)
+    }
+
+    private enum ScheduleItem {
+        case extra(String)
+        case stage
+    }
+
     private var course: HallaCourse {
         (picked ?? HallaSelection.pickedCourseID).flatMap(planner.course) ?? planner.recommended()
     }
@@ -88,7 +101,22 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
 
     override func sheetStateChanged(_ expanded: Bool) {
         super.sheetStateChanged(expanded)
+        if !expanded { stopReorder.cancel() }
         recenterButton.alpha = expanded ? 0 : 1
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        stopReorder.cancel()
+    }
+
+    override func reloadSheet() {
+        stopReorder.cancel()
+        super.reloadSheet()
+    }
+
+    private func toast(_ message: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+        showToast(message, actionTitle: actionTitle, action: action, bottomOffset: Self.toastOffset)
     }
 
     private func refresh() {
@@ -117,8 +145,18 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         } else if let saved = SavedCourses.match(savedCourse) {
             JourneyStore.shared.removeCourse(saved)
             refresh()
+            toast("저장을 해제했어요.", actionTitle: "되돌리기") { [weak self] in
+                guard let self else { return }
+                SavedCourses.save(self.savedCourse, from: self) { [weak self] in
+                    self?.refresh()
+                    self?.toast("코스를 저장했어요.")
+                }
+            }
         } else {
-            SavedCourses.save(savedCourse, from: self) { [weak self] in self?.refresh() }
+            SavedCourses.save(savedCourse, from: self) { [weak self] in
+                self?.refresh()
+                self?.toast("코스를 저장했어요.", actionTitle: "저장 보기") { self?.openSavedTab() }
+            }
         }
     }
 
@@ -148,7 +186,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         let before = beforeIDs.filter { HallaExtras.resolve($0) != nil }
         let after = afterIDs.filter { HallaExtras.resolve($0) != nil }
         if !before.isEmpty || !after.isEmpty {
-            views.append(JejuUI.label("산행 코스는 고정이에요. 저장한 장소만 산행 전이나 하산 후에 추가하거나 뺄 수 있어요.",
+            views.append(JejuUI.label("산행 코스는 고정이에요. 추가한 장소만 ≡를 끌어 산행 전이나 하산 후로 옮기거나 뺄 수 있어요.",
                                       size: 12, color: palette.muted, lines: 0))
         }
         views.append(contentsOf: before.enumerated().map { extraRow(id: $0.element, number: $0.offset + 1, isBefore: true) })
@@ -186,7 +224,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
     }
 
     private func stageRow(number: Int, stage: HallaStage) -> UIView {
-        let row = UIView()
+        let row = CourseStopRow()
         row.backgroundColor = UIColor(hex: 0xE3F1F0)
         row.layer.cornerRadius = 16
         row.layer.borderWidth = 1
@@ -228,7 +266,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
 
     private func extraRow(id: String, number: Int, isBefore: Bool) -> UIView {
         guard let entry = HallaExtras.resolve(id) else { return UIView() }
-        let row = UIView()
+        let row = CourseStopRow()
         row.backgroundColor = palette.card
         row.layer.cornerRadius = 16
         row.layer.borderWidth = 1
@@ -256,9 +294,11 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         remove.addAction(UIAction { [weak self] _ in
             if isBefore { self?.beforeIDs.removeAll { $0 == id } } else { self?.afterIDs.removeAll { $0 == id } }
             self?.refresh()
+            self?.toast("코스에서 뺐어요.")
         }, for: .touchUpInside)
 
-        let content = JejuUI.stack(.horizontal, spacing: 10, [badge, image, JejuUI.stack(.vertical, spacing: 3, [name, note]), remove])
+        let handle = reorderHandle(for: entry.title, id: id, index: number - 1, isBefore: isBefore)
+        let content = JejuUI.stack(.horizontal, spacing: 6, [badge, image, JejuUI.stack(.vertical, spacing: 3, [name, note]), handle, remove])
         content.alignment = .center
         row.addSubview(content)
         NSLayoutConstraint.activate([
@@ -271,6 +311,62 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
             content.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -4),
         ])
         return row
+    }
+
+    /// 순서를 바꾸는 손잡이. 끌어서 옮기고, 손으로 끌기 어려우면 접근성 동작으로 산행 전·하산 후로 옮긴다.
+    private func reorderHandle(for title: String, id: String, index: Int, isBefore: Bool) -> UIView {
+        let handle = UIImageView(image: UIImage(systemName: "line.3.horizontal"))
+        handle.contentMode = .center
+        handle.tintColor = palette.muted
+        handle.isUserInteractionEnabled = true
+        handle.isAccessibilityElement = true
+        handle.accessibilityLabel = "\(title) 순서 변경"
+        handle.tag = index
+        handle.translatesAutoresizingMaskIntoConstraints = false
+        handle.widthAnchor.constraint(equalToConstant: 36).isActive = true
+        handle.heightAnchor.constraint(equalToConstant: 44).isActive = true
+
+        let stageCount = planner.stages(for: course).count
+        let beforeCount = beforeIDs.filter { HallaExtras.resolve($0) != nil }.count
+        // 앞쪽 끝(첫 단계 바로 앞)과 뒤쪽 끝(마지막 단계 바로 뒤)으로 보낸다.
+        let target = isBefore ? beforeCount + stageCount - 1 : beforeCount
+        handle.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: isBefore ? "하산 후로 이동" : "산행 전으로 이동") { [weak self] _ in
+                self?.moveExtra(origin: index, destination: target) ?? false
+            },
+        ]
+        stopReorder.attach(to: handle)
+        return handle
+    }
+
+    /// 추가한 장소를 `origin`에서 빼서 `destination` 자리에 넣는다. 산행 4단계 사이로 떨어지면 가까운 쪽(앞 또는 뒤)으로 붙인다.
+    @discardableResult
+    private func moveExtra(origin: Int, destination: Int) -> Bool {
+        let before = beforeIDs.filter { HallaExtras.resolve($0) != nil }
+        let after = afterIDs.filter { HallaExtras.resolve($0) != nil }
+        let stageCount = planner.stages(for: course).count
+        var items: [ScheduleItem] = before.map { .extra($0) } + Array(repeating: .stage, count: stageCount) + after.map { .extra($0) }
+        guard items.indices.contains(origin), items.indices.contains(destination), origin != destination,
+              case .extra = items[origin] else { return false }
+        let moved = items.remove(at: origin)
+        items.insert(moved, at: destination)
+
+        var nextBefore: [String] = [], nextAfter: [String] = []
+        var stagesSeen = 0
+        for item in items {
+            switch item {
+            case .stage:
+                stagesSeen += 1
+            case .extra(let id):
+                if stagesSeen * 2 < stageCount { nextBefore.append(id) } else { nextAfter.append(id) }
+            }
+        }
+        let changedSide = nextBefore.count != before.count
+        beforeIDs = nextBefore
+        afterIDs = nextAfter
+        refresh()
+        if changedSide { toast(nextBefore.count > before.count ? "산행 전으로 옮겼어요." : "하산 후로 옮겼어요.") }
+        return true
     }
 
     /// 저장한 장소(좋아요)를 산행 전이나 하산 후에 넣는 버튼과 목록.
@@ -317,6 +413,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
             button.addAction(UIAction { [weak self] _ in
                 if isBefore { self?.beforeIDs.append(entry.id) } else { self?.afterIDs.append(entry.id) }
                 self?.refresh()
+                self?.toast(isBefore ? "산행 전 코스에 추가했어요." : "하산 후 코스에 추가했어요.")
             }, for: .touchUpInside)
             return button
         }
