@@ -87,9 +87,9 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // 코스별 실사진이 아닌 계절 테마로, 시트를 펼치거나 접어도 같은 배경을 유지한다.
-        let backgrounds = ["HallaSpring", "HallaSummer", "HallaAutumn", "HallaWinter"]
-        backgroundImageView.image = UIImage(named: backgrounds.randomElement() ?? "HallaSpring")
+        // 로딩 중이거나 오프라인일 때도 한라산 테마를 유지한다.
+        _ = TravelBackground.show("hallasan", in: backgroundImageView,
+                                  fallbackImage: UIImage(named: "HallaSpring"), allowsTimeFallback: false)
         backgroundImageView.accessibilityLabel = "한라산 등산 테마 예시 이미지"
         eyebrowLabel?.text = "한라산 · 제주 중앙"
         titleLabel.text = "구름 위로 오르는 한라산"
