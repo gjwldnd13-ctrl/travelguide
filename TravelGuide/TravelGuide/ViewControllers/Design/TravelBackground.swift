@@ -55,11 +55,11 @@ enum TravelBackground {
         }
     }
 
-    static func show(_ group: String, in view: UIImageView, place: Place? = nil,
+    static func show(_ group: String, in view: UIImageView, place: Place? = nil, fallbackImage: UIImage? = nil,
                      onActual: (() -> Void)? = nil) -> Task<Void, Never> {
         view.contentMode = .scaleAspectFill
         view.clipsToBounds = true
-        view.image = place?.image ?? UIImage(named: "ArtCoast")
+        view.image = fallbackImage ?? place?.image ?? UIImage(named: "ArtCoast")
         view.accessibilityLabel = "제주 분위기 예시 이미지"
         return Task { [weak view] in
             if let place, let url = PlacePhoto.actualURL(place), let actual = await PlacePhoto.load(url) {
