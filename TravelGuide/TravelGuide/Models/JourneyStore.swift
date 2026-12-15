@@ -54,7 +54,7 @@ final class JourneyStore {
         items[.course, default: []].compactMap { item in
             guard let data = item.value(forKey: "course") as? Data,
                   let course = try? JSONDecoder().decode(SavedCourse.self, from: data),
-                  isAvailable(course) else { return nil }
+                  course.halla != nil || !course.ids.isEmpty else { return nil }
             return course
         }
     }
@@ -78,11 +78,55 @@ final class JourneyStore {
                 try context.save()
                 items[kind]?.remove(at: index)
             } else {
+                if kind == .course {
+                    guard let course, course.key == id else { return }
+                    saveCourse(course)
+                    return
+                }
                 let item = try insert(kind, id: id, course: course)
                 try context.save()
                 items[kind, default: []].append(item)
             }
         } catch { handle(error) }
+    }
+
+    static let courseLimit = 30
+
+    // 코스 ID와 경유지 구성을 분리해 순서 변경 및 복제 후에도 원본을 식별한다.
+    @discardableResult
+    func saveCourse(_ course: SavedCourse, replacing oldest: SavedCourse? = nil, restoring: Bool = false) -> Bool {
+        guard errorMessage == nil else { return false }
+        // 삭제 복원과 이름 변경은 카탈로그에서 사라진 장소의 ID까지 보존한다.
+        if !isAvailable(course) {
+            guard !course.ids.isEmpty, course.halla == nil,
+                  restoring || courses.contains(where: { $0.key == course.key && $0.matchesRoute(course) }) else { return false }
+        }
+        var list = items[.course, default: []]
+        do {
+            let payload = try JSONEncoder().encode(course)
+            if let item = list.first(where: { $0.value(forKey: "itemID") as? String == course.key }) {
+                item.setValue(payload, forKey: "course")
+            } else {
+                if list.count >= Self.courseLimit {
+                    guard let oldest, let index = list.firstIndex(where: {
+                        $0.value(forKey: "itemID") as? String == oldest.key
+                    }) else { return false }
+                    context.delete(list.remove(at: index))
+                }
+                list.append(try insert(.course, id: course.key, course: course))
+            }
+            try context.save()
+            items[.course] = list
+            return true
+        } catch {
+            handle(error)
+            return false
+        }
+    }
+
+    func removeCourse(_ course: SavedCourse) {
+        guard courses.contains(where: { $0.key == course.key }) else { return }
+        toggle(.course, id: course.key, course: course)
     }
 
     func clear() {

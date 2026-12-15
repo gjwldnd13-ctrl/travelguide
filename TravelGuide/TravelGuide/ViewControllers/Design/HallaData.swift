@@ -141,6 +141,7 @@ struct HallaPlanner {
     let data: HallaDataSource
     var goal: HallaGoal
     var startHour: Int
+    var startMinute = 0
     var isActivePace = false
     var season: HallaSeason = .current()
 
@@ -150,7 +151,7 @@ struct HallaPlanner {
 
     func entry(for course: HallaCourse) -> HallaEntry {
         let gate = Self.minutes(course.gate[season.rawValue])
-        let start = startHour * 60
+        let start = startHour * 60 + startMinute
         let open = Self.minutes(season.opening)
         let left = gate - start
         let reachTop = start + course.upMinutes
@@ -163,7 +164,7 @@ struct HallaPlanner {
 
     /// 코스의 4단계 일정. 시각은 출발 시각에 오르는 시간과 왕복 시간을 더해 계산한다.
     func stages(for course: HallaCourse) -> [HallaStage] {
-        let start = startHour * 60
+        let start = startHour * 60 + startMinute
         let index = season.rawValue
         return [
             HallaStage(name: course.trailhead, note: "출발 \(Self.clock(start))", art: course.art),
