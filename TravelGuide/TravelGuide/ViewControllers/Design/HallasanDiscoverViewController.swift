@@ -94,6 +94,12 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         eyebrowLabel?.text = "한라산 · 제주 중앙"
         titleLabel.text = "구름 위로 오르는 한라산"
         updateHero()
+        NotificationCenter.default.addObserver(self, selector: #selector(catalogUpdated(_:)),
+                                               name: PlaceCatalog.didChange, object: nil)
+    }
+
+    @objc private func catalogUpdated(_ notification: Notification) {
+        if course.requiresReservation { reloadSheet() }
     }
 
     private func updateHero() {
@@ -242,11 +248,18 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     private func reservationBlock(_ course: HallaCourse) -> UIView {
         var views: [UIView] = [blockTitle("등반 예약")]
         if course.requiresReservation {
+            let access = PlaceCatalog.shared.byID["jeju-hallasan-\(course.id)"]?.trailAccess
+            if data.isDemo { views.append(note("날짜별 잔여 인원은 시연용입니다. 실제 인원은 공식 예약현황에서 확인하세요.")) }
             views.append(daySelector())
-            if let left = data.remaining(for: course, dayOffset: dayOffset, date: today), let quota = course.quota {
+            if let left = data.remaining(for: course, dayOffset: dayOffset, date: today), let quota = access?.dailyQuota ?? course.quota {
                 views.append(meter(left: left, total: quota,
                                    title: left > 0 ? "신청 가능 \(left.formatted())명 남음" : "이 날은 예약이 마감됐어요",
                                    detail: "\(dayLabel(dayOffset)) · 하루 정원 \(quota.formatted())명"))
+            }
+            let address = access?.statusURL ?? "https://visithalla.jeju.go.kr/reservation/status.do?language=ko_KR"
+            if let url = URL(string: address),
+               url.scheme == "https", url.host == "visithalla.jeju.go.kr" {
+                views.append(reservationButton("공식 예약현황 확인", destination: url))
             }
             views.append(reservationButton("한라산 탐방 예약하기"))
             views.append(bulletList([
@@ -334,6 +347,33 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func parkingBlock(_ course: HallaCourse) -> UIView {
         var views: [UIView] = [blockTitle("주차장 정보")]
+        let catalog = PlaceCatalog.shared
+        let trailID = "jeju-hallasan-\(course.id)"
+        if let parkingID = catalog.byID[trailID]?.trailAccess?.parkingPlaceId {
+            let lots = catalog.places.filter {
+                $0.trailPlaceId == trailID && $0.category == "parking" && $0.parkingCapacity != nil
+            }.sorted {
+                ($0.id == parkingID ? 0 : 1, $0.name) < ($1.id == parkingID ? 0 : 1, $1.name)
+            }
+            for lot in lots {
+                guard let total = lot.parkingCapacity else { continue }
+                let primary = lot.id == parkingID
+                let title = primary ? lot.name : "대체 · \(lot.name)"
+                let name = JejuUI.label(title, size: 14, weight: .heavy, color: palette.ink, lines: 0)
+                let fee = lot.parkingFee?.type == "free" ? " · 무료" : ""
+                let text = "총 \(total)대\(fee) · 실시간 빈자리 미제공\n\(lot.address)"
+                let detail = JejuUI.label(text, size: 12, color: palette.muted, lines: 0)
+                views.append(innerBox(JejuUI.stack(.vertical, spacing: 4, [name, detail]), padding: 12))
+                if let hours = lot.parkingFee?.paidHoursNote { views.append(note(hours)) }
+                if !primary, let location = lot.openingHours.note { views.append(note(location)) }
+            }
+            if !lots.isEmpty { return block(views) }
+        }
+        // 구버전 캐시에는 정상 코스 주차장 연결이 없어 시연용 면수를 표시하지 않는다.
+        if course.requiresReservation {
+            views.append(note("주차장 정보를 확인할 수 없어요. 공식 안내를 확인해 주세요."))
+            return block(views)
+        }
         for (index, lot) in course.lots.enumerated() {
             let left = data.parkingLeft(for: course, lotIndex: index, startHour: planner.startHour, date: today) ?? 0
             let share = lot.total > 0 ? Double(left) / Double(lot.total) : 0
@@ -541,10 +581,10 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     /// 시안의 `hl-link`. 파란 바탕의 전체 너비 버튼으로 예약 사이트를 연다.
-    private func reservationButton(_ title: String) -> UIView {
-        var config = UIButton.Configuration.filled()
+    private func reservationButton(_ title: String, destination: URL? = nil) -> UIView {
+        var config = destination == nil ? UIButton.Configuration.filled() : .tinted()
         config.baseBackgroundColor = UIColor(hex: 0x3049D8)
-        config.baseForegroundColor = .white
+        config.baseForegroundColor = destination == nil ? .white : UIColor(hex: 0x3049D8)
         config.cornerStyle = .large
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)
         var text = AttributedString(title)
@@ -555,7 +595,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         button.heightAnchor.constraint(equalToConstant: 52).isActive = true
         button.accessibilityTraits = .link
         button.addAction(UIAction { [weak self] _ in
-            if let url = self?.reservationURL { UIApplication.shared.open(url) }
+            if let url = destination ?? self?.reservationURL { UIApplication.shared.open(url) }
         }, for: .touchUpInside)
         return button
     }
