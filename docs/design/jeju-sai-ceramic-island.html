@@ -20,8 +20,8 @@ a{color:inherit;text-decoration:none}
 .shell[data-screen="route-weather"]{background:#141d32;color:#f3f6ff}
 .shell[data-screen="home"]{padding:0}
 .top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:max(14px,env(safe-area-inset-top)) 20px 8px}
-.brand{font-size:19px;font-weight:900;letter-spacing:-.065em;display:flex;align-items:center;gap:6px}
-.brand-mark{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;background:#ffab6e;border:1px solid #1c1a24;border-radius:38% 38% 16% 38%;transform:rotate(-8deg)}
+.brand{font-size:20px;font-weight:900;letter-spacing:-.06em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand-mark{position:relative;display:grid;place-items:center;flex:none;width:30px;height:30px;background:#ffab6e;border:1px solid #1c1a24;border-radius:38% 38% 16% 38%;transform:rotate(-8deg)}
 .brand-mark i{width:56%;height:28%;margin-top:16%;border-radius:80% 80% 12% 12%;background:#1c1a24;transform:rotate(-12deg)}
 .brand-mark::after{content:"";position:absolute;top:22%;right:22%;width:13%;height:13%;border-radius:50%;background:#1c1a24}
 .icon{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0 9px;border:1px solid #82746645;border-radius:50%;background:#ffffff12;color:inherit;font-size:21px}
@@ -143,8 +143,6 @@ h1[tabindex="-1"]:focus{outline:none}
 .immersion-head,.flow-dock{position:relative;z-index:2}
 .immersion-head{padding:max(18px,env(safe-area-inset-top)) 18px 0}
 .rail{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
-.rail .brand{font-size:15px;letter-spacing:-.045em}
-.rail .brand-mark{width:22px;height:22px;box-shadow:0 1px 6px #0d161b55}
 .rail .icon,.route-reset{background:#161e2da8;border-color:#fff5}
 .rail .icon{font-size:17px;text-align:center}
 .location{margin:0 0 5px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.02em;text-shadow:0 1px 5px #151312bf}
@@ -245,7 +243,6 @@ body[data-atlas-theme="dark"] .shell[data-screen="saved"]{background:#172330;col
 body[data-atlas-theme="dark"] .shell[data-screen="saved"] .saved-card{background:#223445;color:#fff5e7}
 .rail-brand{text-align:center}
 .immersion-head .plan-bar{margin:0 0 10px}
-.rail .brand{white-space:nowrap}
 .flow-weather-note{font-size:12px;margin:4px 0 0;font-weight:650}
 .ice-particles i{width:5px;height:5px;background:#f3fcffbd;animation-duration:4s}
 .cool.hero[data-preview="snow"] .cover-art{filter:brightness(1.04) saturate(.55) hue-rotate(9deg)}
@@ -620,12 +617,7 @@ body[data-common-ui][data-atlas-theme] .shell:is([data-screen="mood"],[data-scre
 #setup .chat{display:flex;flex-direction:column;height:100%;padding:max(12px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
 #setup .chat-top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;margin-bottom:8px}
 #setup .chat-top{z-index:300}
-#setup .chat-top .brand{gap:9px;font-size:22px;letter-spacing:-.06em}
-#setup .chat-top .brand-mark{width:32px;height:32px;background:#ffab6e;border-radius:12px 12px 5px 12px}
 #setup .chat-hero{position:relative;flex:none;height:clamp(190px,36dvh,300px);overflow:hidden;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,#b8e2f2,#58a9c6)}
-#setup .chat-hero::before,#setup .chat-hero::after{content:"";z-index:0;position:absolute;left:50%;top:50%;border:1px solid #ffffff6b;border-radius:50%;transform:translate(-50%,-50%)}
-#setup .chat-hero::before{width:118%;height:92%}
-#setup .chat-hero::after{width:90%;height:68%}
 #setup .chat-sun{z-index:0;transition:opacity .4s ease;position:absolute;left:6%;top:24%;width:clamp(58px,17vw,76px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fff6c4,#fbe28a 70%);box-shadow:0 0 28px #fff3b88c}
 #setup .chat-art{z-index:1;position:absolute;left:54%;top:50%;width:min(74%,290px);max-height:112%;object-fit:contain;transform:translate(-50%,-48%);filter:drop-shadow(0 12px 12px #1a375c47);transition:width .35s ease}
 #setup .chat-chip{position:absolute;top:12px;z-index:3;display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid #cdd8dc;border-radius:99px;background:#fffdf7;font-size:11px;font-weight:850}
@@ -659,12 +651,12 @@ body[data-common-ui][data-atlas-theme] .shell:is([data-screen="mood"],[data-scre
 #setup .chat-hero[data-sky="clear"] .chat-sun{animation:chat-glow 3s ease-in-out infinite alternate}
 #setup .chat-weather-touch{position:absolute;inset:0;z-index:4;width:100%;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer}
 #setup .chat-weather-touch:focus-visible{outline-offset:-4px}
-#setup .chat-clouds,#setup .chat-fall,#setup .chat-streams{position:absolute;inset:0;pointer-events:none;display:none}
+#setup .chat-clouds,#setup .chat-fall,#setup .chat-leaves{position:absolute;inset:0;pointer-events:none;display:none}
 #setup .chat-clouds{z-index:0}
-#setup .chat-fall,#setup .chat-streams{z-index:2}
+#setup .chat-fall,#setup .chat-leaves{z-index:2}
 #setup .chat-hero:is([data-sky="cloud"],[data-sky="rain"],[data-sky="snow"]) .chat-clouds,
 #setup .chat-hero:is([data-sky="rain"],[data-sky="snow"]) .chat-fall,
-#setup .chat-hero:is([data-sky="fog"],[data-windy]) .chat-streams{display:block}
+#setup .chat-hero[data-windy] .chat-leaves{display:block}
 #setup .chat-clouds i{position:absolute;left:8%;top:29%;width:76px;height:18px;border-radius:20px;background:#eff6fb;opacity:.82;animation:chat-drift 4s ease-in-out infinite alternate}
 #setup .chat-clouds i:nth-child(2){left:72%;top:38%;transform:scale(1.2);animation-delay:-2s}
 #setup .chat-clouds i:nth-child(3){left:47%;top:14%;transform:scale(.65);animation-delay:-1s}
@@ -672,21 +664,26 @@ body[data-common-ui][data-atlas-theme] .shell:is([data-screen="mood"],[data-scre
 #setup .chat-clouds i::before{left:13px;width:30px;height:25px}
 #setup .chat-clouds i::after{left:34px;width:25px;height:19px}
 #setup .chat-hero[data-sky="rain"] .chat-clouds{opacity:.6}
-#setup .chat-fall i{position:absolute;top:var(--y);left:var(--x);width:1.5px;height:18px;border-radius:2px;background:#e8f1fbcc;animation:chat-rain var(--d) linear infinite;animation-delay:var(--l)}
-#setup .chat-hero[data-sky="snow"] .chat-fall i{width:var(--size);height:var(--size);border-radius:50%;background:#fff;animation:chat-snow calc(var(--d) * 3.6) linear infinite;animation-delay:var(--l)}
-#setup .chat-streams i{position:absolute;left:6%;top:33%;width:29%;height:15px;border:solid #f4faffb3;border-width:0 0 2px;border-radius:50%;animation:chat-drift 1.8s ease-in-out infinite alternate}
-#setup .chat-streams i:nth-child(2){left:64%;top:50%;animation-delay:-1s}
-#setup .chat-streams i:nth-child(3){left:16%;top:73%;animation-delay:-.6s}
-#setup .chat-hero[data-sky="fog"] .chat-streams i{width:48%;border:0;background:#eef6fa77;filter:blur(5px);animation-duration:5s}
+#setup .chat-hero{--slant:12%;--tilt:-7deg}
+#setup .chat-hero[data-windy]{--slant:34%;--tilt:-21deg}
+#setup .chat-fall i{position:absolute;top:var(--y);left:var(--x);width:calc(var(--size)*.4);height:calc(var(--size)*3);background:#daf5ff;opacity:.85;clip-path:polygon(50% 0,100% 85%,90% 96%,50% 100%,10% 96%,0 85%);animation:chat-rain var(--d) linear infinite;animation-delay:var(--l)}
+#setup .chat-hero[data-sky="snow"] .chat-fall i{width:var(--size);height:var(--size);clip-path:none;border-radius:50%;background:white;animation:chat-snow calc(var(--d)*5) ease-in-out infinite;animation-delay:var(--l)}
+#setup .chat-leaves i{position:absolute;top:var(--y);left:var(--x);width:17px;height:9px;background:#c6e97b;border-radius:100% 0 100% 0;animation:chat-leaf var(--d) linear infinite;animation-delay:var(--l)}
+#setup .chat-leaves i:nth-child(3n+2){background:#ffcf69}
+#setup .chat-leaves i:nth-child(3n){background:#8acc63}
+#setup .chat-leaves i::after{content:"";position:absolute;inset:47% 15% auto 10%;height:1px;background:#54722cb8;transform:rotate(-19deg)}
+#setup .chat-hero[data-sky="fog"]::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(transparent 12%,#ffffff78 36%,transparent 54%,#ffffff78 70%,transparent);animation:chat-mist 5s ease-in-out infinite alternate}
+@keyframes chat-mist{from{translate:0 -12px}to{translate:0 12px}}
+@keyframes chat-leaf{0%{left:-6%;transform:translateY(0) rotate(-20deg)}33%{transform:translateY(-24px) rotate(55deg)}68%{transform:translateY(16px) rotate(-15deg)}100%{left:105%;transform:translateY(-18px) rotate(40deg)}}
 #setup .chat-live{display:inline-block;width:6px;height:6px;margin-right:2px;border-radius:50%;background:#2fb26a}
 @keyframes chat-glow{from{opacity:.78}to{opacity:1;box-shadow:0 0 38px #fff2ac}}
 @keyframes chat-drift{from{translate:-10px}to{translate:15px}}
-@keyframes chat-rain{from{top:-14%;transform:translateX(8px) rotate(12deg)}to{top:108%;transform:translateX(-14px) rotate(12deg)}}
-@keyframes chat-snow{from{top:-12%;transform:translateX(-9px)}to{top:108%;transform:translateX(14px)}}
+@keyframes chat-rain{from{top:-12%;margin-left:calc(var(--slant)*-.5);rotate:var(--tilt)}to{top:108%;margin-left:calc(var(--slant)*.5);rotate:var(--tilt)}}
+@keyframes chat-snow{0%{top:-10%;margin-left:calc(var(--slant)*-.5)}30%{translate:16px}70%{translate:-16px}100%{top:105%;margin-left:calc(var(--slant)*.5)}}
 #setup button:focus-visible,#setup input:focus-visible{outline:3px solid #7d91ff;outline-offset:2px}
 @keyframes chat-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes chat-dot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
-@media(prefers-reduced-motion:reduce){#setup *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#setup *,#setup .chat-hero::after{animation:none!important;transition:none!important}}
 
 /* Shared navigation and the personalized home panel. */
 body{--journey-nav-height:calc(61px + env(safe-area-inset-bottom));--journey-content-height:calc(100dvh - var(--journey-nav-height))}
@@ -931,10 +928,12 @@ li.hl-after.dragging{position:relative;z-index:5;cursor:grabbing;background:var(
 .sv-mini{min-height:36px;padding:0 12px;border:1px solid var(--journey-line);border-radius:10px;background:var(--journey-option);color:inherit;font:inherit;font-size:12px;font-weight:850}
 .sv-rename{display:grid;gap:6px;margin:12px 0;font-size:12px;font-weight:850}
 .sv-rename input{min-height:44px;padding:0 12px;border:1px solid var(--journey-line);border-radius:12px;font:inherit;font-size:15px}
-.my2-taste{display:grid;gap:10px}
+.my2-taste{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.my2-taste .sv-chips{flex-wrap:nowrap;min-width:0;overflow-x:auto}
+.my2-taste .sv-chip.fixed{display:inline-flex;align-items:center;white-space:nowrap;flex:none}
 .my2-loc{margin:0;font-size:13px;font-weight:850;color:#2f5b29}
 .my2-warn{margin:0;padding:8px 10px;border-radius:10px;background:#ffe3df;color:#c0261a;font-size:12px;font-weight:850}
-.my2-next{margin:0;padding:9px 12px;border-radius:10px;background:#e8ebff;color:#3049d8;font-size:12.5px;font-weight:850}
+.my2-next{margin:0;padding:9px 12px;border-radius:10px;background:#ffe4ec;color:#3049d8;font-size:12.5px;font-weight:850}
 .my2 .sv-cta{width:100%}
 .my-stats button{display:grid;gap:2px;padding:12px 6px;border:1px solid var(--journey-line);border-radius:14px;background:var(--journey-card);color:inherit;font:inherit;text-align:center}
 .my-stats button strong{font-size:22px}.my-stats button span{font-size:11.5px;color:var(--journey-muted)}
@@ -965,7 +964,7 @@ body[data-atlas-theme="dark"] .sv-badge.h{background:#4a3020;color:#ffc9a0}
 body[data-atlas-theme="dark"] .sv-ok{background:#1f3a2c;color:#9fe0b4}
 body[data-atlas-theme="dark"] :is(.sv-card,.my2) :is(.route-alert,.my2-warn){background:#4a2420;color:#ffb4a8}
 body[data-atlas-theme="dark"] .my2-loc{color:#9fe0b4}
-body[data-atlas-theme="dark"] .my2-next{background:#26325f;color:#c7d4ff}
+body[data-atlas-theme="dark"] .my2-next{background:#482838;color:#c7d4ff}
 body[data-atlas-theme="dark"] .sv-btns button{background:#1d303c}
 body[data-atlas-theme="dark"] .sv-btns .sv-go{background:#ff9f66;color:#2b1a0d}
 body[data-atlas-theme="dark"] .sv-menu{background:#1d303c}
@@ -1037,7 +1036,7 @@ body[data-atlas-theme="dark"] .sv-menu{background:#243947;border-color:#5f7b8b;b
 .my-row strong{font-size:14px}
 .my-row small{font-size:11px;color:var(--journey-muted)}
 .my-row i{font-style:normal;font-size:20px;opacity:.55}
-.my-empty{margin:0;font-size:12px;color:var(--journey-muted)}
+.my-empty{margin:0;text-align:center;font-size:12px;color:var(--journey-muted)}
 .my-notes{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:12px;line-height:1.5;color:var(--journey-muted)}
 .my-notes b{margin-right:4px;color:var(--journey-ink)}
 .journey-test-data{display:grid;gap:8px;padding:12px;border:1px solid var(--journey-line);border-radius:13px;background:var(--journey-card)}
@@ -1123,8 +1122,7 @@ body[data-atlas-theme="dark"] .journey-embed{
 /* Discover page, matching the Jeju Sai discover tab. */
 .dc-page{padding-bottom:24px}
 .dc-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin-bottom:6px;color:var(--journey-ink,inherit)}
-.dc-head .brand{justify-self:center;font-size:15px;letter-spacing:-.045em;white-space:nowrap}
-.dc-head .brand-mark{width:22px;height:22px}
+.dc-head .brand{justify-self:center}
 .dc-eyebrow{margin:14px 0 0;color:#f47a31;font-size:11px;letter-spacing:.16em;font-weight:950}
 .dc-headline{margin:8px 0 5px;font-size:clamp(1.7rem,7.4vw,2.2rem);font-weight:930;line-height:1.2;letter-spacing:-.07em}
 .dc-info{margin:0;font-size:12px;color:var(--journey-muted)}
@@ -1367,7 +1365,7 @@ const I18N_ROWS = [
 ["지역의 맛을 발견해요","Discover local flavors","地域の味を発見"],["천천히 쉬어가는 여행","A slow, restful trip","ゆっくり休む旅"],["제주 자연과 가까이","Close to Jeju nature","済州の自然を身近に"],["동네와 이야기를 만나요","Meet the neighborhood and its stories","街と物語に出会う"],
 // ---- my / saved / notices
 ["내 활동 요약","My activity summary","アクティビティの概要"],["저장한 코스 ","Saved courses","保存したコース"],["좋아요한 장소","Liked places","いいねした場所"],["좋아요한 장소가 없어요. 발견에서 ♡를 눌러 보세요.","No liked places yet. Tap ♡ in Discover.","いいねした場所はありません。発見で♡を押してみてください。"],
-["최근 저장한 코스","Recently saved courses","最近保存したコース"],["아직 저장한 코스가 없어요. 코스 화면에서 ♡를 눌러 저장해 보세요.","No saved courses yet. Tap ♡ on the course screen to save one.","まだ保存したコースがありません。コース画面で♡を押して保存してみてください。"],
+["최근 저장한 코스","Recently saved courses","最近保存したコース"],["아직 저장한 코스가 없어요.","No saved courses yet.","まだ保存したコースがありません。"],["코스 화면에서 ♡를 눌러 저장해 보세요.","Tap ♡ on the course screen to save one.","コース画面で♡を押して保存してみてください。"],
 ["여행 취향","Travel taste","旅の好み"],["여행 권역","Travel region","旅行地域"],["자주 여행하는 지역","Region you often visit","よく旅行する地域"],["상세 정보 보기","See details","詳細を見る"],
 ["꼭 확인해 주세요","Please check","必ずご確認ください"],["저장 위치","Where it's saved","保存場所"],
 ["장소의 운영 시간과 설명은 시연용 예시예요. 방문 전에 공식 안내를 확인해 주세요.","Opening hours and descriptions are demo samples. Please check official info before visiting.","営業時間と説明はデモ用サンプルです。訪問前に公式案内をご確認ください。"],
@@ -1446,7 +1444,7 @@ const I18N_ROWS2 = [
 ["🚌 대중교통","🚌 Public transit","🚌 公共交通"],["🚙 자동차","🚙 Car","🚙 車"],["🚙 렌터카","🚙 Car","🚙 車"],["🚲 자전거","🚲 Bicycle","🚲 自転車"],["🚶 도보","🚶 Walk","🚶 徒歩"],
 // ---- chat onboarding
 ["제주 사는 친구 · 방금","A friend living in Jeju · just now","済州に住む友だち · たった今"],["오늘 어떤 제주를 만날까요?","Which Jeju will you meet today?","今日はどんな済州に出会いますか?"],
-["어디든 좋은 날이야.","It's a good day to go anywhere.","どこへ行ってもいい日だよ。"],["오늘은 뭐 하고 싶어?","What do you want to do today?","今日は何がしたい?"],["비 오는 날에도 갈 곳은 많아.","There's plenty to do even on rainy days.","雨の日でも行く場所はたくさんあるよ。"],["눈 오는 날에도 갈 곳은 많아.","There's plenty to do even on snowy days.","雪の日でも行く場所はたくさんあるよ。"],
+["오늘은 뭐 하고 싶어?","What do you want to do today?","今日は何がしたい?"],["구름이 많아도 갈 곳은 많아.","There are plenty of places to go even on cloudy days.","曇りの日でも行ける場所はたくさんあるよ。"],["비 오는 날에도 갈 곳은 많아.","There's plenty to do even on rainy days.","雨の日でも行く場所はたくさんあるよ。"],["눈 오는 날에도 갈 곳은 많아.","There's plenty to do even on snowy days.","雪の日でも行く場所はたくさんあるよ。"],
 ["걷고 싶어","I want to walk","歩きたい"],["맛있는 거","Something tasty","おいしいもの"],["쉬고 싶어","I want to rest","休みたい"],["있어","I have one","あるよ"],["없어, 뚜벅이야","No, I'm on foot","ないよ、徒歩だよ"],["차는 있어?","Do you have a car?","車はある?"],["좋아, 기억해 둘게.","Got it, I'll remember.","わかった、覚えておくね。"],
 ["다 기억해 둘게.","I'll remember it all.","全部覚えておくね。"],["이제 지도에서 가고 싶은 쪽을 골라 봐.","Now pick the side you want to go on the map.","さあ、地図で行きたい方を選んでね。"],["지도 열기 →","Open map →","地図を開く →"],["지도 열기","Open map","地図を開く"],["다시 답하기","Answer again","もう一度答える"],["대화 초기화","Restart conversation","会話をやり直す"],
 ["알려줘서 고마워! 참고할게.","Thanks for telling me! I'll keep it in mind.","教えてくれてありがとう！参考にするね。"],["지난번에 답해 준 걸 기억하고 있어.","I remember your answers from last time.","前回の答えを覚えているよ。"],["바로 지도로 갈까?","Shall we go straight to the map?","すぐ地図へ行こうか?"],
@@ -1462,7 +1460,7 @@ const I18N_ROWS3 = [
 ["자전거 탈 거야","I'll ride a bike","自転車で行くよ"],
 ["서귀포시 표선면 남조로 1487-73 인근","Near 1487-73 Namjo-ro, Pyoseon-myeon, Seogwipo","西帰浦市 表善面 南朝路 1487-73付近"],["제주시 구좌읍 비자숲길 55","55 Bijasup-gil, Gujwa-eup, Jeju City","済州市 旧左邑 ビジャスプギル 55"],["제주시 명림로 584","584 Myeongnim-ro, Jeju City","済州市 明林路 584"],["제주시 한림읍 용금로 883-5","883-5 Yonggeum-ro, Hallim-eup, Jeju City","済州市 翰林邑 龍金路 883-5"],["제주시 일주동로 17","17 Iljudong-ro, Jeju City","済州市 一周東路 17"],["서귀포시 성산읍 서성일로1168번길 89-17","89-17 Seoseongil-ro 1168beon-gil, Seongsan-eup, Seogwipo","西帰浦市 城山邑 西城一路1168番道 89-17"],["서귀포시 남성중로153번길 15","15 Namseongjung-ro 153beon-gil, Seogwipo","西帰浦市 南城中路153番道 15"],["제주시 애월읍 일주서로 6111","6111 Iljuseo-ro, Aewol-eup, Jeju City","済州市 涯月邑 一周西路 6111"],["제주시 애월읍 일주서로 7213","7213 Iljuseo-ro, Aewol-eup, Jeju City","済州市 涯月邑 一周西路 7213"],["서귀포시 중산간동로 8353","8353 Jungsangandong-ro, Seogwipo","西帰浦市 中山間東路 8353"],
 ["반일","Half day","半日"],["추천","Recommended","おすすめ"],["노을 ↗","Sunset ↗","夕焼け ↗"],["노을","Sunset","夕焼け"],["제주 해안 풍경","Jeju coastal scenery","済州の海岸風景"],["오늘은 어떤 제주를","Which Jeju would you","今日はどんな済州に"],["만나고 싶나요?","like to meet today?","出会いたいですか?"],
-["바람 잔잔","calm wind","風は穏やか"],["바람 약간","light wind","やや風あり"],["바람 강함","strong wind","風が強い"],["바람도 잔잔해.","The wind is calm too.","風も穏やかだよ。"],["바람이 꽤 불어.","It's quite windy.","風がかなり強いよ。"],["그래도 다니기엔 괜찮아.","Still fine for getting around.","それでも出歩くには大丈夫だよ。"],["우산은 챙겼지?","Did you bring an umbrella?","傘は持った?"],["길이 미끄러울 수 있어.","Roads may be slippery.","道が滑りやすいかも。"],
+["바람 잔잔","calm wind","風は穏やか"],["바람 약간","light wind","やや風あり"],["바람 강함","strong wind","風が強い"],["바람도 잔잔해.","The wind is calm too.","風も穏やかだよ。"],["바람이 꽤 불어.","It's quite windy.","風がかなり強いよ。"],["천천히 움직여 보자.","Let’s take it slow.","ゆっくり行こう。"],["그래도 다니기엔 괜찮아.","Still fine for getting around.","それでも出歩くには大丈夫だよ。"],["우산은 챙겼지?","Did you bring an umbrella?","傘は持った?"],["길이 미끄러울 수 있어.","Roads may be slippery.","道が滑りやすいかも。"],
 // ---- atlas (map page)
 ["◎ 실시간 날씨","◎ Live weather","◎ リアルタイム天気"],["◎ 실시간 날씨 · GPS","◎ Live weather · GPS","◎ リアルタイム天気 · GPS"],["◎ 실시간 평균","◎ Live average","◎ リアルタイム平均"],["실시간 날씨","Live weather","リアルタイム天気"],
 ["♡  코스 저장","♡  Save course","♡  コース保存"],["♥  코스 저장됨","♥  Course saved","♥  コース保存済み"],
@@ -1599,7 +1597,7 @@ const I18N_TOKENS4 = [
     return parts.join(" ");
   };
   const skyWord = {
-    "맑아": ["it's clear","晴れ"], "구름이 많아": ["it's cloudy","曇り"], "비가 와": ["it's raining","雨"], "눈이 와": ["it's snowing","雪"],
+    "맑아": ["it's clear","晴れ"], "흐려": ["it's cloudy","曇り"], "구름이 조금 있어": ["it's partly cloudy","晴れ時々曇り"], "안개가 끼었어": ["it's foggy","霧"], "비가 와": ["it's raining","雨"], "눈이 와": ["it's snowing","雪"],
   };
   // rules: [regex, (match, L, tr) => string]
   const RULES = [
@@ -1676,7 +1674,9 @@ const I18N_TOKENS4 = [
     [/^(.+) 분위기 이미지$/, (m,L,tr) => L==="en" ? `${tr(m[1])} mood image` : `${tr(m[1])}の雰囲気画像`],
     [/^(.+) 콘셉트 이미지$/, (m,L,tr) => L==="en" ? `${tr(m[1])} concept image` : `${tr(m[1])}のコンセプト画像`],
     [/^(.+) 코스 · 플랜 ([AB])$/, (m,L,tr) => `${tr(m[1])} · ${L==="en"?"Plan":"プラン"} ${m[2]}`],
-    [/^오늘 (.+?)[은는] (맑아|구름이 많아|비가 와|눈이 와)\.\n(.+)$/, (m,L,tr) => L==="en"
+    [/^오늘 (.+?)[은는] 날씨를 확인 중이야\.$/, (m,L,tr)=>L==="en"?`I'm checking today's weather in ${tr(m[1])}.`:`今日の${tr(m[1])}の天気を確認中だよ。`],
+    [/^오늘 (.+?)[은는] 날씨를 확인하지 못했어\.$/, (m,L,tr)=>L==="en"?`I couldn't check today's weather in ${tr(m[1])}.`:`今日の${tr(m[1])}の天気を確認できなかったよ。`],
+    [/^오늘 (.+?)[은는] (맑아|흐려|구름이 조금 있어|안개가 끼었어|비가 와|눈이 와)\.\n(.+)$/, (m,L,tr) => L==="en"
       ? `Today in ${tr(m[1])} ${skyWord[m[2]][0]}.\n${tr(m[3])}` : `今日の${tr(m[1])}は${skyWord[m[2]][1]}。\n${tr(m[3])}`],
     [/^(.+)에서 어디를 여행할까요\?$/, (m,L,tr) => L==="en" ? `Where in ${tr(m[1])} will you travel?` : `${tr(m[1])}ではどこを旅しますか?`],
     [/^(.+) 기준 · 날씨 기반 예시 장소$/, (m,L,tr) => L==="en" ? `${tr(m[1])} basis · weather-based sample places` : `${tr(m[1])}基準 · 天気に基づくサンプル場所`],
@@ -2630,7 +2630,13 @@ const referenceThemes = {
 const referenceRegions = {west:"제주 서부",east:"제주 동부",south:"제주 남부",north:"제주 북부"};
 const referenceTransport = {car:"🚙 자동차",bus:"🚌 대중교통",walk:"🚶 도보",bike:"🚲 자전거"};
 const onboardingKey = "jejusai-chat-onboarding-v1";
-const atlasMarkup = JSON.parse(document.querySelector("#atlas-source").textContent);
+const atlasMarkup = JSON.parse(document.querySelector("#atlas-source").textContent)
+  .replace("</head>", `<style>
+    .header-brand .brand, body[data-view="intro"] .header-brand .brand { font-size:20px;gap:8px;letter-spacing:-.06em;white-space:nowrap }
+    .header-brand .brand .brand-mark, body[data-view="intro"] .header-brand .brand-mark { width:30px;height:30px;background:#ffab6e;border-radius:38% 38% 16% 38% }
+    .header-brand .brand-mark i { width:56%;height:28%;margin-top:16% }
+    .header-brand .brand-mark::after { width:13%;height:13%;top:22%;right:22% }
+  </style></head>`);
 const onboardingArt = atlasMarkup.match(/class="atlas-overview-art" src="([^"]+)"/)[1];
 let onboardingStep = 0;
 const storedOnboarding = read(onboardingKey,null);
@@ -2660,7 +2666,7 @@ const chatRegions = {
   east:{label:"동부 · 성산/구좌",name:"성산",lat:33.462,lng:126.934},
   south:{label:"남부 · 서귀포/중문",name:"서귀포",lat:33.253,lng:126.561},
 };
-const chatWeather = {region:"west",sky:"clear",label:"맑음",temp:8,windText:"바람 잔잔",windy:false,live:false};
+const chatWeather = {region:"west",sky:"clear",label:"맑음",temp:8,windText:"바람 잔잔",windy:false,live:false,sample:true,failed:false};
 const chatParticle = (name,withBatchim,without) => name+((name.charCodeAt(name.length-1)-0xAC00)%28>0?withBatchim:without);
 function chatSkyFromCode(code, precipitation) {
   if([71,73,75,77,85,86].includes(code))return {sky:"snow",label:"눈"};
@@ -2672,10 +2678,11 @@ function chatSkyFromCode(code, precipitation) {
 function chatGreeting() {
   const area=chatRegions[chatWeather.region].name;
   const topic=chatParticle(area,"은","는");
+  if(chatWeather.sample)return chatWeather.failed ? `오늘 ${topic} 날씨를 확인하지 못했어.` : `오늘 ${topic} 날씨를 확인 중이야.`;
   const wind=chatWeather.windy?"바람이 꽤 불어.":"바람도 잔잔해.";
   return {
     clear:`오늘 ${topic} 맑아.\n${wind}`,
-    cloud:`오늘 ${topic} 구름이 많아.\n그래도 다니기엔 괜찮아.`,
+    cloud:`오늘 ${topic} ${chatWeather.label==="구름 조금"?"구름이 조금 있어":"흐려"}.\n그래도 다니기엔 괜찮아.`,
     fog:`오늘 ${topic} 안개가 끼었어.\n천천히 움직여 보자.`,
     rain:`오늘 ${topic} 비가 와.\n우산은 챙겼지?`,
     snow:`오늘 ${topic} 눈이 와.\n길이 미끄러울 수 있어.`,
@@ -2684,69 +2691,119 @@ function chatGreeting() {
 function chatFirstQuestion() {
   const all={walk:["걷고 싶어","activity"],food:["맛있는 거","food"],rest:["쉬고 싶어","wellness"],hill:["한라산 오르고 싶어","hallasan"]};
   const wet=chatWeather.sky==="rain"||chatWeather.sky==="snow";
+  if(chatWeather.sample)return {bot:["오늘은 뭐 하고 싶어?"],replies:[all.walk,all.food,all.rest,all.hill]};
   return wet
     ?{bot:["비 오는 날에도 갈 곳은 많아.\n오늘은 뭐 하고 싶어?"].map(text=>chatWeather.sky==="snow"?text.replace("비 오는 날에도","눈 오는 날에도"):text),replies:[all.rest,all.food,all.walk,all.hill]}
-    :{bot:["어디든 좋은 날이야.\n오늘은 뭐 하고 싶어?"],replies:[all.walk,all.food,all.rest,all.hill]};
+    :{bot:[chatWeather.label==="흐림"?"구름이 많아도 갈 곳은 많아.\n오늘은 뭐 하고 싶어?":"오늘은 뭐 하고 싶어?"],replies:[all.walk,all.food,all.rest,all.hill]};
 }
 function renderChatHero() {
   const hero=onboarding.querySelector(".chat-hero");
   if(!hero)return;
+  const greeting=chat.messages[0];
+  if(greeting?.lead){
+    greeting.text=chatGreeting();
+    const bubble=onboarding.querySelector(".chat-log .bubble.lead");
+    if(bubble)bubble.textContent=greeting.text;
+  }
+  const prompt=chat.messages.find(message=>message.themePrompt);
+  if(prompt){
+    prompt.text=chatFirstQuestion().bot[0];
+    const bubble=onboarding.querySelector(".chat-log .theme-prompt");
+    if(bubble)bubble.textContent=prompt.text;
+  }
   const region=chatRegions[chatWeather.region];
   hero.dataset.sky=chatWeather.sky;
   hero.toggleAttribute("data-windy",chatWeather.windy);
   hero.querySelector(".chat-chip.left").innerHTML=`<span aria-hidden="true">⌖</span> ${chatWeather.live?'<i class="chat-live" aria-hidden="true"></i>현재 위치 · ':""}${region.label}`;
-  const sample=chatWeather.live?"":" · 시연 값";
+  const sample=chatWeather.sample?" · 시연 값":"";
   hero.querySelector(".chat-chip.right").textContent=`${chatWeather.label} · ${chatWeather.temp}°C · ${chatWeather.windText}${sample}`;
 }
-function applyChatWeather(regionKey, current) {
-  const {sky,label}=chatSkyFromCode(current.weather_code,current.precipitation ?? 0);
-  const wind=Number(current.wind_speed_10m ?? 0);
-  Object.assign(chatWeather,{
-    region:regionKey,sky,label,live:true,
-    temp:Math.round(current.temperature_2m),
-    windy:wind>=8,
-    windText:wind>=8?"바람 강함":wind>=4?"바람 약간":"바람 잔잔",
-  });
-  onboardingPreferences.region=regionKey;
+let chatWatch=null, chatTimer, chatRequest, chatPoint=null;
+function stopChatWeather() {
+  if(chatWatch!==null)navigator.geolocation.clearWatch(chatWatch);
+  chatWatch=null;
+  clearTimeout(chatTimer);
+  chatRequest?.abort();
+  chatRequest=null;
+}
+async function refreshChatWeather(){
+  clearTimeout(chatTimer);
+  chatRequest?.abort();
+  const request=chatRequest=new AbortController();
+  const region=chatRegions[chatWeather.region];
+  const query=new URLSearchParams({latitude:chatPoint?.latitude??region.lat,longitude:chatPoint?.longitude??region.lng,timezone:"Asia/Seoul",current:"temperature_2m,weather_code,precipitation,wind_speed_10m",wind_speed_unit:"ms"});
+  const timeout=setTimeout(()=>request.abort(),7000);
+  try{
+    const response=await fetch("https://api.open-meteo.com/v1/forecast?"+query,{signal:request.signal});
+    if(!response.ok)throw Error("Weather unavailable");
+    const {current}=await response.json();
+    if(chatRequest!==request)return;
+    const {temperature_2m:temp,weather_code:code,wind_speed_10m:wind}=current;
+    if(![temp,code,wind].every(Number.isFinite))throw Error("Invalid weather");
+    Object.assign(chatWeather,chatSkyFromCode(code,current.precipitation??0),{
+      sample:false,temp:Math.round(temp),windy:wind>=8,
+      windText:wind>=8?"바람 강함":wind>=4?"바람 약간":"바람 잔잔"
+    });
+  }catch{
+    if(chatRequest!==request)return;
+    Object.assign(chatWeather,{sample:true,failed:true,sky:"clear",label:"맑음",temp:8,windy:false,windText:"바람 잔잔"});
+  }finally{clearTimeout(timeout);}
   renderChatHero();
+  chatTimer=setTimeout(refreshChatWeather,chatWeather.sample?60000:900000);
 }
-async function chatLocate() {
-  if(!navigator.geolocation)return false;
-  const coords=await new Promise(resolve=>navigator.geolocation.getCurrentPosition(position=>resolve(position.coords),()=>resolve(null),{timeout:6000,maximumAge:600000}));
-  if(!coords)return false;
-  const distance=region=>Math.hypot((region.lat-coords.latitude)*111,(region.lng-coords.longitude)*93);
-  const regionKey=Object.keys(chatRegions).reduce((best,key)=>distance(chatRegions[key])<distance(chatRegions[best])?key:best,"west");
-  const query=new URLSearchParams({latitude:coords.latitude,longitude:coords.longitude,timezone:"Asia/Seoul",current:"temperature_2m,weather_code,precipitation,wind_speed_10m",wind_speed_unit:"ms"});
-  const response=await fetch("https://api.open-meteo.com/v1/forecast?"+query,{signal:AbortSignal.timeout(7000)});
-  if(!response.ok)return false;
-  const data=await response.json();
-  if(!data.current)return false;
-  applyChatWeather(regionKey,data.current);
-  return true;
+function startChatWeather(){
+  stopChatWeather();
+  if(document.hidden||onboardingFinished)return;
+  const update=coords=>{
+    if(!chatRequest||onboardingFinished)return;
+    const distance=area=>Math.hypot((area.lat-coords.latitude)*111,(area.lng-coords.longitude)*93);
+    let key="west";
+    if(coords){
+      key=Object.keys(chatRegions).reduce((best,k)=>distance(chatRegions[k])<distance(chatRegions[best])?k:best,"west");
+      if(distance(chatRegions[key])>40){key="west";coords=null;}
+    }
+    if(!coords&&!chatPoint)return;
+    if(coords&&chatPoint&&distance({lat:chatPoint.latitude,lng:chatPoint.longitude})<0.5)return;
+    chatPoint=coords;
+    if(key!==chatWeather.region)Object.assign(chatWeather,{sample:true,failed:false,sky:"clear",label:"맑음",temp:8,windy:false,windText:"바람 잔잔"});
+    chatWeather.region=key;
+    chatWeather.live=!!coords;
+    if(coords)onboardingPreferences.region=key;
+    renderChatHero();
+    refreshChatWeather();
+  };
+  refreshChatWeather();
+  if(navigator.geolocation)chatWatch=navigator.geolocation.watchPosition(
+    position=>update(position.coords),()=>update(null),{timeout:10000,maximumAge:60000});
 }
+document.addEventListener("visibilitychange",()=>{
+  if(!chat.started||onboardingFinished)return;
+  if(document.hidden)stopChatWeather();
+  else startChatWeather();
+});
 const chatQuestions = [
   {field:"themes",bot:[],replies:[["걷고 싶어","activity"],["맛있는 거","food"],["쉬고 싶어","wellness"],["한라산 오르고 싶어","hallasan"]]},
   {field:"transport",bot:["좋아, 기억해 둘게.","차는 있어?"],replies:[["있어","car"],["자전거 탈 거야","bike"],["대중교통을 이용할 거야","bus"],["없어, 뚜벅이야","walk"]]},
 ];
-const chat = {messages:[],replies:null,question:0,typing:false,busy:false,started:false,done:false,hasAnswered:false,answers:{}};
+const chat = {messages:[],replies:null,question:0,typing:false,busy:false,started:false,done:false,answers:{}};
 const chatWait = ms => new Promise(resolve=>setTimeout(resolve,ms));
 
 function renderChat() {
   const log=onboarding.querySelector(".chat-log");
   if(!log)return;
-  onboarding.querySelectorAll(".chat-hero .chat-chip").forEach(chip=>{chip.hidden=chat.hasAnswered;});
-  log.innerHTML=`<p class="chat-name">제주 사는 친구 · 방금</p>`+chat.messages.map(message=>`<p class="bubble ${message.from==="me"?"me":""} ${message.lead?"lead":""}" ${message.raw?"data-no-i18n":""}>${message.text.replace(/</g,"&lt;")}</p>`).join("")
+  log.innerHTML=`<p class="chat-name">제주 사는 친구 · 방금</p>`+chat.messages.map(message=>`<p class="bubble ${message.from==="me"?"me":""} ${message.lead?"lead":message.themePrompt?"theme-prompt":""}" ${message.raw?"data-no-i18n":""}>${message.text.replace(/</g,"&lt;")}</p>`).join("")
     +(chat.typing?'<p class="bubble typing" aria-label="입력 중"><i></i><i></i><i></i></p>':"")
     +(chat.replies?`<div class="chat-replies" role="group" aria-label="답변 고르기">${chat.replies.map(([label,value])=>`<button class="chat-reply" type="button" data-chat-reply="${value}">${label}</button>`).join("")}</div>`:"")
     +(chat.done?'<div class="chat-completion"><button class="chat-reset" type="button" data-chat-reset aria-label="대화 초기화"><span aria-hidden="true">↺</span></button><button class="chat-go" type="button" data-chat-go>지도 열기 →</button></div>':"");
   log.scrollTop=log.scrollHeight;
 }
-async function chatSay(lines, lead = false) {
+async function chatSay(lines, lead = false, themePrompt = false) {
   for(const [index,text] of lines.entries()){
     chat.typing=true;renderChat();
     await chatWait(520);
     chat.typing=false;
-    chat.messages.push({from:"bot",text,lead:lead&&index===0});
+    const content=themePrompt?chatFirstQuestion().bot[0]:lead&&index===0?chatGreeting():text;
+    chat.messages.push({from:"bot",text:content,lead:lead&&index===0,themePrompt});
     renderChat();
     await chatWait(140);
   }
@@ -2754,9 +2811,8 @@ async function chatSay(lines, lead = false) {
 async function chatAsk(index) {
   chat.busy=true;chat.question=index;
   if(index===0){
-    const first=chatFirstQuestion();
-    await chatSay(first.bot);
-    chat.replies=first.replies;
+    await chatSay(chatFirstQuestion().bot,false,true);
+    chat.replies=chatFirstQuestion().replies;
   }else{
     await chatSay(chatQuestions[index].bot);
     chat.replies=chatQuestions[index].replies;
@@ -2765,6 +2821,7 @@ async function chatAsk(index) {
 }
 function finishOnboarding() {
   if(onboardingFinished)return;
+  stopChatWeather();
   Object.assign(onboardingPreferences,chat.answers);
   persist(onboardingKey,{...onboardingPreferences,completedAt:Date.now()});
   onboardingFinished=true;
@@ -2776,11 +2833,8 @@ async function startChat() {
   if(chat.started)return;
   chat.started=true;
   chat.busy=true;
-  const located=chatLocate().catch(()=>false);
-  located.then(ok=>{
-    if(ok&&chat.question===0&&chat.replies&&chat.replies.length===4&&!chat.done){chat.replies=chatFirstQuestion().replies;renderChat();}
-  });
-  await Promise.race([located,chatWait(2500)]);
+  startChatWeather();
+  for(let i=0;i<25&&chatWeather.sample;i++)await chatWait(100);
   await chatSay([chatGreeting()],true);
   if(validStoredPreferences&&!onboardingReplay){
     await chatSay([`지난번 취향\n${onboardingPreferences.themes.map(theme=>referenceThemes[theme].label).join("\n")}\n오늘도 그대로 갈까?`]);
@@ -2792,7 +2846,6 @@ async function startChat() {
 }
 async function chatAnswer(value) {
   if(chat.busy||!chat.replies)return;
-  chat.hasAnswered=true;
   if(value==="__map"){finishOnboarding();return;}
   if(value==="__redo"){
     chat.messages.push({from:"me",text:"다시 답하기"});
@@ -2814,7 +2867,7 @@ async function chatAnswer(value) {
 }
 async function resetChat() {
   if(!chat.done||chat.busy)return;
-  Object.assign(chat,{messages:[],replies:null,question:0,typing:false,busy:true,done:false,hasAnswered:false,answers:{}});
+  Object.assign(chat,{messages:[],replies:null,question:0,typing:false,busy:true,done:false,answers:{}});
   onboarding.querySelector(".chat-input").reset();
   renderChat();
   await chatSay([chatGreeting()],true);
@@ -2823,9 +2876,10 @@ async function resetChat() {
 async function chatFreeText(text) {
   if(chat.busy||!chat.replies)return;
   const pending=chat.replies;
+  const question=chat.messages.at(-1).text.split("\n").at(-1);
   chat.messages.push({from:"me",text,raw:true});
   chat.replies=null;chat.busy=true;renderChat();
-  await chatSay(["알려줘서 고마워! 참고할게."]);
+  await chatSay(["알려줘서 고마워! 참고할게.",question]);
   chat.replies=pending;chat.busy=false;renderChat();
 }
 
@@ -2838,8 +2892,8 @@ function renderOnboarding(focusHeading = false) {
         <span class="chat-chip right">맑음 · 8°C · 바람 잔잔</span>
         <i class="chat-sun" aria-hidden="true"></i>
         <span class="chat-clouds" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="chat-streams" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="chat-fall" aria-hidden="true">${Array.from({length:28},(_,index)=>`<i style="--x:${(index*37+11)%100}%;--y:${(index*53)%100}%;--size:${2+index%4}px;--d:${(0.8+(index%5)*.22).toFixed(2)}s;--l:-${((index*0.31)%4).toFixed(2)}s"></i>`).join("")}</span>
+        <span class="chat-leaves" aria-hidden="true">${[21,52,80,34,68,44].map((y,i)=>`<i style="--x:${(i*37+11)%100}%;--y:${y}%;--d:${2.4+i*.32}s;--l:-${i*.77}s"></i>`).join("")}</span>
+        <span class="chat-fall" aria-hidden="true">${Array.from({length:54},(_,index)=>`<i style="--x:${(index*37+11)%126-13}%;--y:${(index*53)%100}%;--size:${3+index%5}px;--d:${(1.15-(index%5)*.13).toFixed(2)}s;--l:-${((index*0.31)%4).toFixed(2)}s"></i>`).join("")}</span>
         <button class="chat-weather-touch" type="button" aria-label="날씨 효과 다시 보기" data-chat-weather-touch></button>
         <img class="chat-art" src="${onboardingArt}" alt="귤이 올라간 제주 미니어처 일러스트">
       </section>
@@ -2870,8 +2924,9 @@ onboarding.addEventListener("submit",event=>{
   event.preventDefault();
   const input=event.target.querySelector("input");
   const text=input.value.trim();
-  if(!text)return;
+  if(!text||chat.busy||!chat.replies)return;
   input.value="";
+  input.blur();
   chatFreeText(text);
 });
 
@@ -3607,7 +3662,7 @@ function renderJourneyMy() {
   const recentMeta = item => item.mode==="hallasan" ? savedMetaLine(item) : `${savedBadgeText(item)} · ${savedMetaLine(item)}`;
   const chips = (action, entries, selected, extra = "") => entries.map(([key,label]) => `<button type="button" class="sv-chip" ${extra?`data-journey-condition="${extra}" data-value`:`data-action="${action}" data-key`}="${key}" aria-pressed="${selected(key)}">${label}</button>`).join("");
   return `<section class="journey-page journey-my my2">${topBar()}
-  <h1 class="sv-title" tabindex="-1">마이</h1>
+  <h1 class="sv-title" tabindex="-1">My</h1>
   <section class="my-card my2-taste" aria-label="내 여행 취향">
     <p class="my2-loc">⌖ ${escHtml(placeName ?? "제주 현지 위치 기반")}</p>
     ${geoPermission==="denied" ? '<p class="my2-warn">위치 권한이 꺼져 있어요. 기본 위치(제주 서부) 기준으로 추천해요.</p>' : ""}
@@ -3621,7 +3676,7 @@ function renderJourneyMy() {
   </div>
   <h2 class="my2-h">최근 저장한 코스</h2>
   <section class="my-card" aria-label="최근 저장한 코스">
-    ${latest.length?latest.map(item=>`<button type="button" class="my-row" data-open-saved="${routes.indexOf(item)}"><span><strong>${escHtml(savedName(item))}</strong><small>${recentMeta(item)}</small></span><i aria-hidden="true">›</i></button>`).join(""):'<p class="my-empty">아직 저장한 코스가 없어요. 코스 화면에서 ♡를 눌러 저장해 보세요.</p>'}
+    ${latest.length?latest.map(item=>`<button type="button" class="my-row" data-open-saved="${routes.indexOf(item)}"><span><strong>${escHtml(savedName(item))}</strong><small>${recentMeta(item)}</small></span><i aria-hidden="true">›</i></button>`).join(""):'<p class="my-empty">아직 저장한 코스가 없어요.<br>코스 화면에서 ♡를 눌러 저장해 보세요.</p>'}
   </section>
   <h2 class="my2-h">여행 기본 설정</h2>
   <section class="my-card my2-rows" aria-label="여행 기본 설정">
@@ -3679,7 +3734,7 @@ function journeyLinks(screen) {
   const selected = ({hdiscover:"mood",hcourse:"course",avoid:"mood",places:"mood",place:"mood",discover:"mood",choices:"home","route-mood":"course","route-weather":"course",mood:"mood",weather:"mood"})[screen] ?? screen;
   const entries = [
     ["home","home","⌂","홈"],["mood",flow==="hallasan"?"hdiscover":flow,"⌖","발견"],
-    ["course",flow==="hallasan"?"hcourse":"route-"+flow,"▱","코스"],["saved","saved","♡","저장"],["my","my","♙","마이"],
+    ["course",flow==="hallasan"?"hcourse":"route-"+flow,"▱","코스"],["saved","saved","♡","저장"],["my","my","♙","My"],
   ];
   return entries.map(([key,hash,icon,label])=>`<a href="#${hash}" ${key===selected?'aria-current="page"':""}><span aria-hidden="true">${icon}</span>${label}</a>`).join("");
 }

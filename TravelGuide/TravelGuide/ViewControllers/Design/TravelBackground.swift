@@ -10,18 +10,25 @@ enum TravelBackground {
         return manifest
     }()
 
-    private static var remote: [String: [URL]]?
-
+    // 서버의 Cache-Control에 따라 갱신한다. 앱 실행 중 추가한 분류와 사진도 다시 읽는다.
     static func catalog() async -> [String: [URL]] {
-        if let remote { return remote }
-        guard let url = URL(string: root + "v2/backgroundImages.json"),
+        guard let url = URL(string: root + "v2/backgroundImages.json?schema=2"),
               let data = await fetch(url, type: "application/json"),
-              let result = try? JSONDecoder().decode([String: [URL]].self, from: data),
-              bundled.keys.allSatisfy({ result[$0]?.isEmpty == false }),
-              result.values.joined().allSatisfy({ $0.absoluteString.hasPrefix(root) && $0.pathExtension == "jpg" })
+              let result = try? JSONDecoder().decode([String: [String]].self, from: data)
         else { return bundled }
-        remote = result
-        return result
+
+        var groups = bundled
+        for (key, addresses) in result {
+            var seen = Set<URL>()
+            let urls = addresses.compactMap { address -> URL? in
+                guard let url = URL(string: address)?.standardized,
+                      url.absoluteString.hasPrefix(root), url.pathExtension.lowercased() == "jpg",
+                      seen.insert(url).inserted else { return nil }
+                return url
+            }
+            if !urls.isEmpty { groups[key] = urls }
+        }
+        return groups
     }
 
     private static func fetch(_ url: URL, type: String) async -> Data? {
@@ -31,16 +38,23 @@ enum TravelBackground {
         return data
     }
 
-    static func group(for place: Place) -> String {
-        switch place.filter {
-        case "맛집·카페": return "food"
-        case "자연·관광": return "nature"
-        case "문화·시장": return "culture"
-        case "산책·액티비티": return "activity"
-        case "숙박": return "lodging"
-        case "교통·주차": return "transport"
-        case "한라산": return "hallasan"
-        default: return "facility"
+    /// 로컬 무드는 제목에 맞는 v2 목록의 파일만 사용한다. 실패하면 같은 테마의 번들 사진을 유지한다.
+    static func showMood(_ photos: [String], in view: UIImageView, fallback: String) -> Task<Void, Never> {
+        view.contentMode = .scaleAspectFill
+        view.clipsToBounds = true
+        view.image = UIImage(named: fallback)
+        view.accessibilityLabel = "제주 분위기 예시 이미지"
+        return Task { [weak view] in
+            let groups = await catalog()
+            for photo in photos.shuffled() {
+                guard !Task.isCancelled, view != nil else { return }
+                guard let url = groups.values.joined().first(where: { $0.lastPathComponent == "jeju-bg-\(photo).jpg" }),
+                      let data = await fetch(url, type: "image/jpeg"),
+                      let image = UIImage(data: data) else { continue }
+                guard !Task.isCancelled else { return }
+                view?.image = image
+                return
+            }
         }
     }
 
@@ -56,7 +70,7 @@ enum TravelBackground {
     }
 
     static func show(_ group: String, in view: UIImageView, place: Place? = nil, fallbackImage: UIImage? = nil,
-                     onActual: (() -> Void)? = nil) -> Task<Void, Never> {
+                     allowsTimeFallback: Bool = true, onActual: (() -> Void)? = nil) -> Task<Void, Never> {
         view.contentMode = .scaleAspectFill
         view.clipsToBounds = true
         view.image = fallbackImage ?? place?.image ?? UIImage(named: "ArtCoast")
@@ -71,7 +85,7 @@ enum TravelBackground {
             }
             let groups = await catalog()
             let time = timeGroup()
-            for key in group == time ? [group] : [group, time] {
+            for key in allowsTimeFallback && group != time ? [group, time] : [group] {
                 for url in (groups[key] ?? []).shuffled() {
                     guard !Task.isCancelled, view != nil else { return }
                     guard let data = await fetch(url, type: "image/jpeg"),

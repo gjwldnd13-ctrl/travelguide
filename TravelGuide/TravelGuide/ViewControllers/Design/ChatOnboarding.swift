@@ -6,12 +6,19 @@ import UIKit
 final class ChatOnboardingViewController: UIViewController, CLLocationManagerDelegate {
     // MARK: 화면 부품(스토리보드)
 
-    @IBOutlet private weak var heroHeight: NSLayoutConstraint!
+    @IBOutlet private weak var languageButton: UIButton!
+    @IBOutlet private weak var speakerLabel: UILabel!
+    @IBOutlet private weak var brandLabel: UILabel!
+    @IBOutlet private weak var illustration: UIImageView!
+    @IBOutlet private weak var mapButton: UIButton!
+    @IBOutlet private weak var resetButton: UIButton!
+    @IBOutlet private weak var weatherEffects: OnboardingWeatherView!
     @IBOutlet private weak var locationLabel: UILabel!
     @IBOutlet private weak var weatherLabel: UILabel!
     @IBOutlet private weak var chatScroll: UIScrollView!
     @IBOutlet private weak var chatStack: UIStackView!
     @IBOutlet private weak var repliesStack: UIStackView!
+    @IBOutlet private weak var completionActions: UIStackView!
     @IBOutlet private weak var inputField: UITextField!
     @IBOutlet private weak var sendButton: UIButton!
     @IBOutlet private weak var inputBottom: NSLayoutConstraint!
@@ -43,31 +50,57 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
     ]
 
     private struct Weather {
+        var sky = OnboardingWeatherView.Sky.clear
         var label = "맑음"
         var temperature = 8
         var windText = "바람 잔잔"
+        var isSample = true
         var isWet = false
         var isWindy = false
     }
 
+    private enum ReplyAction {
+        case keepPreferences, restartQuestions
+        case theme(String), transport(String)
+    }
+
+    private struct ChatLine: ExpressibleByStringLiteral {
+        let text: (OnboardingLanguage) -> String
+
+        init(stringLiteral key: String) {
+            text = { $0.text(key) }
+        }
+
+        init(text: @escaping (OnboardingLanguage) -> String) {
+            self.text = text
+        }
+    }
+
     private struct Reply {
         let title: String
-        let value: String
+        let action: ReplyAction
     }
+
+    var skipsSavedPreferences = false
 
     private enum Question { case theme, transport }
 
     private var region = ChatOnboardingViewController.regions[0]
     private var weather = Weather()
-    private var isLive = false
+    private var hasCurrentLocation = false
     private var answers: (theme: String?, transport: String?) = (nil, nil)
+    private var language = OnboardingLanguage.selected
+    private var displayedLines: [(label: UILabel, line: ChatLine)] = []
     private var pendingReplies: [Reply] = []
-    private var currentQuestion: Question?
+    private var currentQuestion: ChatLine?
     private var busy = false
     private var finished = false
 
     private let locator = CLLocationManager()
-    private var locationContinuation: CheckedContinuation<CLLocationCoordinate2D?, Never>?
+    private var tracking = false
+    private var latestLocation: CLLocation?
+    private var weatherTask: Task<Void, Never>?
+    private var receivedWeather = false
 
     // MARK: 생명 주기
 
@@ -76,11 +109,16 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         overrideUserInterfaceStyle = .light
         view.backgroundColor = Look.paper
         locator.delegate = self
+        locator.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        locator.distanceFilter = 500
+        NotificationCenter.default.addObserver(self, selector: #selector(startTracking),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(stopTracking),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
         sendButton.addAction(UIAction { [weak self] _ in self?.submitText() }, for: .touchUpInside)
         inputField.addAction(UIAction { [weak self] _ in self?.submitText() }, for: .primaryActionTriggered)
-        inputField.accessibilityLabel = "직접 말하기"
         chatStack.accessibilityTraits = .updatesFrequently
-        updateChips()
+        updateLanguage()
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)),
                                                name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
     }
@@ -94,6 +132,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        startTracking()
         guard !started else { return }
         started = true
         Task { await start() }
@@ -107,30 +146,70 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         scrollToBottom()
     }
 
+    private func selectLanguage(_ selection: OnboardingLanguage) {
+        guard language != selection else { return }
+        let isAtLatestMessage = chatScroll.contentSize.height - chatScroll.bounds.height - chatScroll.contentOffset.y < 20
+        language = selection
+        OnboardingLanguage.selected = selection
+        updateLanguage()
+        if isAtLatestMessage { scrollToBottom() }
+    }
+
+    private func updateLanguage() {
+        var config = languageButton.configuration ?? .filled()
+        config.cornerStyle = .capsule
+        config.title = language.displayName
+        config.image = UIImage(systemName: "globe")
+        config.imagePadding = 6
+        config.indicator = .popup
+        config.baseForegroundColor = Look.ink
+        config.baseBackgroundColor = Look.cream
+        config.background.strokeColor = Look.line
+        config.background.strokeWidth = 1
+        languageButton.configuration = config
+        languageButton.accessibilityLabel = language.text("언어")
+        languageButton.accessibilityValue = language.displayName
+        languageButton.showsMenuAsPrimaryAction = true
+        let options = OnboardingLanguage.allCases.map { option in
+            UIAction(title: option.displayName, state: option == language ? .on : .off) { [weak self] _ in
+                self?.selectLanguage(option)
+            }
+        }
+        languageButton.menu = UIMenu(title: language.text("언어"), options: .singleSelection, children: options)
+        brandLabel.text = language.text("제주사이")
+        speakerLabel.text = language.text("제주 사는 친구 · 방금")
+        illustration.accessibilityLabel = language.text("귤이 올라간 제주 미니어처 일러스트")
+        inputField.placeholder = language.text("자세한 여행 취향을 작성해 보세요.")
+        inputField.accessibilityLabel = language.text("직접 말하기")
+        sendButton.accessibilityLabel = language.text("보내기")
+        mapButton.configuration?.title = language.text("지도 열기 →")
+        resetButton.accessibilityLabel = language.text("대화 초기화")
+        weatherEffects.accessibilityLabel = language.text("오늘의 제주 날씨 효과")
+        weatherEffects.accessibilityHint = language.text("날씨 효과를 다시 보여 줍니다.")
+        updateChips()
+        renderReplies()
+    }
+
     // MARK: 흐름
 
     private func start() async {
         busy = true
-        let loader = Task { await self.refreshWeather() }
-        // 위치와 날씨는 최대 2.5초만 기다린다. 못 가져오면 기본값(서부, 맑음)으로 진행한다.
-        let timeout = Task {
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            guard !Task.isCancelled else { return }
-            loader.cancel()
-            self.resumeLocation(nil)
+        // 인사만 잠시 기다리고 위치·날씨 조회는 대화 중에도 계속한다.
+        for _ in 0..<25 {
+            if receivedWeather { break }
+            try? await Task.sleep(for: .milliseconds(100))
         }
-        await loader.value
-        timeout.cancel()
-        updateChips()
         await say([greeting()], lead: true)
-        if OnboardingStore.completedAt != nil && !OnboardingStore.replay {
-            let themes = OnboardingStore.themes.joined(separator: "\n")
-            await say(["지난번 취향\n\(themes)\n오늘도 그대로 갈까?"])
-            offer([Reply(title: "그대로 지도 열기", value: "__keep"), Reply(title: "다시 답하기", value: "__redo")], question: nil)
+        if OnboardingStore.completedAt != nil && !skipsSavedPreferences {
+            let themes = OnboardingStore.themes
+            await say([ChatLine { language in
+                language.format("지난번 취향\n%@\n오늘도 그대로 갈까?", themes.map(language.text).joined(separator: "\n"))
+            }])
+            offer([Reply(title: "그대로 지도 열기", action: .keepPreferences),
+                   Reply(title: "다시 답하기", action: .restartQuestions)], question: "오늘도 그대로 갈까?")
         } else {
             await ask(.theme)
         }
-        OnboardingStore.replay = false
         busy = false
     }
 
@@ -138,55 +217,91 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         busy = true
         switch question {
         case .theme:
-            let wet = weather.isWet
-            await say([wet ? "\(weather.label == "눈" ? "눈" : "비") 오는 날에도 갈 곳은 많아.\n오늘은 뭐 하고 싶어?" : "어디든 좋은 날이야.\n오늘은 뭐 하고 싶어?"])
-            let all = [Reply(title: "걷고 싶어", value: "트레킹 · 액티비티"), Reply(title: "맛있는 거", value: "로컬 맛집"),
-                       Reply(title: "쉬고 싶어", value: "힐링 · 웰니스"), Reply(title: "한라산 오르고 싶어", value: "한라산 등반")]
-            offer(wet ? [all[2], all[1], all[0], all[3]] : all, question: .theme)
+            let prompt = ChatLine { [weak self] language in
+                guard let self else { return "" }
+                if self.weather.isSample { return language.text("오늘은 뭐 하고 싶어?") }
+                switch self.weather.sky {
+                case .cloud where self.weather.label == "흐림":
+                    return language.text("구름이 많아도 갈 곳은 많아.\n오늘은 뭐 하고 싶어?")
+                case .rain: return language.text("비 오는 날에도 갈 곳은 많아.\n오늘은 뭐 하고 싶어?")
+                case .snow: return language.text("눈 오는 날에도 갈 곳은 많아.\n오늘은 뭐 하고 싶어?")
+                default: return language.text("오늘은 뭐 하고 싶어?")
+                }
+            }
+            await say([prompt])
+            let all = [Reply(title: "걷고 싶어", action: .theme("트레킹 · 액티비티")),
+                       Reply(title: "맛있는 거", action: .theme("로컬 맛집")),
+                       Reply(title: "쉬고 싶어", action: .theme("힐링 · 웰니스")),
+                       Reply(title: "한라산 오르고 싶어", action: .theme("한라산 등반"))]
+            offer(weather.isWet ? [all[2], all[1], all[0], all[3]] : all, question: "오늘은 뭐 하고 싶어?")
         case .transport:
             await say(["좋아, 기억해 둘게.", "차는 있어?"])
-            offer([Reply(title: "있어", value: "자동차"), Reply(title: "자전거 탈 거야", value: "자전거"), Reply(title: "대중교통을 이용할 거야", value: "대중교통"), Reply(title: "없어, 뚜벅이야", value: "도보")], question: .transport)
+            offer([Reply(title: "있어", action: .transport("자동차")),
+                   Reply(title: "자전거 탈 거야", action: .transport("자전거")),
+                   Reply(title: "대중교통을 이용할 거야", action: .transport("대중교통")),
+                   Reply(title: "없어, 뚜벅이야", action: .transport("도보"))], question: "차는 있어?")
         }
         busy = false
     }
 
     private func answer(_ reply: Reply) async {
-        guard !busy else { return }
+        guard !busy, !finished else { return }
         clearReplies()
-        append(text: reply.title, mine: true)
-        switch (currentQuestion, reply.value) {
-        case (nil, "__keep"), (nil, "__go"):
+        append(ChatLine(stringLiteral: reply.title), mine: true)
+        switch reply.action {
+        case .keepPreferences:
             finish()
-        case (nil, "__redo"):
+        case .restartQuestions:
             await ask(.theme)
-        case (.theme?, _):
-            answers.theme = reply.value
+        case .theme(let value):
+            answers.theme = value
             await ask(.transport)
-        case (.transport?, _):
-            answers.transport = reply.value
+        case .transport(let value):
+            answers.transport = value
             busy = true
             await say(["다 기억해 둘게.", "이제 지도에서 가고 싶은 쪽을 골라 봐."])
-            offer([Reply(title: "지도 열기 →", value: "__go")], question: nil)
+            currentQuestion = nil
+            completionActions.isHidden = false
             busy = false
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            finish()
-        default:
-            break
+            scrollToBottom()
         }
     }
 
     private func submitText() {
-        guard !busy, let text = inputField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+        guard !busy, !finished, let question = currentQuestion, !pendingReplies.isEmpty,
+              let text = inputField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+        busy = true
         inputField.text = ""
+        inputField.resignFirstResponder()
         let pending = pendingReplies
-        let question = currentQuestion
         clearReplies()
-        append(text: text, mine: true)
+        append(ChatLine { _ in text }, mine: true)
         Task {
-            busy = true
-            await say(["알려줘서 고마워.", "그래도 아래에서 하나만 골라 줄래?"])
+            await say(["알려줘서 고마워! 참고할게.", question])
             offer(pending, question: question)
             busy = false
+        }
+    }
+
+    @IBAction private func openMap(_ sender: UIButton) {
+        guard !busy, !completionActions.isHidden else { return }
+        finish()
+    }
+
+    @IBAction private func resetConversation(_ sender: UIButton) {
+        guard !busy, !finished, !completionActions.isHidden else { return }
+        busy = true
+        completionActions.isHidden = true
+        clearReplies()
+        answers = (nil, nil)
+        currentQuestion = nil
+        inputField.text = ""
+        view.endEditing(true)
+        chatStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        displayedLines.removeAll()
+        Task {
+            await say([greeting()], lead: true)
+            await ask(.theme)
         }
     }
 
@@ -194,6 +309,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         guard !finished else { return }
         finished = true
         view.endEditing(true)
+        stopTracking()
         OnboardingStore.complete(themes: answers.theme.map { [$0] }, transport: answers.transport, region: region.label)
         if let navigation = navigationController, navigation.presentingViewController != nil {
             navigation.dismiss(animated: true)
@@ -204,12 +320,31 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
 
     // MARK: 말풍선
 
-    private func greeting() -> String {
+    private func greeting() -> ChatLine {
+        ChatLine { [weak self] language in
+            self?.greetingText(language) ?? ""
+        }
+    }
+
+    private func greetingText(_ language: OnboardingLanguage) -> String {
         let name = region.name
         let topic = name + (Self.hasFinalConsonant(name) ? "은" : "는")
-        if weather.isWet { return "오늘 \(topic) \(weather.label == "눈" ? "눈이" : "비가") 와.\n\(weather.label == "눈" ? "길이 미끄러울 수 있어." : "우산은 챙겼지?")" }
-        if weather.label == "맑음" { return "오늘 \(topic) 맑아.\n\(weather.isWindy ? "바람이 꽤 불어." : "바람도 잔잔해.")" }
-        return "오늘 \(topic) 구름이 많아.\n그래도 다니기엔 괜찮아."
+        let area = language == .korean ? topic : language.text(name)
+        if weather.isSample {
+            let status = receivedWeather ? "오늘 %@ 날씨를 확인하지 못했어." : "오늘 %@ 날씨를 확인 중이야."
+            return language.format(status, area)
+        }
+        let key: String
+        switch weather.sky {
+        case .rain: key = "오늘 %@ 비가 와.\n우산은 챙겼지?"
+        case .snow: key = "오늘 %@ 눈이 와.\n길이 미끄러울 수 있어."
+        case .fog: key = "오늘 %@ 안개가 끼었어.\n천천히 움직여 보자."
+        case .cloud:
+            key = weather.label == "구름 조금" ? "오늘 %@ 구름이 조금 있어.\n그래도 다니기엔 괜찮아." : "오늘 %@ 흐려.\n그래도 다니기엔 괜찮아."
+        case .clear:
+            key = weather.isWindy ? "오늘 %@ 맑아.\n바람이 꽤 불어." : "오늘 %@ 맑아.\n바람도 잔잔해."
+        }
+        return language.format(key, area)
     }
 
     private static func hasFinalConsonant(_ text: String) -> Bool {
@@ -217,25 +352,28 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         return (scalar.value - 0xAC00) % 28 > 0
     }
 
-    private func say(_ lines: [String], lead: Bool = false) async {
+    private func say(_ lines: [ChatLine], lead: Bool = false) async {
         for (index, line) in lines.enumerated() {
-            let typing = makeBubble(text: "···", mine: false, lead: false)
+            let typing = makeBubble(text: "···", mine: false, lead: false).row
             chatStack.addArrangedSubview(typing)
             scrollToBottom()
             try? await Task.sleep(nanoseconds: 520_000_000)
             typing.removeFromSuperview()
-            append(text: line, mine: false, lead: lead && index == 0)
+            append(line, mine: false, lead: lead && index == 0)
             try? await Task.sleep(nanoseconds: 140_000_000)
         }
     }
 
-    private func append(text: String, mine: Bool, lead: Bool = false) {
-        chatStack.addArrangedSubview(makeBubble(text: text, mine: mine, lead: lead))
+    private func append(_ line: ChatLine, mine: Bool, lead: Bool = false) {
+        let text = line.text(language)
+        let (row, label) = makeBubble(text: text, mine: mine, lead: lead)
+        displayedLines.append((label, line))
+        chatStack.addArrangedSubview(row)
         UIAccessibility.post(notification: .announcement, argument: text)
         scrollToBottom()
     }
 
-    private func makeBubble(text: String, mine: Bool, lead: Bool) -> UIView {
+    private func makeBubble(text: String, mine: Bool, lead: Bool) -> (row: UIView, label: UILabel) {
         let label = UILabel()
         label.text = text
         label.numberOfLines = 0
@@ -259,41 +397,41 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         let row = UIStackView(arrangedSubviews: mine ? [spacer, bubble] : [bubble, spacer])
         row.axis = .horizontal
         bubble.widthAnchor.constraint(lessThanOrEqualTo: row.widthAnchor, multiplier: 0.82).isActive = true
-        return row
+        return (row, label)
     }
 
-    private func offer(_ replies: [Reply], question: Question?) {
+    private func offer(_ replies: [Reply], question: ChatLine) {
         pendingReplies = replies
         currentQuestion = question
+        renderReplies()
+        scrollToBottom()
+    }
+
+    private func renderReplies() {
         repliesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for (index, reply) in replies.enumerated() {
+        for (index, reply) in pendingReplies.enumerated() {
             var config = index == 0 ? UIButton.Configuration.filled() : UIButton.Configuration.plain()
-            config.cornerStyle = .large
+            config.cornerStyle = .capsule
             config.baseBackgroundColor = index == 0 ? Look.blue : Look.cream
             config.baseForegroundColor = index == 0 ? .white : Look.ink
             config.background.strokeColor = index == 0 ? Look.blue : Look.ink
             config.background.strokeWidth = 1
             config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 18, bottom: 12, trailing: 18)
-            var text = AttributedString(reply.title)
+            var text = AttributedString(language.text(reply.title))
             text.font = .systemFont(ofSize: 14, weight: .heavy)
             config.attributedTitle = text
             let button = UIButton(configuration: config)
             button.addAction(UIAction { [weak self] _ in Task { await self?.answer(reply) } }, for: .touchUpInside)
             repliesStack.addArrangedSubview(button)
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         }
-        // 첫 질문 뒤에는 위쪽 그림을 작게 줄여 대화 공간을 넓힌다.
-        if currentQuestion == .transport || question == nil && !replies.isEmpty { shrinkHero() }
+        repliesStack.isHidden = pendingReplies.isEmpty
     }
 
     private func clearReplies() {
         pendingReplies = []
+        repliesStack.isHidden = true
         repliesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-    }
-
-    private func shrinkHero() {
-        guard heroHeight.constant > 130 else { return }
-        heroHeight.constant = 120
-        UIView.animate(withDuration: 0.3) { self.view.layoutIfNeeded() }
     }
 
     private func scrollToBottom() {
@@ -303,80 +441,155 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
     }
 
     private func updateChips() {
-        locationLabel.text = "⌖ \(isLive ? "● " : "")\(region.label)"
-        weatherLabel.text = "\(weather.label) · \(weather.temperature)°C · \(weather.windText)"
+        for (label, line) in displayedLines {
+            let text = line.text(language)
+            if label.text != text { label.text = text }
+        }
+        let locationPrefix = hasCurrentLocation ? "● \(language.text("현재 위치")) · " : ""
+        let locationText = NSMutableAttributedString(string: "⌖ \(locationPrefix)\(language.text(region.label))")
+        if hasCurrentLocation {
+            let dot = (locationText.string as NSString).range(of: "●")
+            locationText.addAttribute(.foregroundColor, value: UIColor.systemGreen, range: dot)
+        }
+        locationLabel.attributedText = locationText
+        let skyLabel = language.text(weather.label)
+        let sample = weather.isSample ? " · \(language.text("시연 값"))" : ""
+        weatherLabel.text = "\(skyLabel) · \(weather.temperature)°C · \(language.text(weather.windText))\(sample)"
+        weatherEffects.apply(weather.sky, windy: weather.isWindy, label: skyLabel)
     }
 
     // MARK: 위치와 날씨
 
-    private func refreshWeather() async {
-        let coordinate = await currentCoordinate()
-        guard !Task.isCancelled else { return }
-        let target = coordinate.map { here in
-            Self.regions.min { distance($0, here) < distance($1, here) } ?? Self.regions[0]
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        stopTracking()
+    }
+
+    @objc private func startTracking() {
+        guard !finished, !tracking, viewIfLoaded?.window != nil else { return }
+        tracking = true
+        configureLocation()
+        if weatherTask == nil { requestWeather() }
+    }
+
+    @objc private func stopTracking() {
+        tracking = false
+        locator.stopUpdatingLocation()
+        weatherTask?.cancel()
+        weatherTask = nil
+    }
+
+    private func configureLocation() {
+        guard tracking else { return }
+        switch locator.authorizationStatus {
+        case .notDetermined:
+            locator.requestWhenInUseAuthorization()
+        case .authorizedAlways, .authorizedWhenInUse:
+            locator.startUpdatingLocation()
+        default:
+            locator.stopUpdatingLocation()
+            useLocation(nil)
+        }
+    }
+
+    private func useLocation(_ location: CLLocation?) {
+        guard tracking else { return }
+        let point = location.flatMap { fix in
+            Self.regions.contains { distance($0, fix.coordinate) <= 40 } ? fix : nil
+        }
+        if let point, let latestLocation, point.distance(from: latestLocation) < 500 { return }
+        if point == nil && latestLocation == nil { return }
+        latestLocation = point
+        hasCurrentLocation = point != nil
+        let previous = region.name
+        region = point.flatMap { fix in
+            Self.regions.min { distance($0, fix.coordinate) < distance($1, fix.coordinate) }
         } ?? Self.regions[0]
-        region = target
-        let query = coordinate ?? CLLocationCoordinate2D(latitude: target.latitude, longitude: target.longitude)
-        guard let url = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(query.latitude)&longitude=\(query.longitude)&timezone=Asia/Seoul&current=temperature_2m,weather_code,precipitation,wind_speed_10m&wind_speed_unit=ms") else { return }
+        if previous != region.name {
+            weather = Weather()
+            receivedWeather = false
+        }
+        updateChips()
+        requestWeather()
+    }
+
+    private func requestWeather() {
+        guard tracking else { return }
+        weatherTask?.cancel()
+        let query = latestLocation?.coordinate ?? CLLocationCoordinate2D(latitude: region.latitude, longitude: region.longitude)
+        weatherTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let result = await Self.fetchWeather(query)
+                guard !Task.isCancelled, self?.tracking == true else { return }
+                self?.receivedWeather = true
+                self?.weather = result ?? Weather()
+                self?.updateChips()
+                try? await Task.sleep(for: .seconds(result == nil ? 60 : 900))
+            }
+        }
+    }
+
+    private static func fetchWeather(_ query: CLLocationCoordinate2D) async -> Weather? {
+        guard let url = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(query.latitude)&longitude=\(query.longitude)&timezone=Asia/Seoul&current=temperature_2m,weather_code,precipitation,wind_speed_10m&wind_speed_unit=ms") else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = 7
-        guard let (data, _) = try? await URLSession.shared.data(for: request),
+        guard let (data, response) = try? await URLSession.shared.data(for: request), !Task.isCancelled,
+              (response as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let current = json["current"] as? [String: Any] else { return }
-        let code = (current["weather_code"] as? Int) ?? 0
+              let current = json["current"] as? [String: Any],
+              let code = current["weather_code"] as? Int,
+              let temperature = current["temperature_2m"] as? Double, temperature.isFinite else { return nil }
+        guard let wind = current["wind_speed_10m"] as? Double, wind.isFinite else { return nil }
         let rain = (current["precipitation"] as? Double) ?? 0
-        let wind = (current["wind_speed_10m"] as? Double) ?? 0
-        let temperature = (current["temperature_2m"] as? Double) ?? 8
         var next = Weather()
+        next.isSample = false
         next.temperature = Int(temperature.rounded())
         next.isWindy = wind >= 8
         next.windText = wind >= 8 ? "바람 강함" : wind >= 4 ? "바람 약간" : "바람 잔잔"
-        if [71, 73, 75, 77, 85, 86].contains(code) { next.label = "눈"; next.isWet = true }
-        else if [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].contains(code) || rain >= 0.1 { next.label = "비"; next.isWet = true }
-        else if (45...48).contains(code) { next.label = "안개" }
-        else if code <= 1 { next.label = "맑음" }
-        else { next.label = code == 2 ? "구름 조금" : "흐림" }
-        weather = next
-        isLive = coordinate != nil
+        switch code {
+        case 71, 73, 75, 77, 85, 86:
+            next.sky = .snow
+            next.label = "눈"
+            next.isWet = true
+        case 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99:
+            next.sky = .rain
+            next.label = "비"
+            next.isWet = true
+        case _ where rain >= 0.1:
+            next.sky = .rain
+            next.label = "비"
+            next.isWet = true
+        case 45...48:
+            next.sky = .fog
+            next.label = "안개"
+        case ...1:
+            break
+        default:
+            next.sky = .cloud
+            next.label = code == 2 ? "구름 조금" : "흐림"
+        }
+        return next
     }
 
     private func distance(_ region: Region, _ here: CLLocationCoordinate2D) -> Double {
         hypot((region.latitude - here.latitude) * 111, (region.longitude - here.longitude) * 93)
     }
 
-    private func currentCoordinate() async -> CLLocationCoordinate2D? {
-        guard CLLocationManager.locationServicesEnabled() else { return nil }
-        switch locator.authorizationStatus {
-        case .denied, .restricted: return nil
-        default: break
-        }
-        return await withCheckedContinuation { continuation in
-            locationContinuation = continuation
-            if locator.authorizationStatus == .notDetermined {
-                locator.requestWhenInUseAuthorization()
-            } else {
-                locator.requestLocation()
-            }
-        }
-    }
-
-    private func resumeLocation(_ value: CLLocationCoordinate2D?) {
-        locationContinuation?.resume(returning: value)
-        locationContinuation = nil
-    }
-
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let coordinate = locations.last?.coordinate
-        Task { @MainActor in self.resumeLocation(coordinate) }
+        guard let fix = locations.last, fix.horizontalAccuracy >= 0,
+              abs(fix.timestamp.timeIntervalSinceNow) < 120 else { return }
+        Task { @MainActor in
+            guard self.locator.authorizationStatus == .authorizedWhenInUse ||
+                  self.locator.authorizationStatus == .authorizedAlways else { return }
+            self.useLocation(fix)
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in self.resumeLocation(nil) }
+        Task { @MainActor in self.useLocation(nil) }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        let status = manager.authorizationStatus
-        if status == .denied || status == .restricted { Task { @MainActor in self.resumeLocation(nil) } }
-        else if status == .authorizedWhenInUse || status == .authorizedAlways { manager.requestLocation() }
+        Task { @MainActor in self.configureLocation() }
     }
 }

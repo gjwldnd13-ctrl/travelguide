@@ -46,7 +46,8 @@ enum OnboardingStore {
 
     /// 온보딩을 끝낸 순간을 기록한다. 24시간은 여기서부터 센다.
     static func complete(themes: [String]? = nil, transport: String? = nil, region: String? = nil) {
-        if let themes, !themes.isEmpty { self.themes = themes }
+        let selectedThemes = themes ?? []
+        self.themes = selectedThemes.isEmpty ? self.themes : selectedThemes
         if let transport { self.transport = transport }
         if let region { self.region = region }
         completedAt = Date()
@@ -63,9 +64,6 @@ enum OnboardingStore {
         let day = Calendar.current.isDateInToday(due) ? "오늘" : "내일"
         return "\(day) \(formatter.string(from: due))"
     }
-
-    /// 마이의 [취향 다시 설정]으로 들어왔을 때 `true`. 이전 취향을 묻는 단계를 건너뛰고 바로 질문한다.
-    static var replay = false
 
     static func reset() {
         for key in [themesKey, transportKey, regionKey, completedKey] { UserDefaults.standard.removeObject(forKey: key) }

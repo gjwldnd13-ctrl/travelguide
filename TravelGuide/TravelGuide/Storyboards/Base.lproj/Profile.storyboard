@@ -8,10 +8,10 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!--마이-->
+        <!--My-->
         <scene sceneID="PRO-VC-001-scene">
             <objects>
-                <viewController restorationIdentifier="profile" storyboardIdentifier="profile" title="마이" id="PRO-VC-001" customClass="ProfileViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="profile" storyboardIdentifier="profile" title="My" id="PRO-VC-001" customClass="ProfileViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="PRO-VC-001-view">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -22,23 +22,18 @@
                                     <stackView isAccessibilityElement="YES" opaque="NO" contentMode="scaleToFill" axis="horizontal" spacing="8" alignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="PRO-VC-001-brand">
                                         <rect key="frame" x="0.0" y="0.0" width="100" height="40"/>
                                         <subviews>
-                                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="PRO-VC-001-brand-mark">
-                                                <rect key="frame" x="0.0" y="0.0" width="24" height="24"/>
-                                                <color key="backgroundColor" red="0.949" green="0.6039" blue="0.3333" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                            <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="PRO-VC-001-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
+                                                <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
+                                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="width" constant="24" id="PRO-VC-001-bm-w"/>
-                                                    <constraint firstAttribute="height" constant="24" id="PRO-VC-001-bm-h"/>
+                                                    <constraint firstAttribute="width" constant="30" id="PRO-VC-001-bm-w"/>
+                                                    <constraint firstAttribute="height" constant="30" id="PRO-VC-001-bm-h"/>
                                                 </constraints>
-                                                <userDefinedRuntimeAttributes>
-                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                        <integer key="value" value="7"/>
-                                                    </userDefinedRuntimeAttribute>
-                                                </userDefinedRuntimeAttributes>
                                             </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="PRO-VC-001-brand-label">
                                                 <rect key="frame" x="0.0" y="0.0" width="100" height="20"/>
-                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="16"/>
-                                                <color key="textColor" red="0.1373" green="0.1216" blue="0.1686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
+                                                <color key="textColor" red="0.10" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>

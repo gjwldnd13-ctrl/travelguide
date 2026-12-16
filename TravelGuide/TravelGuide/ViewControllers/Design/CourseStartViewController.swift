@@ -20,6 +20,11 @@ final class CourseStartViewController: ViewController {
         configureNavigationBar()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(false, animated: animated)
+    }
+
     private func styleCards() {
         for tag in Tag.cards {
             guard let card = view.viewWithTag(tag) else { continue }

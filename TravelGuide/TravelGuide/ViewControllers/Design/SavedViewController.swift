@@ -14,7 +14,9 @@ private final class SavedTabs: UISegmentedControl {
 final class SavedViewController: PageViewController {
     @IBOutlet private weak var sortButton: UIButton!
     @IBOutlet private weak var toast: UIButton!
-    private var placesTab = false
+    enum Section { case courses, places }
+    var section: Section = .courses
+    private var placesTab: Bool { section == .places }
     private var filter = 0
     private var byName = false
     private var expanded: String?
@@ -106,7 +108,7 @@ final class SavedViewController: PageViewController {
         tabs.selectedSegmentTintColor = pagePalette.card
         tabs.heightAnchor.constraint(equalToConstant: 48).isActive = true
         tabs.addAction(UIAction { [weak self, weak tabs] _ in
-            self?.placesTab = tabs?.selectedSegmentIndex == 1
+            self?.section = tabs?.selectedSegmentIndex == 1 ? .places : .courses
             self?.selectFilter(0)
         }, for: .valueChanged)
         var views: [UIView] = [heading("저장"), tabs, chips()]
@@ -288,9 +290,10 @@ final class SavedViewController: PageViewController {
         let open = expanded == item.key
         if open {
             let status = statusText(item, halla: halla)
-            if !status.isEmpty {
-                let warning = cardContainer(JejuUI.label(status, size: 13, weight: .bold, color: UIColor(hex: 0x9E3423), lines: 0), padding: 10, radius: 12)
-                warning.backgroundColor = UIColor(hex: 0xFFE6DF)
+            if !status.text.isEmpty {
+                let color = UIColor(hex: status.hasWarning ? 0x9E3423 : 0x236441)
+                let warning = cardContainer(JejuUI.label(status.text, size: 13, weight: .bold, color: color, lines: 0), padding: 10, radius: 12)
+                warning.backgroundColor = UIColor(hex: status.hasWarning ? 0xFFE6DF : 0xE3F1E7)
                 components.append(warning)
             }
             let depart = action("이 코스로 출발") { [weak self] in self?.open(item, departing: true) }
@@ -304,17 +307,31 @@ final class SavedViewController: PageViewController {
         return card
     }
 
-    private func statusText(_ item: SavedCourse, halla: HallaCourse?) -> String {
+    private func statusText(_ item: SavedCourse, halla: HallaCourse?) -> (text: String, hasWarning: Bool) {
         let now = Date()
         if let halla {
             let season = HallaSeason.current(date: now, calendar: OpeningHoursWarning.jejuCalendar)
             let gate = halla.gate[season.rawValue]
             let left = HallaPlanner.minutes(gate) - SavedCourse.currentMinute
-            return left > 0 ? "입산 마감 \(gate) · \(HallaPlanner.duration(left)) 남음" : "오늘 입산 마감 · \(gate)"
+            let text = left > 0 ? "입산 마감 \(gate) · \(HallaPlanner.duration(left)) 남음" : "오늘 입산 마감 · \(gate)"
+            return (text, true)
         }
         let places = PlaceCatalog.shared.resolve(item.ids)
         var alerts: [String] = []
         if item.halla != nil || places.count != item.ids.count { alerts.append("일부 장소를 찾을 수 없어요") }
+        if item.mode == "mood" {
+            let schedule = JejuSample.schedule(ids: item.ids, transport: item.transport,
+                                              start: SavedCourse.minute(of: now), origin: item.origin)
+            let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: now)
+            var hasWarning = !alerts.isEmpty
+            let visits = schedule.stops.map { stop in
+                let warning = stop.openingWarning(on: day, includeClosingSoon: true)
+                if warning != nil { hasWarning = true }
+                return "\(stop.place.name) · \(JejuSample.clockText(stop.arrive)) 도착 예정 · \(warning?.text ?? "운영 중")"
+            }
+            if !visits.isEmpty { alerts += ["지금 출발 기준"] + visits }
+            return (alerts.joined(separator: "\n"), hasWarning)
+        }
         if item.mode == "weather", item.weatherPlan == "A" {
             let preview = JejuSample.weatherPreviews[JejuSample.weatherIndex]
             if preview.plan == "B" { alerts.append("시연 날씨 · \(preview.label) 예보로 플랜 B 추천") }
@@ -323,7 +340,7 @@ final class SavedViewController: PageViewController {
             let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: now, stay: place.expectedVisitMinutes)
             if status.warning { alerts.append(place.name + " · " + status.text) }
         }
-        return alerts.joined(separator: "\n")
+        return (alerts.joined(separator: "\n"), true)
     }
 
     private func rename(_ item: SavedCourse) {
@@ -364,16 +381,24 @@ final class SavedViewController: PageViewController {
     }
 
     private func open(_ item: SavedCourse, departing: Bool) {
+        guard let screen = Self.courseScreen(for: item, departing: departing) else {
+            notify("방문할 수 있는 장소가 없어요")
+            return
+        }
+        navigationController?.pushViewController(screen, animated: true)
+    }
+
+    static func courseScreen(for item: SavedCourse, departing: Bool) -> UIViewController? {
         if item.halla != nil {
             let screen = UIStoryboard(name: "Hallasan", bundle: nil).instantiateViewController(withIdentifier: "hallaCourse") as! HallasanCourseViewController
             screen.restore(item, departing: departing)
-            navigationController?.pushViewController(screen, animated: true)
+            return screen
         } else {
-            guard !item.availableIDs.isEmpty else { notify("방문할 수 있는 장소가 없어요"); return }
+            guard !item.availableIDs.isEmpty else { return nil }
             let id = item.mode == "weather" ? "weatherCourse" : "localCourse"
             let screen = UIStoryboard(name: "Course", bundle: nil).instantiateViewController(withIdentifier: id) as! RouteFlowViewController
             screen.restore(item, departing: departing)
-            navigationController?.pushViewController(screen, animated: true)
+            return screen
         }
     }
 

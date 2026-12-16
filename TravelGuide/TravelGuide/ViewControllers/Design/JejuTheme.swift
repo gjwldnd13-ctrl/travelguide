@@ -74,21 +74,6 @@ enum JejuUI {
         return button
     }
 
-    static func brandView(textColor: UIColor = .white) -> UIView {
-        let mark = UIView()
-        mark.backgroundColor = UIColor(hex: 0xF29A55)
-        mark.layer.cornerRadius = 7
-        mark.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([mark.widthAnchor.constraint(equalToConstant: 24),
-                                     mark.heightAnchor.constraint(equalToConstant: 24)])
-        let name = label("제주사이", size: 16, weight: .heavy, color: textColor)
-        let row = stack(.horizontal, spacing: 8, [mark, name])
-        row.alignment = .center
-        row.isAccessibilityElement = true
-        row.accessibilityLabel = "제주사이"
-        return row
-    }
-
     static func cardShadow(_ view: UIView) {
         view.layer.shadowColor = UIColor(hex: 0x1A2D3A).cgColor
         view.layer.shadowOpacity = 0.10

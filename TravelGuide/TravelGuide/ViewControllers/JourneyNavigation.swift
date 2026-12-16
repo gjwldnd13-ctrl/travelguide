@@ -120,8 +120,20 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         didSet { refreshBar(animated: false) }
     }
 
-    private func barTapped(_ index: Int) {
-        if index == selectedIndex {
+    func showSaved(_ section: SavedViewController.Section) {
+        guard let tabs = viewControllers as? [UINavigationController],
+              let saved = tabs[Tab.saved.rawValue].viewControllers.first as? SavedViewController else { return }
+        saved.section = section
+        tabs[Tab.saved.rawValue].popToRootViewController(animated: false)
+        selectedIndex = Tab.saved.rawValue
+    }
+
+    func barTapped(_ index: Int) {
+        // 다른 탭에서 홈으로 돌아올 때도 코스 만들기 화면 대신 메인 지도를 보여 준다.
+        if index == Tab.home.rawValue, let home = viewControllers?.first as? UINavigationController {
+            home.popToRootViewController(animated: selectedIndex == index)
+            if selectedIndex != index { selectedIndex = index }
+        } else if index == selectedIndex {
             (selectedViewController as? UINavigationController)?.popToRootViewController(animated: true)
         } else {
             selectJourneyTab(at: index)
@@ -199,6 +211,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
                let placeIDs = incoming.selectedPlaceIDs {
                 course.transport = incoming.transport
                 course.origin = incoming.origin
+                course.draftDeparture = incoming.draftDeparture ?? course.draftDeparture
                 course.replacePlaceIDs(with: placeIDs)
             }
             if let heading { existing.updateHeading(heading) }

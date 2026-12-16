@@ -470,7 +470,7 @@ private final class DiscoveryHoursLabel: UILabel {
         let calendar = OpeningHoursWarning.jejuCalendar
         let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: now, stay: place.expectedVisitMinutes)
         textColor = status.warning ? UIColor(hex: 0xAE302A) : muted
-        guard place.openingHours.status == "weekly", status.text != OpeningHoursWarning.unverified.rawValue else {
+        guard place.openingHours.status == "weekly", status.text != OpeningHoursWarning.unverified.text else {
             text = status.text
             return
         }
@@ -687,21 +687,29 @@ class PlaceDetailViewController: PageViewController {
     var primarySegue: String? { nil }
     var closes: Bool { false }
     var courseVisit: CourseVisit?
+    var canRemoveCourseStop = false
+    var removeCourseStop: (() -> Bool)?
 
     override func buildContent() -> [UIView] {
         let entry = courseVisit.map { PlaceEntry(place: $0.stop.place) }
             ?? JejuSample.selectedEntry ?? JejuSample.discoverEntries[0]
         let photo = UIImageView(image: entry.image)
+        let localPlace = self is LocalDetailViewController ? entry.place : nil
+        if let localPlace { PlacePhoto.show(localPlace, in: photo) }
         photo.contentMode = .scaleAspectFill
         photo.clipsToBounds = true
         photo.layer.cornerRadius = 22
         photo.translatesAutoresizingMaskIntoConstraints = false
         photo.heightAnchor.constraint(equalToConstant: 240).isActive = true
 
+        let indoor = localPlace?.indoorLabel ?? (entry.isIndoor ? "실내" : "야외")
+        let knownStay = localPlace?.courseVisitMinutes
+        let stayLabel = knownStay == nil ? "체류 예시" : "예상 체류"
+        let stay = courseVisit?.stop.stay ?? knownStay ?? Int(entry.stayMinutes)
         let tags = JejuUI.stack(.horizontal, spacing: 6, [
             PaddedLabel(text: entry.badge, size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xF7F1C9)),
-            PaddedLabel(text: entry.isIndoor ? "실내" : "야외", size: 12, weight: .heavy, color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFEBDD)),
-            PaddedLabel(text: "◷ 체류 예시 \(entry.stayMinutes)분", size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xEFE9E0)),
+            PaddedLabel(text: indoor, size: 12, weight: .heavy, color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFEBDD)),
+            PaddedLabel(text: "◷ \(stayLabel) \(stay)분", size: 12, weight: .heavy, color: pagePalette.ink, background: UIColor(hex: 0xEFE9E0)),
             UIView(),
         ])
         let why = JejuUI.stack(.vertical, spacing: 6, [
@@ -714,19 +722,32 @@ class PlaceDetailViewController: PageViewController {
 
         var views: [UIView] = [photo, heading(entry.title, size: 28), tags]
         if let visit = courseVisit {
+            let hours = visit.stop.place.openingHours
             let arrival = JejuSample.clockText(visit.stop.arrive)
             let departure = JejuSample.clockText(visit.stop.arrive + visit.stop.stay)
+            let registered = bodyText("등록된 운영시간\n" + OpeningHoursWarning.registeredHoursText(hours), size: 15)
+            views.append(cardContainer(registered))
+            if let note = hours.note, !note.isEmpty { views.append(bodyText(note, size: 13)) }
             views.append(bodyText("예상 방문 시간 \(arrival) ~ \(departure)", size: 15))
-            let status = visit.warning?.rawValue ?? "예상 방문 시간에 운영 중"
-            views.append(bodyText(status, size: 15))
+            let status = visit.warning?.text ?? "예상 방문 시간에 운영 중"
+            views.append(bodyText("도착 \(arrival) 기준 · \(status)", size: 15))
         }
         views.append(contentsOf: [bodyText(entry.summary), cardContainer(why), note])
 
         let added = Itinerary.contains(entry.id)
-        views.append(largeButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true, symbol: nil) { [weak self] in
+        let itineraryTitle = courseVisit == nil ? (added ? "✓ 코스에 담음" : "+ 코스에 담기")
+            : (added ? "일정에서 빼기" : "＋ 일정에 담기")
+        views.append(largeButton(itineraryTitle, filled: true, symbol: nil) { [weak self] in
             Itinerary.toggle(entry.id)
             if let segue = self?.primarySegue, !added { self?.go(segue) } else { self?.reload() }
         })
+        if let removeCourseStop {
+            let button = largeButton("코스에서 빼기", filled: false, symbol: nil) { [weak self] in
+                if removeCourseStop() { self?.goBack() }
+            }
+            button.isEnabled = canRemoveCourseStop
+            views.append(button)
+        }
         views.append(largeButton("닫기", filled: false, symbol: nil) { [weak self] in self?.goBack() })
         return views
     }
