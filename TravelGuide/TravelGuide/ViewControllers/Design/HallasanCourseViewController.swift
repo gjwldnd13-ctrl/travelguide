@@ -17,13 +17,16 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
 
     override var palette: FlowPalette { .warm }
     override var showsSheetTabBar: Bool { false }
-    override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", "저장한 코스 보기") }
-    override var primaryTitle: String {
-        guard let savedCourse else { return "탐방로 정보 확인" }
-        if let original { return original.halla == savedCourse.halla ? "저장한 코스 보기" : "수정 내용 저장" }
-        return isSaved ? "저장 해제" : "코스 저장"
+    private var modified: Bool {
+        guard let original, let savedCourse else { return false }
+        return original.halla != savedCourse.halla ||
+            (original.departureMinutes ?? original.halla.map { $0.startHour * 60 }) != savedCourse.departureMinutes
     }
-    override var primarySymbol: String? { original != nil ? "checkmark" : isSaved ? "heart.slash" : "heart" }
+
+    private var saveAction: SavedCourses.Action { .init(saved: isSaved, modified: modified) }
+    override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", primaryTitle) }
+    override var primaryTitle: String { course == nil ? "탐방로 정보 확인" : saveAction.title }
+    override var primarySymbol: String? { saveAction.symbol }
 
     private var original: SavedCourse?
     private var editorExpanded: Bool?
@@ -51,7 +54,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         editorExpanded = !departing
     }
 
-    private var isPickerOpen = false
+    private lazy var addPlaces = CourseAddPlacesViewController.make(in: self)
 
     /// 바텀 시트 위로 안내가 보이도록 아래에서 띄우는 거리.
     private static let toastOffset: CGFloat = 200
@@ -139,6 +142,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         backgroundMap.showStops(course?.mapStops ?? [])
         recenterButton.isEnabled = course != nil
         sheet.footerButton.isEnabled = course != nil
+        trailingButton.isEnabled = course != nil
         updateSavedButton()
         reloadSheet()
     }
@@ -148,31 +152,23 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         config?.image = UIImage(systemName: isSaved ? "heart.fill" : "heart",
                                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
         trailingButton.configuration = config
+        trailingButton.accessibilityLabel = primaryTitle
     }
 
-    /// 상단 하트는 저장 여부와 관계없이 저장 화면으로 이동한다. 저장은 시트의 버튼으로 한다.
-    override func trailingTapped() { if original == nil { openSavedTab() } else { goBack() } }
+    override func trailingTapped() { primaryTapped() }
 
     override func primaryTapped() {
         guard let savedCourse else { return }
-        if let original {
-            if original.halla == savedCourse.halla { goBack(); return }
-            SavedCourses.save(savedCourse, from: self) { [weak self] in self?.goBack() }
-        } else if let saved = SavedCourses.match(savedCourse) {
-            JourneyStore.shared.removeCourse(saved)
-            refresh()
-            toast("저장을 해제했어요.", actionTitle: "되돌리기") { [weak self] in
-                guard let self else { return }
-                SavedCourses.save(savedCourse, from: self) { [weak self] in
-                    self?.refresh()
-                    self?.toast("코스를 저장했어요.")
-                }
-            }
-        } else {
+        switch saveAction {
+        case .save:
             SavedCourses.save(savedCourse, from: self) { [weak self] in
                 self?.refresh()
-                self?.toast("코스를 저장했어요.", actionTitle: "저장 보기") { self?.openSavedTab() }
+                UIAccessibility.post(notification: .announcement, argument: "코스를 저장했어요. 저장한 코스 보기")
             }
+        case .viewCourses:
+            go("HAL-VC-002-saved-segue")
+        case .update:
+            SavedCourses.save(savedCourse, from: self) { [weak self] in self?.goBack() }
         }
     }
 
@@ -184,7 +180,12 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
     }
 
     private func choose(_ course: HallaCourse) {
-        if original == nil { HallaSelection.pickedCourseID = course.id } else { picked = course.id }
+        if original == nil {
+            HallaSelection.select(course)
+            planner.goal = course.goal
+        } else {
+            picked = course.id
+        }
         refresh()
     }
 
@@ -214,7 +215,19 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         views.append(contentsOf: after.enumerated().map {
             extraRow(id: $0.element, number: before.count + stages.count + $0.offset + 1, isBefore: false)
         })
-        views.append(addPlaceControl(before: before, after: after))
+        if let difficulty = HallaUI.sectionDifficulty(for: current, palette: palette) { views.append(difficulty) }
+        views.append(addPlaces.content(excluding: Set(before + after), palette: palette) { id in
+            let add = { [weak self] in
+                guard let self else { return }
+                self.changeExtra(id, from: self)
+            }
+            if let place = PlaceCatalog.shared.byID[id] {
+                return candidateCard(place: place, add: add)
+            }
+            guard let entry = HallaExtras.resolve(id) else { return nil }
+            return candidateCard(name: entry.title, thumbnail: placeThumbnail(nil, fallback: entry.image),
+                                 timing: entry.label, add: add)
+        })
         views.append(JejuUI.label("다른 코스 고르기", size: 20, weight: .heavy, color: palette.ink))
         let recommended = planner.recommended()
         views.append(contentsOf: data.courses.map { courseCard($0, isRecommended: $0.id == recommended?.id, isCurrent: $0.id == current.id) })
@@ -389,71 +402,30 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
     }
 
     /// 저장한 장소(좋아요)를 산행 전이나 하산 후에 넣는 버튼과 목록.
-    private func addPlaceControl(before: [String], after: [String]) -> UIView {
-        var config = UIButton.Configuration.plain()
-        var title = AttributedString(isPickerOpen ? "저장한 장소 추가 닫기" : "＋ 저장한 장소 추가")
-        title.font = .systemFont(ofSize: 15, weight: .heavy)
-        config.attributedTitle = title
-        config.baseForegroundColor = palette.accent
-        config.background.strokeColor = palette.line
-        config.background.strokeWidth = 1
-        config.cornerStyle = .large
-        config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
-        let toggle = UIButton(configuration: config)
-        toggle.addAction(UIAction { [weak self] _ in
-            self?.isPickerOpen.toggle()
-            self?.reloadSheet()
-        }, for: .touchUpInside)
-        var views: [UIView] = [toggle]
-        guard isPickerOpen else { return JejuUI.stack(.vertical, spacing: 8, views) }
+    var extraIDs: [String] { beforeIDs + afterIDs }
 
-        let used = Set(before + after)
-        let candidates = FavoritePlaces.entries.filter { !used.contains($0.id) }
-        if candidates.isEmpty {
-            views.append(JejuUI.label("추가할 저장 장소가 없어요. 발견에서 ♡를 눌러 장소를 저장해 보세요.", size: 13, color: palette.muted, lines: 0))
-        } else {
-            views.append(contentsOf: candidates.map(candidateRow))
+    func changeExtra(_ id: String, from presenter: UIViewController, completion: @escaping () -> Void = {}) {
+        if extraIDs.contains(id) {
+            beforeIDs.removeAll { $0 == id }
+            afterIDs.removeAll { $0 == id }
+            refresh()
+            completion()
+            return
         }
-        return JejuUI.stack(.vertical, spacing: 8, views)
-    }
-
-    private func candidateRow(_ entry: PlaceEntry) -> UIView {
-        func choice(_ title: String, isBefore: Bool) -> UIButton {
-            var config = UIButton.Configuration.filled()
-            var text = AttributedString(title)
-            text.font = .systemFont(ofSize: 13, weight: .heavy)
-            config.attributedTitle = text
-            config.baseBackgroundColor = palette.option
-            config.baseForegroundColor = palette.ink
-            config.cornerStyle = .capsule
-            config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
-            let button = UIButton(configuration: config)
-            button.accessibilityLabel = "\(entry.title) \(title)에 추가"
-            button.addAction(UIAction { [weak self] _ in
-                if isBefore { self?.beforeIDs.append(entry.id) } else { self?.afterIDs.append(entry.id) }
-                self?.refresh()
-                self?.toast(isBefore ? "산행 전 코스에 추가했어요." : "하산 후 코스에 추가했어요.")
-            }, for: .touchUpInside)
-            return button
+        guard let entry = HallaExtras.resolve(id) else { return }
+        let choice = UIAlertController(title: "코스에 추가", message: entry.title, preferredStyle: .alert)
+        for (label, before) in [("산행 전", true), ("하산 후", false)] {
+            choice.addAction(UIAlertAction(title: label, style: .default) { [weak self] _ in
+                guard let self, !self.extraIDs.contains(id) else { return }
+                self.addPlaces.addKeepingPosition {
+                    if before { self.beforeIDs.append(id) } else { self.afterIDs.append(id) }
+                    self.refresh()
+                }
+                completion()
+            })
         }
-        let name = JejuUI.label(entry.title, size: 15, weight: .heavy, color: palette.ink, lines: 0)
-        let note = JejuUI.label(entry.filter, size: 12, color: palette.muted)
-        let buttons = JejuUI.stack(.horizontal, spacing: 6, [choice("산행 전", isBefore: true), choice("하산 후", isBefore: false)])
-        let row = JejuUI.stack(.horizontal, spacing: 8, [JejuUI.stack(.vertical, spacing: 2, [name, note]), buttons])
-        row.alignment = .center
-        let box = UIView()
-        box.backgroundColor = palette.card
-        box.layer.cornerRadius = 14
-        box.layer.borderWidth = 1
-        box.layer.borderColor = palette.line.cgColor
-        box.addSubview(row)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: box.topAnchor, constant: 10),
-            row.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -10),
-            row.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
-            row.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -10),
-        ])
-        return box
+        choice.addAction(UIAlertAction(title: "취소", style: .cancel))
+        presenter.present(choice, animated: true)
     }
 
     // MARK: 다른 코스 고르기

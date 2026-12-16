@@ -112,7 +112,7 @@ class ImmersiveFlowViewController: ViewController {
         sheetHeight.constant = Self.collapsedSheetHeight + view.safeAreaInsets.bottom
     }
 
-    private static let collapsedSheetHeight: CGFloat = 112
+    private static let collapsedSheetHeight: CGFloat = 122
 
     /// 시트가 펼쳐지거나 접힐 때 화면 위 요소를 정리한다.
     func sheetStateChanged(_ expanded: Bool) {
@@ -141,6 +141,16 @@ class ImmersiveFlowViewController: ViewController {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
         tabBarChild?.update(selectedIndex: tabBarController?.selectedIndex ?? 0)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        sheet.setSheetVisible(true)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        sheet.setSheetVisible(false)
     }
 
     override func viewWillDisappear(_ animated: Bool) {

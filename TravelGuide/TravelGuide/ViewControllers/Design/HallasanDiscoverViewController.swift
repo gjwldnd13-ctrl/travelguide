@@ -34,6 +34,11 @@ enum HallaSelection {
         set { UserDefaults.standard.set(newValue, forKey: afterKey) }
     }
 
+    static func select(_ course: HallaCourse) {
+        goal = course.goal
+        pickedCourseID = course.id
+    }
+
     /// 직접 고른 코스 ID. 없으면 추천 코스를 쓴다.
     static var pickedCourseID: String? {
         get { UserDefaults.standard.string(forKey: courseKey) }
@@ -67,21 +72,18 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     override var palette: FlowPalette { .warm }
     override var showsSheetTabBar: Bool { false }
+    override var trailingButtonSpec: (symbol: String, label: String)? { ("arrow.right", "다음 한라산 코스") }
     override var primaryTitle: String { "한라산 맞춤 코스 보기" }
 
     private var course: HallaCourse? {
         HallaSelection.pickedCourseID.flatMap(planner.course) ?? planner.recommended()
     }
 
+    private var displayedCourseID: String?
+    private var photoTask: Task<Void, Never>?
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        // 로딩 중이거나 오프라인일 때도 한라산 테마를 유지한다.
-        _ = TravelBackground.show("hallasan", in: backgroundImageView,
-                                  fallbackImage: UIImage(named: "HallaSpring"), allowsTimeFallback: false)
-        backgroundImageView.accessibilityLabel = "한라산 등산 테마 예시 이미지"
-        eyebrowLabel?.text = "한라산 · 제주 중앙"
-        titleLabel.text = "구름 위로 오르는 한라산"
-        updateHero()
         NotificationCenter.default.addObserver(self, selector: #selector(catalogUpdated(_:)),
                                                name: PlaceCatalog.didChange, object: nil)
     }
@@ -90,16 +92,57 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         reloadSheet()
     }
 
-    private func updateHero() {
-        nameLabel.text = course?.name ?? "한라산 탐방로"
-        minutesLabel.text = course?.durationSummary ?? "탐방로 정보 공식 안내 확인"
-        sheet.footerButton.isEnabled = course != nil
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        planner.goal = HallaSelection.goal
+        planner.startHour = HallaSelection.startHour
+        reloadSheet()
     }
 
     override func reloadSheet() {
         planner.date = Date()
         super.reloadSheet()
-        if isViewLoaded, nameLabel != nil { updateHero() }
+        let currentCourse = course
+        sheet.footerButton.isEnabled = currentCourse != nil
+        trailingButton.isEnabled = currentCourse != nil
+        guard let current = currentCourse else {
+            nameLabel.text = "한라산 탐방로"
+            minutesLabel.text = "탐방로 정보 공식 안내 확인"
+            trailingButton.accessibilityValue = nil
+            return
+        }
+        nameLabel.text = current.name
+        minutesLabel.text = current.durationSummary
+        trailingButton.accessibilityValue = current.name
+        guard displayedCourseID != current.id else { return }
+        displayedCourseID = current.id
+        let feature: (title: String, photo: String, fallback: String) = switch current.id {
+        case "seongpanak": ("진달래밭 지나 백록담으로", "hallasan-spring", "HallaSpring")
+        case "gwaneumsa": ("탐라계곡 너머 삼각봉", "hallasan-autumn", "HallaAutumn")
+        case "eorimok": ("윗세오름으로 이어지는 능선", "hallasan-winter", "HallaWinter")
+        case "yeongsil": ("병풍바위 따라 오르는 길", "hallasan-1", "HallaSpring")
+        case "donnaeko": ("숲과 계곡을 따라 남벽으로", "hallasan-summer", "HallaSummer")
+        case "eoseungsaengak": ("제주 북쪽 바다가 보이는 길", "hallasan-2", "HallaAutumn")
+        default: ("구름 위로 오르는 한라산", "hallasan-3", "HallaSpring")
+        }
+        eyebrowLabel?.text = "한라산 · 제주 중앙"
+        titleLabel.text = feature.title
+        photoTask?.cancel()
+        photoTask = TravelBackground.showMood([feature.photo], in: backgroundImageView, fallback: feature.fallback)
+        backgroundImageView.accessibilityLabel = "한라산 등산 테마 예시 이미지"
+    }
+
+    override func trailingTapped() {
+        guard let current = course else { return }
+        let courses = data.courses
+        guard let index = courses.firstIndex(where: { $0.id == current.id }) else { return }
+        let next = courses[(index + 1) % courses.count]
+        HallaSelection.select(next)
+        planner.goal = next.goal
+        UIView.transition(with: view, duration: 0.3, options: .transitionCrossDissolve) {
+            self.reloadSheet()
+            self.sheet.scrollView.setContentOffset(.zero, animated: false)
+        }
     }
 
     override func sheetStateChanged(_ expanded: Bool) {
@@ -369,7 +412,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return block(views)
     }
 
-    private func position(of key: String) -> HallaFacilityViewController.Position? {
+    private func position(of key: String) -> FacilityDetail.Position? {
         if HallaSelection.before.contains(key) { return .before }
         if HallaSelection.after.contains(key) { return .after }
         return nil
@@ -411,8 +454,8 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     private func showFacility(_ item: HallaFacility, key: String, course: HallaCourse) {
-        let controller = HallaFacilityViewController(course: course, item: item, palette: palette,
-                                                     current: position(of: key)) { [weak self] choice in
+        let facility = FacilityDetail(course: course, item: item,
+                                      current: position(of: key)) { [weak self] choice in
             HallaSelection.before.removeAll { $0 == key }
             HallaSelection.after.removeAll { $0 == key }
             let message: String
@@ -429,6 +472,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             self?.reloadSheet()
             self?.showToast(message, bottomOffset: 200)
         }
+        let controller = RecommendationViewController.make(facility: facility)
         present(controller, animated: true)
     }
 

@@ -144,10 +144,10 @@
                                 </subviews>
                             </stackView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-sheet" customClass="FlowSheetView" customModule="TravelGuide" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="700" width="393" height="112"/>
+                                <rect key="frame" x="0.0" y="700" width="393" height="122"/>
                                 <subviews>
                                     <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-sheet-scroll">
-                                        <rect key="frame" x="0.0" y="30" width="393" height="700"/>
+                                        <rect key="frame" x="0.0" y="44" width="393" height="700"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="18" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-sheet-content">
                                                 <rect key="frame" x="20" y="4" width="353" height="0.0"/>
@@ -164,38 +164,46 @@
                                         <viewLayoutGuide key="frameLayoutGuide" id="DIS-VC-001-sheet-scroll-frame"/>
                                     </scrollView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-handle">
-                                        <rect key="frame" x="0.0" y="0.0" width="393" height="30"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="393" height="44"/>
                                         <accessibility key="accessibilityConfiguration" label="옵션 펼치기"/>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="30" id="DIS-VC-001-hd-h"/>
+                                            <constraint firstAttribute="height" constant="44" id="DIS-VC-001-hd-h"/>
                                         </constraints>
                                     </button>
-                                    <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-grabber">
-                                        <rect key="frame" x="177.66666666666666" y="13" width="38" height="4"/>
-                                        <color key="backgroundColor" red="0.43140000000000001" green="0.38429999999999997" blue="0.41959999999999997" alpha="0.40000000000000002" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" distribution="fillEqually" spacing="-8" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-grabber">
+                                        <rect key="frame" x="187" y="7" width="19" height="30"/>
+                                        <subviews>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-hint-top">
+                                                <rect key="frame" x="0" y="3.6666666666666665" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.4" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-hint-bottom">
+                                                <rect key="frame" x="0" y="14.666666666666666" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                        </subviews>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="4" id="DIS-VC-001-gr-h"/>
-                                            <constraint firstAttribute="width" constant="38" id="DIS-VC-001-gr-w"/>
+                                            <constraint firstAttribute="width" constant="19" id="DIS-VC-001-gr-w"/>
+                                            <constraint firstAttribute="height" constant="30" id="DIS-VC-001-gr-h"/>
                                         </constraints>
-                                        <userDefinedRuntimeAttributes>
-                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                <integer key="value" value="2"/>
-                                            </userDefinedRuntimeAttribute>
-                                        </userDefinedRuntimeAttributes>
-                                    </view>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-footer">
-                                        <rect key="frame" x="14" y="44" width="365" height="56"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="leading" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-footer">
+                                        <rect key="frame" x="14" y="54" width="365" height="56"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="56" id="DIS-VC-001-ft-h"/>
                                         </constraints>
-                                        <buttonConfiguration key="configuration" style="filled" image="arrow.right" imagePlacement="trailing" title="지금 내 맞춤 코스 보기" imagePadding="8" cornerStyle="large">
-                                            <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="17" weight="bold"/>
+                                        <buttonConfiguration key="configuration" style="filled" title="지금 내 맞춤 코스 보기" cornerStyle="large">
                                             <color key="baseForegroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                             <color key="baseBackgroundColor" red="0.72160000000000002" green="0.29020000000000001" blue="0.078399999999999997" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </buttonConfiguration>
                                     </button>
+                                    <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="arrow.right" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-footer-icon">
+                                        <rect key="frame" x="344" y="72" width="20" height="20"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="20" id="DIS-VC-001-icon-w"/>
+                                            <constraint firstAttribute="height" constant="20" id="DIS-VC-001-icon-h"/>
+                                        </constraints>
+                                    </imageView>
                                     <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-tabnav">
-                                        <rect key="frame" x="10" y="108" width="373" height="0.0"/>
+                                        <rect key="frame" x="10" y="118" width="373" height="0.0"/>
                                         <constraints>
                                             <constraint firstAttribute="height" id="DIS-VC-001-tabnav-height"/>
                                         </constraints>
@@ -205,9 +213,11 @@
                                 <color key="backgroundColor" red="1" green="0.98040000000000005" blue="0.94120000000000004" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="DIS-VC-001-tabnav" firstAttribute="top" secondItem="DIS-VC-001-footer" secondAttribute="bottom" constant="8" id="DIS-VC-001-s-f-b"/>
+                                    <constraint firstItem="DIS-VC-001-footer" firstAttribute="trailing" secondItem="DIS-VC-001-footer-icon" secondAttribute="trailing" constant="15" id="DIS-VC-001-icon-r"/>
+                                    <constraint firstItem="DIS-VC-001-footer-icon" firstAttribute="centerY" secondItem="DIS-VC-001-footer" secondAttribute="centerY" id="DIS-VC-001-icon-y"/>
                                     <constraint firstItem="DIS-VC-001-footer" firstAttribute="leading" secondItem="DIS-VC-001-sheet" secondAttribute="leading" constant="14" id="DIS-VC-001-s-f-l"/>
                                     <constraint firstAttribute="trailing" secondItem="DIS-VC-001-footer" secondAttribute="trailing" constant="14" id="DIS-VC-001-s-f-r"/>
-                                    <constraint firstItem="DIS-VC-001-grabber" firstAttribute="top" secondItem="DIS-VC-001-sheet" secondAttribute="top" constant="13" id="DIS-VC-001-s-g-t"/>
+                                    <constraint firstItem="DIS-VC-001-grabber" firstAttribute="centerY" secondItem="DIS-VC-001-handle" secondAttribute="centerY" id="DIS-VC-001-s-g-t"/>
                                     <constraint firstItem="DIS-VC-001-grabber" firstAttribute="centerX" secondItem="DIS-VC-001-sheet" secondAttribute="centerX" id="DIS-VC-001-s-g-x"/>
                                     <constraint firstItem="DIS-VC-001-handle" firstAttribute="leading" secondItem="DIS-VC-001-sheet" secondAttribute="leading" id="DIS-VC-001-s-h-l"/>
                                     <constraint firstAttribute="trailing" secondItem="DIS-VC-001-handle" secondAttribute="trailing" id="DIS-VC-001-s-h-r"/>
@@ -219,7 +229,7 @@
                                     <constraint firstItem="DIS-VC-001-sheet-safe" firstAttribute="bottom" secondItem="DIS-VC-001-tabnav" secondAttribute="bottom" constant="4" id="DIS-VC-001-s-tn-b"/>
                                     <constraint firstItem="DIS-VC-001-tabnav" firstAttribute="leading" secondItem="DIS-VC-001-sheet" secondAttribute="leading" constant="10" id="DIS-VC-001-s-tn-l"/>
                                     <constraint firstAttribute="trailing" secondItem="DIS-VC-001-tabnav" secondAttribute="trailing" constant="10" id="DIS-VC-001-s-tn-r"/>
-                                    <constraint firstAttribute="height" constant="112" id="DIS-VC-001-sheet-height"/>
+                                    <constraint firstAttribute="height" constant="122" id="DIS-VC-001-sheet-height"/>
                                 </constraints>
                                 <userDefinedRuntimeAttributes>
                                     <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
@@ -228,6 +238,7 @@
                                 </userDefinedRuntimeAttributes>
                                 <connections>
                                     <outlet property="content" destination="DIS-VC-001-sheet-content" id="DIS-VC-001-o-content"/>
+                                    <outlet property="footerIcon" destination="DIS-VC-001-footer-icon" id="DIS-VC-001-o-footer-icon"/>
                                     <outlet property="footerButton" destination="DIS-VC-001-footer" id="DIS-VC-001-o-footer"/>
                                     <outlet property="grabber" destination="DIS-VC-001-grabber" id="DIS-VC-001-o-grabber"/>
                                     <outlet property="handleButton" destination="DIS-VC-001-handle" id="DIS-VC-001-o-handle"/>
@@ -448,7 +459,7 @@
                         <outlet property="courseNotice" destination="DIS-VC-002-toast" id="DIS-VC-002-toast-out"/>
                         <outlet property="kicker" destination="DIS-VC-002-kicker" id="DIS-VC-002-o-kicker"/>
                         <outlet property="scrollView" destination="DIS-VC-002-scroll" id="DIS-VC-002-o-scrollView"/>
-                        <segue destination="DIS-NV-001" kind="presentation" identifier="DIS-VC-002-button-1-segue" id="DIS-VC-002-button-1-segue"/>
+                        <segue destination="DIS-REC-000" kind="presentation" modalPresentationStyle="formSheet" identifier="DIS-VC-002-button-1-segue" id="DIS-VC-002-button-1-segue"/>
                         <segue destination="DIS-RF-001" kind="custom" identifier="DIS-VC-002-button-2-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="DIS-VC-002-button-2-segue"/>
                     </connections>
                 </viewController>
@@ -571,7 +582,7 @@
         <!--추천 이유-->
         <scene sceneID="DIS-REC-scene">
             <objects>
-                <viewController restorationIdentifier="recommendation" storyboardIdentifier="recommendation" title="추천 이유" id="DIS-REC-000" customClass="RecommendationViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController restorationIdentifier="recommendation" storyboardIdentifier="recommendation" title="장소 상세" id="DIS-REC-000" customClass="RecommendationViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="DIS-REC-001">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -629,10 +640,69 @@
                                 <rect key="frame" x="0.0" y="113" width="393" height="705"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-017">
-                                        <rect key="frame" x="20" y="12" width="353" height="40"/>
-                                        <constraints>
-                                            <constraint firstAttribute="height" constant="40" placeholder="YES" id="aOg-eA-3iV"/>
-                                        </constraints>
+                                        <rect key="frame" x="20" y="12" width="353" height="480"/>
+                                        <subviews>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-photo-group">
+                                                <rect key="frame" x="0.0" y="0.0" width="353" height="220.33333333333334"/>
+                                                <subviews>
+                                                    <imageView clipsSubviews="YES" contentMode="scaleAspectFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-photo">
+                                                        <rect key="frame" x="0.0" y="0.0" width="353" height="200"/>
+                                                        <constraints>
+                                                            <constraint firstAttribute="height" constant="200" id="DIS-REC-photo-height"/>
+                                                        </constraints>
+                                                        <userDefinedRuntimeAttributes>
+                                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                                <integer key="value" value="18"/>
+                                                            </userDefinedRuntimeAttribute>
+                                                        </userDefinedRuntimeAttributes>
+                                                    </imageView>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" textAlignment="center" text="장소 분위기를 담은 예시 이미지" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-photo-caption">
+                                                        <rect key="frame" x="0.0" y="206" width="353" height="14.333333333333343"/>
+                                                        <fontDescription key="fontDescription" type="system" pointSize="12"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-title-group">
+                                                <rect key="frame" x="0.0" y="236.33333333333329" width="353" height="54.666666666666657"/>
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="장소 이름" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-place-name">
+                                                        <rect key="frame" x="0.0" y="0.0" width="353" height="33.666666666666664"/>
+                                                        <accessibility key="accessibilityConfiguration">
+                                                            <accessibilityTraits key="traits" header="YES"/>
+                                                        </accessibility>
+                                                        <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="28"/>
+                                                    </label>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" text="권역 · 거리" lineBreakMode="tailTruncation" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-location">
+                                                        <rect key="frame" x="0.0" y="37.666666666666686" width="353" height="17"/>
+                                                        <fontDescription key="fontDescription" type="system" pointSize="14"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="8" layoutMarginsRelativeArrangement="YES" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-recommendation">
+                                                <rect key="frame" x="0.0" y="307" width="353" height="80"/>
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" text="왜 오늘 가면 좋을까?" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-why-title">
+                                                        <rect key="frame" x="16" y="16" width="321" height="20"/>
+                                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                        <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="16"/>
+                                                    </label>
+                                                    <label opaque="NO" userInteractionEnabled="NO" text="추천 이유" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-why-text">
+                                                        <rect key="frame" x="16" y="44" width="321" height="20"/>
+                                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                        <fontDescription key="fontDescription" type="system" pointSize="14"/>
+                                                    </label>
+                                                </subviews>
+                                                <edgeInsets key="layoutMargins" top="16" left="16" bottom="16" right="16"/>
+                                                <userDefinedRuntimeAttributes>
+                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                        <integer key="value" value="18"/>
+                                                    </userDefinedRuntimeAttribute>
+                                                </userDefinedRuntimeAttributes>
+                                            </stackView>
+                                            <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-visit-details">
+                                                <rect key="frame" x="0.0" y="403" width="353" height="80"/>
+                                            </stackView>
+                                        </subviews>
                                     </stackView>
                                 </subviews>
                                 <constraints>
@@ -643,6 +713,24 @@
                                     <constraint firstItem="DIS-REC-017" firstAttribute="width" secondItem="DIS-REC-016" secondAttribute="width" constant="-40" id="DIS-REC-022"/>
                                 </constraints>
                             </scrollView>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-actions" customClass="PlaceActionBar" customModule="TravelGuide" customModuleProvider="target">
+                                <rect key="frame" x="20" y="760" width="353" height="48"/>
+                                <subviews>
+                                    <stackView distribution="fillEqually" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-buttons">
+                                        <rect key="frame" x="0.0" y="0.0" width="353" height="48"/>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="48" id="DIS-REC-actions-h"/>
+                                    <constraint firstItem="DIS-REC-buttons" firstAttribute="leading" secondItem="DIS-REC-actions" secondAttribute="leading" id="DIS-REC-buttons-l"/>
+                                    <constraint firstAttribute="trailing" secondItem="DIS-REC-buttons" secondAttribute="trailing" id="DIS-REC-buttons-r"/>
+                                    <constraint firstItem="DIS-REC-buttons" firstAttribute="top" secondItem="DIS-REC-actions" secondAttribute="top" id="DIS-REC-buttons-t"/>
+                                    <constraint firstAttribute="bottom" secondItem="DIS-REC-buttons" secondAttribute="bottom" id="DIS-REC-buttons-b"/>
+                                </constraints>
+                                <connections>
+                                    <outlet property="buttons" destination="DIS-REC-buttons" id="DIS-REC-out-buttons"/>
+                                </connections>
+                            </view>
                             <button hidden="YES" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-toast">
                                 <rect key="frame" x="153" y="750" width="87.333333333333314" height="48"/>
                                 <buttonConfiguration key="configuration" style="filled" title="코스 보기" cornerStyle="capsule"/>
@@ -654,11 +742,14 @@
                             <constraint firstItem="DIS-REC-002" firstAttribute="leading" secondItem="DIS-REC-001" secondAttribute="leading" id="DIS-REC-024"/>
                             <constraint firstAttribute="trailing" secondItem="DIS-REC-002" secondAttribute="trailing" id="DIS-REC-025"/>
                             <constraint firstItem="DIS-REC-002" firstAttribute="top" secondItem="DIS-REC-023" secondAttribute="top" constant="6" id="DIS-REC-026"/>
-                            <constraint firstItem="DIS-REC-023" firstAttribute="bottom" secondItem="DIS-REC-016" secondAttribute="bottom" id="DIS-REC-027"/>
+                            <constraint firstItem="DIS-REC-actions" firstAttribute="top" secondItem="DIS-REC-016" secondAttribute="bottom" constant="10" id="DIS-REC-027"/>
+                            <constraint firstItem="DIS-REC-023" firstAttribute="bottom" secondItem="DIS-REC-actions" secondAttribute="bottom" constant="10" id="DIS-REC-actions-b"/>
+                            <constraint firstItem="DIS-REC-actions" firstAttribute="leading" secondItem="DIS-REC-023" secondAttribute="leading" constant="20" id="DIS-REC-actions-l"/>
+                            <constraint firstItem="DIS-REC-023" firstAttribute="trailing" secondItem="DIS-REC-actions" secondAttribute="trailing" constant="20" id="DIS-REC-actions-r"/>
                             <constraint firstItem="DIS-REC-016" firstAttribute="leading" secondItem="DIS-REC-001" secondAttribute="leading" id="DIS-REC-028"/>
                             <constraint firstAttribute="trailing" secondItem="DIS-REC-016" secondAttribute="trailing" id="DIS-REC-029"/>
                             <constraint firstItem="DIS-REC-016" firstAttribute="top" secondItem="DIS-REC-002" secondAttribute="bottom" id="DIS-REC-030"/>
-                            <constraint firstItem="DIS-REC-023" firstAttribute="bottom" secondItem="DIS-REC-toast" secondAttribute="bottom" constant="20" id="DIS-REC-toast-b"/>
+                            <constraint firstItem="DIS-REC-023" firstAttribute="bottom" secondItem="DIS-REC-toast" secondAttribute="bottom" constant="80" id="DIS-REC-toast-b"/>
                             <constraint firstItem="DIS-REC-toast" firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="DIS-REC-toast-h"/>
                             <constraint firstItem="DIS-REC-toast" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="DIS-REC-023" secondAttribute="leading" constant="12" id="DIS-REC-toast-l"/>
                             <constraint firstItem="DIS-REC-toast" firstAttribute="centerX" secondItem="DIS-REC-001" secondAttribute="centerX" id="DIS-REC-toast-x"/>
@@ -668,6 +759,15 @@
                     <connections>
                         <outlet property="backButton" destination="DIS-REC-008" id="DIS-REC-032"/>
                         <outlet property="content" destination="DIS-REC-017" id="DIS-REC-033"/>
+                        <outlet property="actions" destination="DIS-REC-actions" id="DIS-REC-out-actions"/>
+                        <outlet property="reasonTitle" destination="DIS-REC-why-title" id="DIS-REC-out-title"/>
+                        <outlet property="reasonText" destination="DIS-REC-why-text" id="DIS-REC-out-text"/>
+                        <outlet property="photo" destination="DIS-REC-photo" id="DIS-REC-out-photo"/>
+                        <outlet property="photoCaption" destination="DIS-REC-photo-caption" id="DIS-REC-out-photo-caption"/>
+                        <outlet property="placeName" destination="DIS-REC-place-name" id="DIS-REC-out-place-name"/>
+                        <outlet property="locationLabel" destination="DIS-REC-location" id="DIS-REC-out-location"/>
+                        <outlet property="recommendation" destination="DIS-REC-recommendation" id="DIS-REC-out-recommendation"/>
+                        <outlet property="visitDetails" destination="DIS-REC-visit-details" id="DIS-REC-out-visit-details"/>
                         <outlet property="courseNotice" destination="DIS-REC-toast" id="DIS-REC-toast-out"/>
                         <outlet property="scrollView" destination="DIS-REC-016" id="DIS-REC-034"/>
                     </connections>
@@ -686,5 +786,6 @@
         <image name="ArtCoast" width="1280" height="854"/>
         <image name="arrow.right" width="128" height="128"/>
         <image name="chevron.left" width="128" height="128"/>
+        <image name="chevron.up" width="128" height="76"/>
     </resources>
 </document>

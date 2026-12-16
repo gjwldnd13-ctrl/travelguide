@@ -31,25 +31,51 @@ struct HallaCourse {
     let id: String
     let place: Place
     let access: Place.TrailAccess
+    let bundledPlace: Place?
 
     var name: String { place.name }
     var requiresReservation: Bool { place.reservationPolicy != nil }
-    var type: String { requiresReservation ? "정상 코스" : "일반 코스" }
-    var trailhead: String { place.reservationPolicy?.sections.first?.from ?? "\(name) 입구" }
+    var goal: HallaGoal {
+        switch id {
+        case "seongpanak", "gwaneumsa": .summit
+        case "eoseungsaengak", "seokguram": .short
+        default: .ridge
+        }
+    }
+    var type: String {
+        switch goal {
+        case .summit: "정상 코스"
+        case .ridge: "일반 코스"
+        case .short: "짧은 코스"
+        }
+    }
+    var trailhead: String {
+        access.from ?? bundledPlace?.trailAccess?.from ?? place.reservationPolicy?.sections.first?.from ?? "\(name) 입구"
+    }
     var checkpointName: String? { place.summitCheckpoint?.name }
-    var descent: Place.TrailAccess.Checkpoint? { access.descentPoints.first }
-    var climbMinutes: Int? { place.summitRoute?.oneWayMinutes ?? place.usageTime?.ascentMinutes }
+    var officialDestination: String? { access.to ?? bundledPlace?.trailAccess?.to }
+    var descent: Place.TrailAccess.Checkpoint? {
+        guard let destination = officialDestination else { return access.descentPoints.first }
+        return access.descentPoints.first { $0.name == destination }
+    }
+    var destination: String? { officialDestination ?? descent?.name }
+    var climbMinutes: Int? {
+        place.summitRoute?.oneWayMinutes ?? place.usageTime?.oneWayMinutes ?? place.usageTime?.ascentMinutes
+            ?? bundledPlace?.usageTime?.oneWayMinutes
+    }
+    var difficultySections: [Place.TrailAccess.TrailSection] { access.sections ?? bundledPlace?.trailAccess?.sections ?? [] }
     var roundTripMinutes: Int? { place.summitRoute?.roundTripMinutes }
     var summary: String { place.openingHours.note ?? place.address }
     var art: String { requiresReservation ? "ArtForest" : "ArtTerrain" }
     var mapCredit: String { ["한라산 · 카탈로그 등록 위치", place.coordinateCredit].compactMap { $0 }.joined(separator: "\n") }
 
-    var routeLabels: [String] { [trailhead, checkpointName, descent?.name].compactMap { $0 } }
+    var routeLabels: [String] { [trailhead, checkpointName, destination].compactMap { $0 } }
 
     var durationFacts: [String] {
-        let distance = place.summitRoute.map { "편도 \((Double($0.oneWayDistanceMeters) / 1_000).formatted())km" }
+        let meters = place.summitRoute?.oneWayDistanceMeters ?? access.oneWayDistanceMeters ?? bundledPlace?.trailAccess?.oneWayDistanceMeters
+        let distance = meters.map { "편도 \((Double($0) / 1_000).formatted())km" }
         let duration = roundTripMinutes.map { "왕복 약 \(HallaPlanner.duration($0))" }
-            ?? climbMinutes.map { "오르는 데 약 \(HallaPlanner.duration($0))" }
+            ?? climbMinutes.map { "편도 약 \(HallaPlanner.duration($0))" }
         let usageTime = place.usageTime
         let bounds = [usageTime?.minimumMinutes, usageTime?.maximumMinutes].compactMap { $0 }
         let range = Set(bounds).sorted().map(HallaPlanner.duration).joined(separator: "–")
@@ -138,12 +164,12 @@ struct CatalogHallaData: HallaDataSource {
 
     func course(_ id: String) -> HallaCourse? {
         let key = "jeju-hallasan-\(id)"
-        for catalog in [PlaceCatalog.shared, PlaceCatalog.bundled] {
-            if let place = catalog.byID[key], let access = place.trailAccess {
-                return HallaCourse(id: id, place: place, access: access)
-            }
+        let bundled = PlaceCatalog.bundled.byID[key]
+        if let place = PlaceCatalog.shared.byID[key], let access = place.trailAccess {
+            return HallaCourse(id: id, place: place, access: access, bundledPlace: bundled)
         }
-        return nil
+        guard let bundled, let access = bundled.trailAccess else { return nil }
+        return HallaCourse(id: id, place: bundled, access: access, bundledPlace: nil)
     }
 
     func parking(for course: HallaCourse) -> [Place] {
@@ -210,11 +236,12 @@ struct HallaPlanner {
             let estimate = course.place.usageTime?.minutesToCheckpoint.map { "도착 예상 \(Self.clock(start + $0)) · " } ?? ""
             stages.append(HallaStage(name: checkpoint, note: "\(estimate)통과 마감 \(gate)", art: "ArtForest"))
         }
-        if let descent = course.descent {
-            let estimate = course.climbMinutes.map { "도착 예상 \(Self.clock(start + $0)) · " } ?? ""
-            stages.append(HallaStage(name: descent.name,
-                                     note: "\(estimate)하산 시작 마감 \(course.descentTime(descent, in: season))",
-                                     art: "ArtTerrain"))
+        if let destination = course.destination {
+            var details = [course.climbMinutes.map { "도착 예상 \(Self.clock(start + $0))" }].compactMap { $0 }
+            if let descent = course.descent {
+                details.append("하산 시작 마감 \(course.descentTime(descent, in: season))")
+            }
+            stages.append(HallaStage(name: destination, note: details.joined(separator: " · "), art: "ArtTerrain"))
         }
         let arrival = course.roundTripMinutes.map { "복귀 예상 \(Self.clock(start + $0))" } ?? "복귀 소요 시간 공식 안내 확인"
         stages.append(HallaStage(name: "\(course.trailhead) 복귀", note: arrival, art: course.art))

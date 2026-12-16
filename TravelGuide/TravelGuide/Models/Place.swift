@@ -116,6 +116,24 @@ nonisolated struct Place: Codable, Equatable, Identifiable {
         let statusURL: String?
         let parkingPlaceId: String?
 
+        /// 공식 편도 구간. 출발점은 지도에 표시된 관리사무소와 다를 수 있습니다.
+        let from: String?
+        let to: String?
+        let oneWayDistanceMeters: Int?
+        let sections: [TrailSection]?
+
+        struct TrailSection: Codable, Equatable {
+            let from: String
+            let to: String
+            /// 공식 구간 등급 A(어려움), B(보통), C(쉬움)
+            let difficulty: String
+
+            enum CodingKeys: String, CodingKey {
+                case from, to
+                case difficulty = "type"
+            }
+        }
+
         struct Checkpoint: Codable, Equatable {
             let name: String
             let winterTime: String
@@ -140,6 +158,8 @@ nonisolated struct Place: Codable, Equatable, Identifiable {
 
     /// 산책로는 원자료의 시간 범위와 이동 방향, 등산로는 오르는 시간을 기록합니다.
     struct UsageTime: Codable, Equatable {
+        /// 공식 출발점에서 도착점까지의 편도 시간(분)
+        let oneWayMinutes: Int?
         let minimumMinutes: Int?
         let maximumMinutes: Int?
         let direction: String?

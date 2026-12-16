@@ -3023,7 +3023,7 @@ function openDiscoverDialog(id) {
     <p class="dc-modal-text">${item.story}</p>
     <div class="dc-tags"><span class="dc-tag blue">${theme.name}</span><span class="dc-tag ${item.indoor?"green":"orange"}">${item.indoor?"실내 우선":"야외 활동"}</span><span class="dc-tag">체류 예시 ${item.stay}분</span></div>
     <div class="dc-mini">안내: 이 화면의 장소명과 설명은 실제 등록 업소 정보가 아닌 기능 검토용 예시입니다.</div>
-    <div class="dc-modal-actions"><button type="button" class="outline" data-action="dc-fav" data-id="${id}">${saved?"♥":"♡"} ${saved?"저장 취소":"저장"}</button><button type="button" data-action="dc-add" data-id="${id}">${added?"✓ 담기 취소":"＋ 코스에 담기"}</button></div>`;
+    <div class="dc-modal-actions"><button type="button" data-action="dc-add" data-id="${id}">${added?"✓ 담기 취소":"＋ 코스에 담기"}</button><button type="button" class="outline" data-action="dc-fav" data-id="${id}">${saved?"♥":"♡"} ${saved?"저장 취소":"저장"}</button></div>`;
   if(!dialog.open)dialog.showModal();
 }
 function refreshDiscover(id) {

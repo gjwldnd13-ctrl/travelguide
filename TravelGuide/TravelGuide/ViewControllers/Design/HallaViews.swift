@@ -76,6 +76,18 @@ enum HallaUI {
         let duration = JejuUI.label(course.durationSummary, size: 12, color: UIColor(hex: 0x5A4E57), lines: 0)
         return JejuUI.stack(.vertical, spacing: 5, [row, duration])
     }
+
+    static func sectionDifficulty(for course: HallaCourse, palette: FlowPalette) -> UIView? {
+        let names = ["A": "어려움", "B": "보통", "C": "쉬움"]
+        let rows = course.difficultySections.compactMap { section -> UIView? in
+            guard let name = names[section.difficulty] else { return nil }
+            return JejuUI.label("\(section.from) → \(section.to) · \(section.difficulty) \(name)",
+                                size: 13, color: palette.ink, lines: 0)
+        }
+        guard !rows.isEmpty else { return nil }
+        let title = JejuUI.label("공식 구간 난이도", size: 15, weight: .heavy, color: palette.ink)
+        return JejuUI.stack(.vertical, spacing: 5, [title] + rows)
+    }
 }
 
 extension HallaCourse {
@@ -134,9 +146,10 @@ final class HallaCoursePreviewViewController: UIViewController {
             self?.dismiss(animated: true) { self?.onChoose() }
         }, for: .touchUpInside)
 
-        let stack = JejuUI.stack(.vertical, spacing: 12, [
-            title, map, credit, summary, HallaUI.tags(for: course), HallaUI.entryBanners(planner, course: course), choose,
-        ])
+        var rows: [UIView] = [title, map, credit, summary, HallaUI.tags(for: course), HallaUI.entryBanners(planner, course: course)]
+        if let difficulty = HallaUI.sectionDifficulty(for: course, palette: palette) { rows.append(difficulty) }
+        rows.append(choose)
+        let stack = JejuUI.stack(.vertical, spacing: 12, rows)
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
@@ -200,90 +213,35 @@ enum HallaExtras {
 
 }
 
-/// 숙박·식당·편의점을 눌렀을 때 뜨는 안내. 산행 전이나 하산 후 코스에 넣거나 뺀다.
-final class HallaFacilityViewController: UIViewController {
+struct FacilityDetail {
     enum Position { case before, after }
+    let course: HallaCourse
+    let item: HallaFacility
+    let current: Position?
+    let onChange: (Position?) -> Void
+}
 
-    private let course: HallaCourse
-    private let item: HallaFacility
-    private let palette: FlowPalette
-    private let current: Position?
-    private let onChange: (Position?) -> Void
-
-    /// `current`는 이미 코스에 들어 있는 위치. 없으면 nil. `onChange`는 고른 위치(빼기는 nil)를 알린다.
-    init(course: HallaCourse, item: HallaFacility, palette: FlowPalette, current: Position?,
-         onChange: @escaping (Position?) -> Void) {
-        self.course = course
-        self.item = item
-        self.palette = palette
-        self.current = current
-        self.onChange = onChange
-        super.init(nibName: nil, bundle: nil)
-        modalPresentationStyle = .pageSheet
-        sheetPresentationController?.detents = [.medium(), .large()]
-        sheetPresentationController?.prefersGrabberVisible = true
+extension RecommendationViewController {
+    static func make(facility: FacilityDetail) -> RecommendationViewController {
+        let sheet: RecommendationViewController = UIStoryboard(name: "Discover", bundle: nil)
+            .instantiateViewController(identifier: "recommendation")
+        sheet.facility = facility
+        sheet.modalPresentationStyle = .formSheet
+        return sheet
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = palette.sheet
-
-        let title = JejuUI.label(item.place.name, size: 22, weight: .heavy, color: palette.ink, lines: 0)
-        let image = UIImageView(image: HallaExtras.tile(for: item.type))
-        image.contentMode = .scaleAspectFit
-        image.backgroundColor = HallaExtras.tileColor(for: item.type)
-        image.clipsToBounds = true
-        image.layer.cornerRadius = 16
-        image.translatesAutoresizingMaskIntoConstraints = false
-        image.heightAnchor.constraint(equalToConstant: 120).isActive = true
-        image.accessibilityLabel = "\(item.type) 이미지"
-        let text = JejuUI.label(item.place.address, size: 15, color: palette.ink, lines: 0)
-        let distance = JejuUI.label("\(course.trailhead) 기준 · \(item.distanceLabel)", size: 13,
-                                    color: palette.muted, lines: 0)
-        var views: [UIView] = [title, image, text, distance]
-        if current != nil {
-            views.append(actionButton("코스에서 빼기", filled: false) { [weak self] in self?.finish(nil) })
-        } else {
-            views.append(JejuUI.stack(.horizontal, spacing: 8, [
-                actionButton("산행 전에 추가", filled: true) { [weak self] in self?.finish(.before) },
-                actionButton("하산 후에 추가", filled: true) { [weak self] in self?.finish(.after) },
-            ]).distributed())
+    func choosePosition(for facility: FacilityDetail) {
+        func finish(_ position: FacilityDetail.Position?) {
+            dismiss(animated: true) { facility.onChange(position) }
         }
-
-        let stack = JejuUI.stack(.vertical, spacing: 12, views)
-        let scroll = UIScrollView()
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.addSubview(stack)
-        view.addSubview(scroll)
-        NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.topAnchor, constant: 24),
-            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16),
-            stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -20),
-        ])
-    }
-
-    private func finish(_ position: Position?) {
-        dismiss(animated: true) { [onChange] in onChange(position) }
-    }
-
-    private func actionButton(_ title: String, filled: Bool, action: @escaping () -> Void) -> UIButton {
-        var config = filled ? UIButton.Configuration.filled() : UIButton.Configuration.tinted()
-        config.baseBackgroundColor = filled ? palette.cta : palette.option
-        config.baseForegroundColor = filled ? palette.ctaText : palette.ink
-        config.cornerStyle = .large
-        config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)
-        var text = AttributedString(title)
-        text.font = .systemFont(ofSize: 15, weight: .heavy)
-        config.attributedTitle = text
-        let button = UIButton(configuration: config)
-        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
-        return button
+        if facility.current != nil {
+            finish(nil)
+            return
+        }
+        let choice = UIAlertController(title: "코스에 담기", message: facility.item.place.name, preferredStyle: .alert)
+        choice.addAction(UIAlertAction(title: "산행 전", style: .default) { _ in finish(.before) })
+        choice.addAction(UIAlertAction(title: "하산 후", style: .default) { _ in finish(.after) })
+        choice.addAction(UIAlertAction(title: "취소", style: .cancel))
+        present(choice, animated: true)
     }
 }
