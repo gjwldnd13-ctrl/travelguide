@@ -86,10 +86,12 @@ enum JejuUI {
 final class OptionButton: UIButton {
     private let palette: FlowPalette
     private let titleText: String
+    private let fontSize: CGFloat
 
-    init(title: String, palette: FlowPalette, height: CGFloat = 42) {
+    init(title: String, palette: FlowPalette, height: CGFloat = 42, fontSize: CGFloat = 14) {
         self.palette = palette
         self.titleText = title
+        self.fontSize = fontSize
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         heightAnchor.constraint(equalToConstant: height).isActive = true
@@ -113,7 +115,7 @@ final class OptionButton: UIButton {
         config.background.strokeColor = isSelected ? palette.accent : palette.line
         config.background.strokeWidth = 1
         var title = AttributedString(titleText)
-        title.font = .systemFont(ofSize: 14, weight: isSelected ? .heavy : .bold)
+        title.font = .systemFont(ofSize: fontSize, weight: isSelected ? .heavy : .bold)
         config.attributedTitle = title
         configuration = config
         accessibilityTraits = isSelected ? [.button, .selected] : .button
