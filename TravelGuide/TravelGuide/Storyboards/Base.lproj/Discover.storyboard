@@ -93,22 +93,17 @@
                             <stackView opaque="NO" contentMode="scaleToFill" axis="horizontal" spacing="8" alignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-brand">
                                 <rect key="frame" x="0.0" y="0.0" width="100" height="40"/>
                                 <subviews>
-                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-brand-mark">
-                                        <rect key="frame" x="0.0" y="0.0" width="24" height="24"/>
-                                        <color key="backgroundColor" red="0.949" green="0.6039" blue="0.3333" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
+                                        <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
+                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="24" id="DIS-VC-001-bm-w"/>
-                                            <constraint firstAttribute="height" constant="24" id="DIS-VC-001-bm-h"/>
+                                            <constraint firstAttribute="width" constant="30" id="DIS-VC-001-bm-w"/>
+                                            <constraint firstAttribute="height" constant="30" id="DIS-VC-001-bm-h"/>
                                         </constraints>
-                                        <userDefinedRuntimeAttributes>
-                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                <integer key="value" value="7"/>
-                                            </userDefinedRuntimeAttribute>
-                                        </userDefinedRuntimeAttributes>
                                     </view>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-001-brand-label">
                                         <rect key="frame" x="0.0" y="0.0" width="100" height="20"/>
-                                        <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="16"/>
+                                        <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
                                         <color key="textColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
@@ -311,24 +306,18 @@
                                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-brand">
                                         <rect key="frame" x="152.66666666666666" y="12" width="87.666666666666657" height="24"/>
                                         <subviews>
-                                            <imageView clipsSubviews="YES" image="sun.horizon.fill" catalog="system" contentMode="center" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-brand-mark">
-                                                <rect key="frame" x="0.0" y="0.0" width="24" height="24"/>
-                                                <color key="backgroundColor" red="0.94899999999999995" green="0.60389999999999999" blue="0.33329999999999999" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                                                <color key="tintColor" red="0.137" green="0.122" blue="0.169" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                            <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
+                                                <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
+                                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="24" id="DIS-VC-002-bm-h"/>
-                                                    <constraint firstAttribute="width" constant="24" id="DIS-VC-002-bm-w"/>
+                                                    <constraint firstAttribute="height" constant="30" id="DIS-VC-002-bm-h"/>
+                                                    <constraint firstAttribute="width" constant="30" id="DIS-VC-002-bm-w"/>
                                                 </constraints>
-                                                <userDefinedRuntimeAttributes>
-                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                        <integer key="value" value="7"/>
-                                                    </userDefinedRuntimeAttribute>
-                                                </userDefinedRuntimeAttributes>
-                                            </imageView>
+                                            </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-brand-label">
                                                 <rect key="frame" x="31.999999999999996" y="2.3333333333333286" width="55.666666666666657" height="19.333333333333332"/>
-                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="16"/>
-                                                <color key="textColor" red="0.13730000000000001" green="0.1216" blue="0.1686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
+                                                <color key="textColor" red="0.10" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -464,23 +453,18 @@
                                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-brand">
                                         <rect key="frame" x="152.66666666666666" y="12" width="87.666666666666657" height="24"/>
                                         <subviews>
-                                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-brand-mark">
-                                                <rect key="frame" x="0.0" y="0.0" width="24" height="24"/>
-                                                <color key="backgroundColor" red="0.94899999999999995" green="0.60389999999999999" blue="0.33329999999999999" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                            <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
+                                                <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
+                                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="24" id="DIS-VC-003-bm-h"/>
-                                                    <constraint firstAttribute="width" constant="24" id="DIS-VC-003-bm-w"/>
+                                                    <constraint firstAttribute="height" constant="30" id="DIS-VC-003-bm-h"/>
+                                                    <constraint firstAttribute="width" constant="30" id="DIS-VC-003-bm-w"/>
                                                 </constraints>
-                                                <userDefinedRuntimeAttributes>
-                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                        <integer key="value" value="7"/>
-                                                    </userDefinedRuntimeAttribute>
-                                                </userDefinedRuntimeAttributes>
                                             </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-003-brand-label">
                                                 <rect key="frame" x="31.999999999999996" y="2.3333333333333286" width="55.666666666666657" height="19.333333333333332"/>
-                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="16"/>
-                                                <color key="textColor" red="0.13730000000000001" green="0.1216" blue="0.1686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
+                                                <color key="textColor" red="0.10" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -581,23 +565,18 @@
                                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-003">
                                         <rect key="frame" x="152.66666666666666" y="12" width="87.666666666666657" height="24"/>
                                         <subviews>
-                                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-004">
-                                                <rect key="frame" x="0.0" y="0.0" width="24" height="24"/>
-                                                <color key="backgroundColor" red="0.94899999999999995" green="0.60389999999999999" blue="0.33329999999999999" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                            <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-004" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
+                                                <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
+                                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <constraints>
-                                                    <constraint firstAttribute="height" constant="24" id="DIS-REC-005"/>
-                                                    <constraint firstAttribute="width" constant="24" id="DIS-REC-006"/>
+                                                    <constraint firstAttribute="height" constant="30" id="DIS-REC-005"/>
+                                                    <constraint firstAttribute="width" constant="30" id="DIS-REC-006"/>
                                                 </constraints>
-                                                <userDefinedRuntimeAttributes>
-                                                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                        <integer key="value" value="7"/>
-                                                    </userDefinedRuntimeAttribute>
-                                                </userDefinedRuntimeAttributes>
                                             </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-007">
                                                 <rect key="frame" x="31.999999999999996" y="2.3333333333333286" width="55.666666666666657" height="19.333333333333332"/>
-                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="16"/>
-                                                <color key="textColor" red="0.13730000000000001" green="0.1216" blue="0.1686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
+                                                <color key="textColor" red="0.10" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -683,7 +662,6 @@
         <segue reference="DIS-VC-001-button-3-segue"/>
     </inferredMetricsTieBreakers>
     <resources>
-        <image name="sun.horizon.fill" catalog="system" width="128" height="96"/>
         <image name="scope" catalog="system" width="128" height="128"/>
         <image name="ArtCoast" width="1280" height="854"/>
         <image name="arrow.right" width="128" height="128"/>
