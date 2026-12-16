@@ -70,7 +70,8 @@ enum TravelBackground {
     }
 
     static func show(_ group: String, in view: UIImageView, place: Place? = nil, fallbackImage: UIImage? = nil,
-                     allowsTimeFallback: Bool = true, onActual: (() -> Void)? = nil) -> Task<Void, Never> {
+                     allowsTimeFallback: Bool = true, onImageLoaded: ((UIImage) -> Void)? = nil,
+                     onActual: (() -> Void)? = nil) -> Task<Void, Never> {
         view.contentMode = .scaleAspectFill
         view.clipsToBounds = true
         view.image = fallbackImage ?? place?.image ?? UIImage(named: "ArtCoast")
@@ -80,6 +81,7 @@ enum TravelBackground {
                 guard !Task.isCancelled else { return }
                 view?.image = actual
                 view?.accessibilityLabel = place.name
+                onImageLoaded?(actual)
                 onActual?()
                 return
             }
@@ -91,6 +93,7 @@ enum TravelBackground {
                     guard let data = await fetch(url, type: "image/jpeg"),
                           let image = UIImage(data: data), !Task.isCancelled else { continue }
                     view?.image = image
+                    onImageLoaded?(image)
                     return
                 }
             }

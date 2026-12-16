@@ -120,10 +120,14 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: WeatherFlowViewController, _) in
+            controller.reloadSheet()
+        }
         applyWeather()
     }
 
     private var backgroundTask: Task<Void, Never>?
+    private weak var sheetWeatherImageView: UIImageView?
 
     private func applyWeather() {
         let current = preview
@@ -132,8 +136,15 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         readingLabel.text = "\(current.temperature)°C · \(current.detail)"
         effects.apply(current.sky)
         backgroundTask?.cancel()
-        let group = current.sky == .clear && Bool.random() ? TravelBackground.timeGroup() : String(describing: current.sky)
-        backgroundTask = TravelBackground.show(group, in: backgroundImageView)
+        backgroundTask = TravelBackground.show(
+            String(describing: current.sky),
+            in: backgroundImageView,
+            fallbackImage: UIImage(named: "WeatherSheetCoast"),
+            allowsTimeFallback: false,
+            onImageLoaded: { [weak self] image in
+                self?.sheetWeatherImageView?.image = image
+            }
+        )
         reloadSheet()
     }
 
@@ -158,7 +169,6 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         let ranked = JejuSample.rankedPlaces(active: false)
         return [
             weatherHeader(current),
-            warningButton(current),
             enjoyCard(current),
             avoidRestRow(current),
             categoryRow(),
@@ -171,41 +181,96 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
     }
 
     private func weatherHeader(_ current: JejuWeatherPreview) -> UIView {
-        let card = UIView()
-        card.layer.cornerRadius = 20
-        card.clipsToBounds = true
-        card.translatesAutoresizingMaskIntoConstraints = false
-        let image = UIImageView(image: UIImage(named: "ArtCoast"))
+        let header = UIView()
+        let photo = UIView()
+        photo.translatesAutoresizingMaskIntoConstraints = false
+        photo.clipsToBounds = true
+        photo.isUserInteractionEnabled = false
+
+        let image = UIImageView(image: backgroundImageView.image)
         image.contentMode = .scaleAspectFill
-        image.translatesAutoresizingMaskIntoConstraints = false
-        let scrim = ScrimView(colors: [UIColor(hex: 0x0A1018, alpha: 0.1), UIColor(hex: 0x0A1018, alpha: 0.6)], locations: [0, 1])
-        let location = JejuUI.label("⌖ 제주 현지 위치 기반", size: 13, weight: .bold, color: .white)
-        let headline = JejuUI.label(current.headline, size: 28, weight: .heavy, color: .white)
-        let reading = JejuUI.label("\(current.temperature)°C · \(current.detail)", size: 15, weight: .bold, color: .white)
-        let texts = JejuUI.stack(.vertical, spacing: 4, [location, headline, reading])
-        [image, scrim, texts].forEach(card.addSubview)
+        sheetWeatherImageView = image
+
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let tint = dark ? UIColor(hex: 0x173C64) : UIColor(hex: 0xEFF7FF)
+        let scrim = ScrimView(
+            colors: [tint.withAlphaComponent(0.85), tint.withAlphaComponent(dark ? 0.55 : 0.73),
+                     tint.withAlphaComponent(dark ? 0.1 : 0.15)],
+            locations: [0.05, 0.45, 1]
+        )
+        let gradient = scrim.layer as! CAGradientLayer
+        gradient.startPoint = CGPoint(x: 0, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 0.5)
+
+        let sheetEffects = WeatherEffectView()
+        sheetEffects.apply(current.sky)
+        for layerView in [image, scrim, sheetEffects] {
+            layerView.translatesAutoresizingMaskIntoConstraints = false
+            photo.addSubview(layerView)
+            NSLayoutConstraint.activate([
+                layerView.topAnchor.constraint(equalTo: photo.topAnchor),
+                layerView.bottomAnchor.constraint(equalTo: photo.bottomAnchor),
+                layerView.leadingAnchor.constraint(equalTo: photo.leadingAnchor),
+                layerView.trailingAnchor.constraint(equalTo: photo.trailingAnchor),
+            ])
+        }
+
+        var locationConfig = UIButton.Configuration.plain()
+        var locationTitle = AttributedString("⌖ 제주 현지 위치 기반 ›")
+        locationTitle.font = .systemFont(ofSize: 13, weight: .bold)
+        locationConfig.attributedTitle = locationTitle
+        locationConfig.baseForegroundColor = .label
+        locationConfig.contentInsets = .zero
+        let location = UIButton(configuration: locationConfig)
+        location.contentHorizontalAlignment = .leading
+        location.accessibilityLabel = "제주 현지 위치 기반, 테마 선택으로 이동"
+        location.addAction(UIAction { [weak self] _ in self?.go(Segue.themes) }, for: .touchUpInside)
+
+        let refresh = JejuUI.circleButton(symbol: "arrow.clockwise", label: "시연 날씨 전환")
+        refresh.configuration?.baseBackgroundColor = UIColor(hex: 0xEFF4FF)
+        refresh.configuration?.baseForegroundColor = palette.ink
+        refresh.configuration?.background.backgroundInsets = NSDirectionalEdgeInsets(top: 5, leading: 5, bottom: 5, trailing: 5)
+        refresh.addAction(UIAction { [weak self] _ in self?.trailingTapped() }, for: .touchUpInside)
+
+        let title = JejuUI.label(current.headline, size: 28, weight: .heavy, color: .label)
+        title.accessibilityTraits.insert(.header)
+        title.adjustsFontSizeToFitWidth = true
+        title.minimumScaleFactor = 0.75
+        let reading = JejuUI.label("☂ \(current.temperature)°C · \(current.detail)", size: 14, weight: .bold, color: .label)
+        let labels = JejuUI.stack(.vertical, spacing: 4, [title, reading])
+        let controls = JejuUI.stack(.horizontal, spacing: 8, [location, refresh])
+        let warning = warningButton(current)
+        warning.translatesAutoresizingMaskIntoConstraints = false
+
+        [photo, controls, labels, warning].forEach(header.addSubview)
+        // 사진을 스크롤 영역 끝까지 펼친다. 스토리보드에서 내용의 양옆 여백은 20pt, 위 여백은 4pt다.
         NSLayoutConstraint.activate([
-            card.heightAnchor.constraint(equalToConstant: 150),
-            image.topAnchor.constraint(equalTo: card.topAnchor), image.bottomAnchor.constraint(equalTo: card.bottomAnchor),
-            image.leadingAnchor.constraint(equalTo: card.leadingAnchor), image.trailingAnchor.constraint(equalTo: card.trailingAnchor),
-            scrim.topAnchor.constraint(equalTo: card.topAnchor), scrim.bottomAnchor.constraint(equalTo: card.bottomAnchor),
-            scrim.leadingAnchor.constraint(equalTo: card.leadingAnchor), scrim.trailingAnchor.constraint(equalTo: card.trailingAnchor),
-            texts.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
-            texts.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
-            texts.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14),
+            photo.topAnchor.constraint(equalTo: header.topAnchor, constant: -4),
+            photo.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: -20),
+            photo.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: 20),
+            photo.heightAnchor.constraint(equalToConstant: 150),
+            controls.topAnchor.constraint(equalTo: photo.topAnchor, constant: 8),
+            controls.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            controls.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+            labels.topAnchor.constraint(equalTo: controls.bottomAnchor),
+            labels.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            labels.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+            warning.topAnchor.constraint(equalTo: photo.bottomAnchor, constant: -12),
+            warning.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            warning.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+            warning.bottomAnchor.constraint(equalTo: header.bottomAnchor),
         ])
-        card.isAccessibilityElement = true
-        card.accessibilityLabel = "\(current.headline), \(current.temperature)도, \(current.detail)"
-        return card
+        return header
     }
 
     private func warningButton(_ current: JejuWeatherPreview) -> UIView {
         let text = current.plan == "B" ? "⚠ 해안 산책 대신 실내 코스" : "⚠ 해안 산책과 실내 대체 코스 비교"
         var config = UIButton.Configuration.filled()
-        config.baseBackgroundColor = UIColor(hex: 0xFFD27A)
-        config.baseForegroundColor = UIColor(hex: 0x4A2C00)
-        config.cornerStyle = .large
-        config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
+        config.baseBackgroundColor = UIColor(hex: 0xF2DF73)
+        config.baseForegroundColor = UIColor(hex: 0x211B08)
+        config.cornerStyle = .fixed
+        config.background.cornerRadius = 11
+        config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
         config.image = UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(weight: .bold))
         config.imagePlacement = .trailing
         config.imagePadding = 8
