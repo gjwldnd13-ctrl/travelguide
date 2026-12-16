@@ -808,15 +808,15 @@ final class RecommendationViewController: PageViewController {
         locationLabel.textColor = pagePalette.muted
         if let facility {
             let item = facility.item
-            let extra = HallaExtras.extra(for: item, isDemo: facility.isDemo)
-            photo.image = extra.image
+            let place = item.place
+            photo.image = HallaExtras.tile(for: item.type)
             photo.contentMode = .scaleAspectFit
             photo.backgroundColor = HallaExtras.tileColor(for: item.type)
-            placeName.text = extra.title
-            locationLabel.text = "\(facility.course.trailhead)에서 약 \(item.distance)km"
-            let rows = [("카테고리", item.type), ("차량 이동", "약 \(item.driveMinutes)분"), ("이용 안내", item.note)]
-            showInfo(reason: HallaExtras.info[item.type] ?? item.note, card: visitCard(rows))
-            actions.update(id: facility.key, added: facility.current != nil, course: { [weak self] in
+            photoCaption.isHidden = true
+            placeName.text = place.name
+            locationLabel.text = "\(facility.course.trailhead) 기준 · \(item.distanceLabel)"
+            showInfo(reason: "탐방로 주변의 \(item.type)입니다.", card: visitCard(for: place))
+            actions.update(id: place.id, added: facility.current != nil, course: { [weak self] in
                 self?.choosePosition(for: facility)
             }, favoriteChanged: { [weak self] in self?.changed?(); self?.reload() })
             return
