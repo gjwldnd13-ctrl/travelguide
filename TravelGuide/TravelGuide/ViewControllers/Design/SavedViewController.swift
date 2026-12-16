@@ -116,7 +116,7 @@ final class SavedViewController: PageViewController {
     override func buildContent() -> [UIView] {
         sortButton.menu = sortMenu()
         let courses = store.courses
-        let places = PlaceCatalog.shared.resolve(store.ids(.favorite))
+        let places = store.ids(.favorite)
         let tabs = SavedTabs(items: ["코스 \(courses.count)", "장소 \(places.count)"])
         tabs.selectedSegmentIndex = placesTab ? 1 : 0
         tabs.backgroundColor = sand
@@ -139,10 +139,17 @@ final class SavedViewController: PageViewController {
         if let error = store.errorMessage { views.append(bodyText(error)) }
         if placesTab {
             let theme = filter == 0 ? nil : TravelPreference.allCases[filter - 1]
-            var rows = places.reversed().filter { theme?.matches($0) ?? true }
+            var rows = places.reversed().compactMap { id -> (name: String, card: UIView)? in
+                if let place = PlaceCatalog.shared.byID[id], theme?.matches(place) ?? true {
+                    return (place.name, placeCard(place))
+                }
+                guard id.hasPrefix("fac:"), let facility = HallaExtras.facility(for: id),
+                      theme == nil || (theme == .food && facility.item.type == "식당") else { return nil }
+                return (facility.item.name, facilityCard(id, course: facility.course, item: facility.item))
+            }
             if byName { rows.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
             if rows.isEmpty { views.append(empty(filtered: !places.isEmpty)) }
-            if !rows.isEmpty { views.append(JejuUI.stack(.vertical, spacing: 16, AdaptiveCardRow.rows(rows.map(placeCard)))) }
+            if !rows.isEmpty { views.append(JejuUI.stack(.vertical, spacing: 16, AdaptiveCardRow.rows(rows.map(\.card)))) }
         } else {
             let modes = ["", "mood", "weather", "hallasan"]
             var rows = courses.filter { item in
@@ -449,26 +456,59 @@ final class SavedViewController: PageViewController {
     private func placeCard(_ place: Place) -> UIView {
         let image = photo("ArtCoast")
         PlacePhoto.show(place, in: image)
-        let heart = icon("heart.fill", label: place.name + " 좋아요 취소")
-        heart.tintColor = pagePalette.highlight
-        heart.addAction(UIAction { [weak self] _ in self?.unlike(place) }, for: .touchUpInside)
         let theme = TravelPreference.allCases.first { $0.matches(place) }
         let info = [badge(theme?.title ?? place.categoryName, warm: theme == .food),
                     bodyText(place.indoorLabel + " · " + place.visitLabel, size: 13)]
-        let top = row(image, title: place.name, lines: info, accessory: heart) { [weak self] in self?.showPlace(place) }
-        let add = action("코스에 추가") { [weak self] in self?.addPlace(place) }
-        let directions = action("길 찾기") { [weak self] in self?.directions(place) }
-        let actions = JejuUI.stack(.horizontal, spacing: 8, [add, directions]).distributed()
+        return favoriteCard(place.id, image: image, name: place.name, info: info,
+                            show: { [weak self] in self?.showPlace(place) },
+                            add: { [weak self] in self?.addPlace(place) })
+    }
+
+    private func facilityCard(_ id: String, course: HallaCourse, item: HallaFacility) -> UIView {
+        let image = photo("ArtCoast")
+        let extra = HallaExtras.extra(for: item, isDemo: true)
+        image.image = extra.image
+        let info = [badge(item.type, warm: item.type == "식당"), bodyText(course.trailhead, size: 13)]
+        let show = { [weak self] in
+            guard let self else { return }
+            let current: FacilityDetail.Position? = HallaSelection.before.contains(id) ? .before
+                : HallaSelection.after.contains(id) ? .after : nil
+            let facility = FacilityDetail(key: id, course: course, item: item, isDemo: true,
+                                                   current: current) { [weak self] choice in
+                HallaSelection.before.removeAll { $0 == id }
+                HallaSelection.after.removeAll { $0 == id }
+                if choice == .before { HallaSelection.before.append(id) }
+                if choice == .after { HallaSelection.after.append(id) }
+                self?.notify(choice == nil ? "코스에서 뺐어요" : "코스에 추가했어요")
+            }
+            let sheet = RecommendationViewController.make(facility: facility)
+            sheet.changed = { [weak self] in self?.reload() }
+            self.present(sheet, animated: true)
+        }
+        return favoriteCard(id, image: image, name: extra.title, info: info, show: show, add: show)
+    }
+
+    private func favoriteCard(_ id: String, image: UIImageView, name: String, info: [UIView],
+                              show: @escaping () -> Void, add: @escaping () -> Void) -> UIView {
+        let heart = icon("heart.fill", label: name + " 좋아요 취소")
+        heart.tintColor = pagePalette.highlight
+        heart.addAction(UIAction { [weak self] _ in self?.unlike(id) }, for: .touchUpInside)
+        let top = row(image, title: name, lines: info, accessory: heart, tap: show)
+        let addButton = JejuUI.placeButton("코스에 추가", primary: true, action: add)
+        let delete = JejuUI.placeButton("삭제", primary: false) { [weak self] in self?.unlike(id) }
+        delete.accessibilityLabel = name + " 저장 목록에서 삭제"
+        let actions = JejuUI.stack(.horizontal, spacing: 8, [addButton, delete]).distributed()
         return cardContainer(JejuUI.stack(.vertical, spacing: 12, [top, actions]), padding: 13)
     }
 
-    private func unlike(_ place: Place) {
-        store.toggle(.favorite, id: place.id)
+    private func unlike(_ id: String) {
+        guard store.ids(.favorite).contains(id) else { return }
+        store.toggle(.favorite, id: id)
         reload()
         if store.errorMessage != nil { notify("저장하지 못했어요"); return }
-        notify("좋아요를 해제했어요 ·") { [weak self] in
-            guard let self, !self.store.ids(.favorite).contains(place.id) else { return }
-            self.store.toggle(.favorite, id: place.id)
+        notify("저장한 장소에서 삭제했어요 ·") { [weak self] in
+            guard let self, !self.store.ids(.favorite).contains(id) else { return }
+            self.store.toggle(.favorite, id: id)
         }
     }
 
@@ -478,35 +518,9 @@ final class SavedViewController: PageViewController {
         sheet.entry = place
         sheet.modalPresentationStyle = .formSheet
         sheet.preferredContentSize = CGSize(width: 490, height: 720)
-        sheet.savedActions = { [weak self, weak sheet] in
-            guard let self else { return [] }
-            let included = self.store.ids(.itinerary).contains(place.id)
-            let itinerary = self.action(included ? "일정에서 빼기" : "일정에 담기") { [weak self, weak sheet] in
-                sheet?.dismiss(animated: true) {
-                    guard let self else { return }
-                    self.store.toggle(.itinerary, id: place.id)
-                    self.reload()
-                    guard self.store.errorMessage == nil else { self.notify("일정을 변경하지 못했어요"); return }
-                    self.notify(included ? "일정에서 뺐어요" : "일정에 담았어요")
-                }
-            }
-            let add = self.action("코스에 추가") { [weak self, weak sheet] in
-                sheet?.dismiss(animated: true) { self?.addPlace(place) }
-            }
-            let unlike = self.action("좋아요 취소") { [weak self, weak sheet] in
-                sheet?.dismiss(animated: true) { self?.unlike(place) }
-            }
-            let directions = self.action("길 찾기") { [weak self] in self?.directions(place) }
-            return [JejuUI.stack(.horizontal, spacing: 8, [add, itinerary]).distributed(),
-                    JejuUI.stack(.horizontal, spacing: 8, [unlike, directions]).distributed()]
-        }
+        sheet.addFromSaved = { [weak self] in self?.addPlace(place) }
+        sheet.changed = { [weak self] in self?.reload() }
         present(sheet, animated: true)
-    }
-
-    private func directions(_ place: Place) {
-        let query = [place.name, place.address].joined(separator: " ")
-        let url = URL(string: "https://map.kakao.com/link/search/")!.appendingPathComponent(query)
-        UIApplication.shared.open(url)
     }
 
     private func addPlace(_ place: Place) {

@@ -312,6 +312,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         stopTracking()
         OnboardingStore.complete(themes: answers.theme.map { [$0] }, transport: answers.transport, region: region.label)
         if let navigation = navigationController, navigation.presentingViewController != nil {
+            (view.window?.rootViewController as? JourneyTabBarController)?.showHomeMap()
             navigation.dismiss(animated: true)
         } else if let window = view.window, let main = UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController() {
             UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve) { window.rootViewController = main }

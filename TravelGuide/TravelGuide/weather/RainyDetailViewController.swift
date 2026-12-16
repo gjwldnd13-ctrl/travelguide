@@ -15,7 +15,8 @@ final class RainyDetailViewController: PageViewController {
     @IBOutlet private weak var visitDetails: UIStackView!
     @IBOutlet private weak var mapLinks: UIStackView!
     @IBOutlet private weak var feedback: UIStackView!
-    @IBOutlet private weak var courseAction: UIStackView!
+    weak var sourceCourse: WeatherCourseViewController?
+    private lazy var actions = PlaceActionBar(in: self, scroll: scrollView)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -68,24 +69,21 @@ final class RainyDetailViewController: PageViewController {
         ])
         replaceContent(in: feedback, with: [cardContainer(feedbackContent)])
 
-        let added = Itinerary.contains(place.id)
-        let course = largeButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true, symbol: nil) { [weak self] in
-            Itinerary.toggle(place.id)
-            if !added, Itinerary.contains(place.id) {
-                self?.go("WEA-VC-004-button-1-segue")
+        let route = sourceCourse ?? weatherCourse
+        let added = route?.ids.contains(place.id) ?? Itinerary.contains(place.id)
+        actions.update(id: place.id, added: added, canToggle: !(added && route?.ids.count == 1), course: { [weak self, weak route] in
+            guard let self else { return }
+            if let route {
+                route.togglePlace(place.id)
+                if self.sourceCourse != nil { self.goBack(); return }
             } else {
-                self?.reload()
+                Itinerary.toggle(place.id)
             }
-        }
-        replaceContent(in: courseAction, with: [course])
-    }
-
-    private func locationText(for place: Place) -> String {
-        let start = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .all).center
-        let origin = CLLocation(latitude: start.latitude, longitude: start.longitude)
-        let destination = CLLocation(latitude: place.latitude, longitude: place.longitude)
-        let kilometers = origin.distance(from: destination) / 1_000
-        return "\(place.locality) · 직선거리 약 \(kilometers.formatted(.number.precision(.fractionLength(1))))km"
+            self.reload()
+            if !added && (route?.ids.contains(place.id) ?? Itinerary.contains(place.id)) {
+                self.go("WEA-VC-004-button-1-segue")
+            }
+        }, favoriteChanged: { [weak self] in self?.reload() })
     }
 
     private func recommendationText(for place: Place) -> String {
@@ -107,40 +105,6 @@ final class RainyDetailViewController: PageViewController {
         }
     }
 
-    private func visitCard(for place: Place) -> UIView {
-        let weekdays = ["mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"]
-        var hours = place.openingHours.intervals.map { interval in
-            let days = Set(interval.weekdays) == Set(weekdays.keys) ? "매일"
-                : interval.weekdays.compactMap { weekdays[$0] }.joined(separator: "·")
-            return "\(days) \(interval.opensAt)–\(interval.closesAt)"
-        }
-        if place.openingHours.status == "alwaysOpen" { hours = ["상시 개방"] }
-        if hours.isEmpty { hours = ["공식 안내 확인"] }
-        if let note = place.openingHours.note, !note.isEmpty { hours.append(note) }
-        let shortestWalk = place.usageTime?.minimumMinutes ?? place.usageTime?.ascentMinutes
-        let longestWalk = place.usageTime?.maximumMinutes
-        let walking = [shortestWalk, longestWalk == shortestWalk ? nil : longestWalk].compactMap { $0 }
-        let walkingTime = walking.isEmpty ? "공식 안내 확인" : walking.map(String.init).joined(separator: "~") + "분"
-        let parking = place.parkingCapacity.map { "\($0)면" } ?? "공식 안내 확인"
-        let values = [
-            ("주소", place.address), ("카테고리", place.categoryName),
-            ("운영시간", hours.joined(separator: "\n")),
-            ("걷기", walkingTime), ("요금", "공식 안내 확인"), ("주차", parking),
-            ("준비물", place.isIndoor == false ? "우비·미끄럼 방지 신발" : "공식 안내 확인"),
-        ]
-        var rows: [UIView] = values.map { title, value in
-            let label = bodyText(title, size: 13)
-            label.widthAnchor.constraint(equalToConstant: 68).isActive = true
-            let row = JejuUI.stack(.horizontal, spacing: 10, [label, bodyText(value, size: 14)])
-            row.alignment = .top
-            return row
-        }
-        if let url = URL(string: place.detailsSourceURL ?? place.sourceURL), url.scheme == "https" || url.scheme == "http" {
-            rows.append(linkButton("공식 장소 정보", url: url))
-        }
-        return cardContainer(JejuUI.stack(.vertical, spacing: 9, rows))
-    }
-
     private func linkButton(_ title: String, url: URL?, filled: Bool = false) -> UIButton {
         let button = largeButton(title, filled: filled, symbol: nil) {
             if let url { UIApplication.shared.open(url) }
@@ -150,8 +114,4 @@ final class RainyDetailViewController: PageViewController {
         return button
     }
 
-    private func replaceContent(in stack: UIStackView, with views: [UIView]) {
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        views.forEach { stack.addArrangedSubview($0) }
-    }
 }

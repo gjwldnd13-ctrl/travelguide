@@ -128,10 +128,10 @@
                                 <accessibility key="accessibilityConfiguration" label="지도 중심으로"/>
                             </button>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-sheet" customClass="FlowSheetView" customModule="TravelGuide" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="700" width="393" height="112"/>
+                                <rect key="frame" x="0.0" y="700" width="393" height="122"/>
                                 <subviews>
                                     <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-sheet-scroll">
-                                        <rect key="frame" x="0.0" y="30" width="393" height="700"/>
+                                        <rect key="frame" x="0.0" y="44" width="393" height="700"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="18" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-sheet-content">
                                                 <rect key="frame" x="20" y="4" width="353" height="0.0"/>
@@ -148,36 +148,44 @@
                                         <viewLayoutGuide key="frameLayoutGuide" id="COU-VC-001-sheet-scroll-frame"/>
                                     </scrollView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-handle">
-                                        <rect key="frame" x="0.0" y="0.0" width="393" height="30"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="393" height="44"/>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="30" id="COU-VC-001-hd-h"/>
+                                            <constraint firstAttribute="height" constant="44" id="COU-VC-001-hd-h"/>
                                         </constraints>
                                         <accessibility key="accessibilityConfiguration" label="옵션 펼치기"/>
                                     </button>
-                                    <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-grabber">
-                                        <rect key="frame" x="177.5" y="13" width="38" height="4"/>
-                                        <color key="backgroundColor" red="0.4314" green="0.3843" blue="0.4196" alpha="0.4" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" distribution="fillEqually" spacing="-8" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-grabber">
+                                        <rect key="frame" x="187" y="7" width="19" height="30"/>
+                                        <subviews>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-hint-top">
+                                                <rect key="frame" x="0" y="3.6666666666666665" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.4" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-hint-bottom">
+                                                <rect key="frame" x="0" y="14.666666666666666" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                        </subviews>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="38" id="COU-VC-001-gr-w"/>
-                                            <constraint firstAttribute="height" constant="4" id="COU-VC-001-gr-h"/>
+                                            <constraint firstAttribute="width" constant="19" id="COU-VC-001-gr-w"/>
+                                            <constraint firstAttribute="height" constant="30" id="COU-VC-001-gr-h"/>
                                         </constraints>
-                                        <userDefinedRuntimeAttributes>
-                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                <integer key="value" value="2"/>
-                                            </userDefinedRuntimeAttribute>
-                                        </userDefinedRuntimeAttributes>
-                                    </view>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-footer">
-                                        <rect key="frame" x="14" y="44" width="365" height="56"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="leading" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-footer">
+                                        <rect key="frame" x="14" y="54" width="365" height="56"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="56" id="COU-VC-001-ft-h"/>
                                         </constraints>
-                                        <buttonConfiguration key="configuration" style="filled" image="heart" title="코스 저장" imagePlacement="trailing" imagePadding="8" cornerStyle="large">
-                                            <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="17" weight="bold"/>
+                                        <buttonConfiguration key="configuration" style="filled" title="코스 저장" cornerStyle="large">
                                             <color key="baseForegroundColor" red="1.0" green="1.0" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                             <color key="baseBackgroundColor" red="0.7216" green="0.2902" blue="0.0784" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </buttonConfiguration>
                                     </button>
+                                    <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="heart" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-footer-icon">
+                                        <rect key="frame" x="344" y="72" width="20" height="20"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="20" id="COU-VC-001-icon-w"/>
+                                            <constraint firstAttribute="height" constant="20" id="COU-VC-001-icon-h"/>
+                                        </constraints>
+                                    </imageView>
                                     <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-001-tabnav">
                                         <rect key="frame" x="10" y="100" width="373" height="0.0"/>
                                         <constraints>
@@ -192,7 +200,9 @@
                                     <constraint firstItem="COU-VC-001-handle" firstAttribute="leading" secondItem="COU-VC-001-sheet" secondAttribute="leading" id="COU-VC-001-s-h-l"/>
                                     <constraint firstAttribute="trailing" secondItem="COU-VC-001-handle" secondAttribute="trailing" id="COU-VC-001-s-h-r"/>
                                     <constraint firstItem="COU-VC-001-grabber" firstAttribute="centerX" secondItem="COU-VC-001-sheet" secondAttribute="centerX" id="COU-VC-001-s-g-x"/>
-                                    <constraint firstItem="COU-VC-001-grabber" firstAttribute="top" secondItem="COU-VC-001-sheet" secondAttribute="top" constant="13" id="COU-VC-001-s-g-t"/>
+                                    <constraint firstItem="COU-VC-001-grabber" firstAttribute="centerY" secondItem="COU-VC-001-handle" secondAttribute="centerY" id="COU-VC-001-s-g-t"/>
+                                    <constraint firstItem="COU-VC-001-footer" firstAttribute="trailing" secondItem="COU-VC-001-footer-icon" secondAttribute="trailing" constant="15" id="COU-VC-001-icon-r"/>
+                                    <constraint firstItem="COU-VC-001-footer-icon" firstAttribute="centerY" secondItem="COU-VC-001-footer" secondAttribute="centerY" id="COU-VC-001-icon-y"/>
                                     <constraint firstItem="COU-VC-001-footer" firstAttribute="leading" secondItem="COU-VC-001-sheet" secondAttribute="leading" constant="14" id="COU-VC-001-s-f-l"/>
                                     <constraint firstAttribute="trailing" secondItem="COU-VC-001-footer" secondAttribute="trailing" constant="14" id="COU-VC-001-s-f-r"/>
                                     <constraint firstItem="COU-VC-001-tabnav" firstAttribute="top" secondItem="COU-VC-001-footer" secondAttribute="bottom" constant="8" id="COU-VC-001-s-f-b"/>
@@ -203,7 +213,7 @@
                                     <constraint firstItem="COU-VC-001-sheet-scroll" firstAttribute="leading" secondItem="COU-VC-001-sheet" secondAttribute="leading" id="COU-VC-001-s-sc-l"/>
                                     <constraint firstAttribute="trailing" secondItem="COU-VC-001-sheet-scroll" secondAttribute="trailing" id="COU-VC-001-s-sc-r"/>
                                     <constraint firstItem="COU-VC-001-footer" firstAttribute="top" secondItem="COU-VC-001-sheet-scroll" secondAttribute="bottom" constant="10" id="COU-VC-001-s-sc-b"/>
-                                    <constraint firstAttribute="height" constant="112" id="COU-VC-001-sheet-height"/>
+                                    <constraint firstAttribute="height" constant="122" id="COU-VC-001-sheet-height"/>
                                 </constraints>
                                 <userDefinedRuntimeAttributes>
                                     <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
@@ -212,6 +222,7 @@
                                 </userDefinedRuntimeAttributes>
                                 <connections>
                                     <outlet property="content" destination="COU-VC-001-sheet-content" id="COU-VC-001-o-content"/>
+                                    <outlet property="footerIcon" destination="COU-VC-001-footer-icon" id="COU-VC-001-o-footer-icon"/>
                                     <outlet property="footerButton" destination="COU-VC-001-footer" id="COU-VC-001-o-footer"/>
                                     <outlet property="grabber" destination="COU-VC-001-grabber" id="COU-VC-001-o-grabber"/>
                                     <outlet property="handleButton" destination="COU-VC-001-handle" id="COU-VC-001-o-handle"/>
@@ -405,13 +416,13 @@
                                 <accessibility key="accessibilityConfiguration" label="지도 중심으로"/>
                             </button>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-sheet" customClass="FlowSheetView" customModule="TravelGuide" customModuleProvider="target">
-                                <rect key="frame" x="12" y="700" width="369" height="112"/>
+                                <rect key="frame" x="0.0" y="700" width="393" height="122"/>
                                 <subviews>
                                     <scrollView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-sheet-scroll">
-                                        <rect key="frame" x="0.0" y="30" width="369" height="700"/>
+                                        <rect key="frame" x="0.0" y="44" width="393" height="700"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="18" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-sheet-content">
-                                                <rect key="frame" x="20" y="4" width="329" height="0.0"/>
+                                                <rect key="frame" x="20" y="4" width="353" height="0.0"/>
                                             </stackView>
                                         </subviews>
                                         <constraints>
@@ -425,38 +436,46 @@
                                         <viewLayoutGuide key="frameLayoutGuide" id="COU-VC-002-sheet-scroll-frame"/>
                                     </scrollView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-handle">
-                                        <rect key="frame" x="0.0" y="0.0" width="369" height="30"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="393" height="44"/>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="30" id="COU-VC-002-hd-h"/>
+                                            <constraint firstAttribute="height" constant="44" id="COU-VC-002-hd-h"/>
                                         </constraints>
                                         <accessibility key="accessibilityConfiguration" label="옵션 펼치기"/>
                                     </button>
-                                    <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-grabber">
-                                        <rect key="frame" x="165.5" y="13" width="38" height="4"/>
-                                        <color key="backgroundColor" red="0.4314" green="0.3843" blue="0.4196" alpha="0.4" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" distribution="fillEqually" spacing="-8" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-grabber">
+                                        <rect key="frame" x="187" y="7" width="19" height="30"/>
+                                        <subviews>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-hint-top">
+                                                <rect key="frame" x="0" y="3.6666666666666665" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.4" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-hint-bottom">
+                                                <rect key="frame" x="0" y="14.666666666666666" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                        </subviews>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="38" id="COU-VC-002-gr-w"/>
-                                            <constraint firstAttribute="height" constant="4" id="COU-VC-002-gr-h"/>
+                                            <constraint firstAttribute="width" constant="19" id="COU-VC-002-gr-w"/>
+                                            <constraint firstAttribute="height" constant="30" id="COU-VC-002-gr-h"/>
                                         </constraints>
-                                        <userDefinedRuntimeAttributes>
-                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                <integer key="value" value="2"/>
-                                            </userDefinedRuntimeAttribute>
-                                        </userDefinedRuntimeAttributes>
-                                    </view>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-footer">
-                                        <rect key="frame" x="14" y="44" width="325" height="56"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="leading" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-footer">
+                                        <rect key="frame" x="14" y="54" width="365" height="56"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="56" id="COU-VC-002-ft-h"/>
                                         </constraints>
-                                        <buttonConfiguration key="configuration" style="filled" image="heart" title="코스 저장" imagePlacement="trailing" imagePadding="8" cornerStyle="large">
-                                            <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="17" weight="bold"/>
+                                        <buttonConfiguration key="configuration" style="filled" title="코스 저장" cornerStyle="large">
                                             <color key="baseForegroundColor" red="0.0941" green="0.1608" blue="0.2471" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                             <color key="baseBackgroundColor" red="0.6627" green="0.8314" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </buttonConfiguration>
                                     </button>
+                                    <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="heart" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-footer-icon">
+                                        <rect key="frame" x="344" y="72" width="20" height="20"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="20" id="COU-VC-002-icon-w"/>
+                                            <constraint firstAttribute="height" constant="20" id="COU-VC-002-icon-h"/>
+                                        </constraints>
+                                    </imageView>
                                     <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="COU-VC-002-tabnav">
-                                        <rect key="frame" x="10" y="100" width="349" height="0.0"/>
+                                        <rect key="frame" x="10" y="118" width="373" height="0.0"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="0.0" id="COU-VC-002-tabnav-height"/>
                                         </constraints>
@@ -469,7 +488,9 @@
                                     <constraint firstItem="COU-VC-002-handle" firstAttribute="leading" secondItem="COU-VC-002-sheet" secondAttribute="leading" id="COU-VC-002-s-h-l"/>
                                     <constraint firstAttribute="trailing" secondItem="COU-VC-002-handle" secondAttribute="trailing" id="COU-VC-002-s-h-r"/>
                                     <constraint firstItem="COU-VC-002-grabber" firstAttribute="centerX" secondItem="COU-VC-002-sheet" secondAttribute="centerX" id="COU-VC-002-s-g-x"/>
-                                    <constraint firstItem="COU-VC-002-grabber" firstAttribute="top" secondItem="COU-VC-002-sheet" secondAttribute="top" constant="13" id="COU-VC-002-s-g-t"/>
+                                    <constraint firstItem="COU-VC-002-grabber" firstAttribute="centerY" secondItem="COU-VC-002-handle" secondAttribute="centerY" id="COU-VC-002-s-g-t"/>
+                                    <constraint firstItem="COU-VC-002-footer" firstAttribute="trailing" secondItem="COU-VC-002-footer-icon" secondAttribute="trailing" constant="15" id="COU-VC-002-icon-r"/>
+                                    <constraint firstItem="COU-VC-002-footer-icon" firstAttribute="centerY" secondItem="COU-VC-002-footer" secondAttribute="centerY" id="COU-VC-002-icon-y"/>
                                     <constraint firstItem="COU-VC-002-footer" firstAttribute="leading" secondItem="COU-VC-002-sheet" secondAttribute="leading" constant="14" id="COU-VC-002-s-f-l"/>
                                     <constraint firstAttribute="trailing" secondItem="COU-VC-002-footer" secondAttribute="trailing" constant="14" id="COU-VC-002-s-f-r"/>
                                     <constraint firstItem="COU-VC-002-tabnav" firstAttribute="top" secondItem="COU-VC-002-footer" secondAttribute="bottom" constant="8" id="COU-VC-002-s-f-b"/>
@@ -480,7 +501,7 @@
                                     <constraint firstItem="COU-VC-002-sheet-scroll" firstAttribute="leading" secondItem="COU-VC-002-sheet" secondAttribute="leading" id="COU-VC-002-s-sc-l"/>
                                     <constraint firstAttribute="trailing" secondItem="COU-VC-002-sheet-scroll" secondAttribute="trailing" id="COU-VC-002-s-sc-r"/>
                                     <constraint firstItem="COU-VC-002-footer" firstAttribute="top" secondItem="COU-VC-002-sheet-scroll" secondAttribute="bottom" constant="10" id="COU-VC-002-s-sc-b"/>
-                                    <constraint firstAttribute="height" constant="112" id="COU-VC-002-sheet-height"/>
+                                    <constraint firstAttribute="height" constant="122" id="COU-VC-002-sheet-height"/>
                                 </constraints>
                                 <userDefinedRuntimeAttributes>
                                     <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
@@ -489,6 +510,7 @@
                                 </userDefinedRuntimeAttributes>
                                 <connections>
                                     <outlet property="content" destination="COU-VC-002-sheet-content" id="COU-VC-002-o-content"/>
+                                    <outlet property="footerIcon" destination="COU-VC-002-footer-icon" id="COU-VC-002-o-footer-icon"/>
                                     <outlet property="footerButton" destination="COU-VC-002-footer" id="COU-VC-002-o-footer"/>
                                     <outlet property="grabber" destination="COU-VC-002-grabber" id="COU-VC-002-o-grabber"/>
                                     <outlet property="handleButton" destination="COU-VC-002-handle" id="COU-VC-002-o-handle"/>
@@ -514,8 +536,8 @@
                             <constraint firstItem="COU-VC-002-titles" firstAttribute="top" secondItem="COU-VC-002-back" secondAttribute="bottom" constant="14" id="COU-VC-002-titles-t"/>
                             <constraint firstItem="COU-VC-002-titles" firstAttribute="leading" secondItem="COU-VC-002-view" secondAttribute="leading" constant="22" id="COU-VC-002-titles-l"/>
                             <constraint firstAttribute="trailing" secondItem="COU-VC-002-titles" secondAttribute="trailing" constant="22" id="COU-VC-002-titles-r"/>
-                            <constraint firstItem="COU-VC-002-sheet" firstAttribute="leading" secondItem="COU-VC-002-view" secondAttribute="leading" constant="12" id="COU-VC-002-sheet-l"/>
-                            <constraint firstAttribute="trailing" secondItem="COU-VC-002-sheet" secondAttribute="trailing" constant="12" id="COU-VC-002-sheet-r"/>
+                            <constraint firstItem="COU-VC-002-sheet" firstAttribute="leading" secondItem="COU-VC-002-view" secondAttribute="leading" id="COU-VC-002-sheet-l"/>
+                            <constraint firstAttribute="trailing" secondItem="COU-VC-002-sheet" secondAttribute="trailing" id="COU-VC-002-sheet-r"/>
                             <constraint firstItem="COU-VC-002-safe" firstAttribute="bottom" secondItem="COU-VC-002-sheet" secondAttribute="bottom" id="COU-VC-002-sheet-b"/>
                             <constraint firstAttribute="trailing" secondItem="COU-VC-002-recenter" secondAttribute="trailing" constant="20" id="COU-VC-002-rc-r"/>
                             <constraint firstItem="COU-VC-002-sheet" firstAttribute="top" secondItem="COU-VC-002-recenter" secondAttribute="bottom" constant="14" id="COU-VC-002-rc-b"/>
@@ -670,27 +692,14 @@
                                     <constraint firstItem="CPP-detail-stack" firstAttribute="width" secondItem="CPP-frame-guide" secondAttribute="width" constant="-40" id="CPP-stack-width"/>
                                 </constraints>
                             </scrollView>
-                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="CPP-add">
-                                <rect key="frame" x="20" y="760" width="353" height="48"/>
-                                <constraints>
-                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="48" id="CPP-add-height"/>
-                                </constraints>
-                                <buttonConfiguration key="configuration" style="filled" title="코스에 추가" cornerStyle="large"/>
-                                <connections>
-                                    <action selector="addPlace" destination="CPP-detail" eventType="touchUpInside" id="CPP-add-action"/>
-                                </connections>
-                            </button>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="CPP-detail-safe"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                         <constraints>
                             <constraint firstItem="CPP-detail-scroll" firstAttribute="top" secondItem="CPP-detail-safe" secondAttribute="top" id="CPP-scroll-top"/>
+                            <constraint firstItem="CPP-detail-scroll" firstAttribute="bottom" secondItem="CPP-detail-safe" secondAttribute="bottom" id="CPP-scroll-bottom"/>
                             <constraint firstItem="CPP-detail-scroll" firstAttribute="leading" secondItem="CPP-detail-safe" secondAttribute="leading" id="CPP-scroll-lead"/>
                             <constraint firstItem="CPP-detail-scroll" firstAttribute="trailing" secondItem="CPP-detail-safe" secondAttribute="trailing" id="CPP-scroll-trail"/>
-                            <constraint firstItem="CPP-add" firstAttribute="top" secondItem="CPP-detail-scroll" secondAttribute="bottom" constant="12" id="CPP-add-top"/>
-                            <constraint firstItem="CPP-add" firstAttribute="leading" secondItem="CPP-detail-safe" secondAttribute="leading" constant="20" id="CPP-add-lead"/>
-                            <constraint firstItem="CPP-detail-safe" firstAttribute="trailing" secondItem="CPP-add" secondAttribute="trailing" constant="20" id="CPP-add-trail"/>
-                            <constraint firstItem="CPP-detail-safe" firstAttribute="bottom" secondItem="CPP-add" secondAttribute="bottom" constant="10" id="CPP-add-bottom"/>
                         </constraints>
                     </view>
                     <navigationItem key="navigationItem" title="장소 정보" id="CPP-detail-nav"/>
@@ -701,7 +710,7 @@
                         <outlet property="descriptionLabel" destination="CPP-description" id="CPP-description-out"/>
                         <outlet property="addressLabel" destination="CPP-address" id="CPP-address-out"/>
                         <outlet property="hoursLabel" destination="CPP-hours" id="CPP-hours-out"/>
-                        <outlet property="addButton" destination="CPP-add" id="CPP-add-out"/>
+                        <outlet property="scrollView" destination="CPP-detail-scroll" id="CPP-add-out"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="CPP-detail-responder" sceneMemberID="firstResponder"/>
@@ -724,6 +733,55 @@
             </objects>
             <point key="canvasLocation" x="73" y="1075"/>
         </scene>
+        <!--코스 공통 장소 추가-->
+        <scene sceneID="add-place-scene">
+            <objects>
+                <viewController storyboardIdentifier="courseAddPlaces" id="add-place-vc" customClass="CourseAddPlacesViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="add-place-root">
+                        <rect key="frame" x="0.0" y="0.0" width="353" height="112"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="add-place-stack">
+                                <rect key="frame" x="0.0" y="0.0" width="353" height="112"/>
+                                <subviews>
+                                    <button opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="add-place-toggle" customClass="DashedButton" customModule="TravelGuide" customModuleProvider="target">
+                                        <rect key="frame" x="0.0" y="0.0" width="353" height="52"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="52" id="add-place-height"/>
+                                        </constraints>
+                                        <buttonConfiguration key="configuration" style="plain" title="＋ 장소 추가"/>
+                                    </button>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="add-place-rows">
+                                        <rect key="frame" x="0.0" y="60" width="353" height="0.0"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="add-place-more">
+                                        <rect key="frame" x="0.0" y="68" width="353" height="44"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" id="add-more-height"/>
+                                        </constraints>
+                                        <state key="normal" title="내 취향의 로컬 발견 더 보기 ›"/>
+                                    </button>
+                                </subviews>
+                            </stackView>
+                        </subviews>
+                        <constraints>
+                            <constraint firstItem="add-place-stack" firstAttribute="leading" secondItem="add-place-root" secondAttribute="leading" id="add-stack-l"/>
+                            <constraint firstItem="add-place-stack" firstAttribute="top" secondItem="add-place-root" secondAttribute="top" id="add-stack-t"/>
+                            <constraint firstAttribute="trailing" secondItem="add-place-stack" secondAttribute="trailing" id="add-stack-r"/>
+                            <constraint firstAttribute="bottom" secondItem="add-place-stack" secondAttribute="bottom" id="add-stack-b"/>
+                        </constraints>
+                    </view>
+                    <freeformSimulatedSizeMetrics key="simulatedDestinationMetrics"/>
+                    <connections>
+                        <outlet property="toggle" destination="add-place-toggle" id="add-out-toggle"/>
+                        <outlet property="rows" destination="add-place-rows" id="add-out-rows"/>
+                        <outlet property="more" destination="add-place-more" id="add-out-more"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="add-place-responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="2400" y="1400"/>
+        </scene>
     </scenes>
     <inferredMetricsTieBreakers>
         <segue reference="COU-VC-001-button-3-segue"/>
@@ -741,5 +799,6 @@
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>
+        <image name="chevron.up" width="128" height="76"/>
     </resources>
 </document>

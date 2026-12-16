@@ -123,6 +123,12 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         applyWeather()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // 탭에서 기존 날씨 화면을 다시 보여 줄 때도 날씨 요약부터 표시한다.
+        setSheetExpanded(false, animated: false)
+    }
+
     private var backgroundTask: Task<Void, Never>?
 
     private func applyWeather() {

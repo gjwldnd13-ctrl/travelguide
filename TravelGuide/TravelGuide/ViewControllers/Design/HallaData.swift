@@ -57,7 +57,14 @@ struct HallaParkingLot {
 struct HallaCourse {
     let id: String
     let name: String
-    let type: String
+    let goal: HallaGoal
+    var type: String {
+        switch goal {
+        case .summit: "정상 코스"
+        case .ridge: "일반 코스"
+        case .short: "짧은 코스"
+        }
+    }
     let requiresReservation: Bool
     /// 편도 거리(km).
     let km: Double
@@ -217,7 +224,7 @@ struct DemoHallaData: HallaDataSource {
     let isDemo = true
 
     let courses: [HallaCourse] = [
-        HallaCourse(id: "seongpanak", name: "성판악 코스", type: "정상 코스", requiresReservation: true,
+        HallaCourse(id: "seongpanak", name: "성판악 코스", goal: .summit, requiresReservation: true,
                     km: 9.6, upMinutes: 270, totalMinutes: 540, level: 3, trailhead: "성판악 탐방안내소",
                     gate: ["12:00", "12:30", "13:00"], gateName: "진달래밭통제소",
                     down: ["13:30", "14:00", "14:30"], downName: "동능정상",
@@ -225,7 +232,7 @@ struct DemoHallaData: HallaDataSource {
                     quota: 1000, lots: [HallaParkingLot(name: "성판악 탐방로 주차장", total: 120, distance: 0.1),
                                         HallaParkingLot(name: "성판악 도로변 임시주차", total: 70, distance: 0.4)],
                     art: "ArtForest", latitude: 33.3855, longitude: 126.6200, foodArea: "교래"),
-        HallaCourse(id: "gwaneumsa", name: "관음사 코스", type: "정상 코스", requiresReservation: true,
+        HallaCourse(id: "gwaneumsa", name: "관음사 코스", goal: .summit, requiresReservation: true,
                     km: 8.7, upMinutes: 300, totalMinutes: 570, level: 4, trailhead: "관음사 탐방안내소",
                     gate: ["12:00", "12:30", "13:00"], gateName: "삼각봉통제소",
                     down: ["13:30", "14:00", "14:30"], downName: "동능정상",
@@ -233,7 +240,7 @@ struct DemoHallaData: HallaDataSource {
                     quota: 500, lots: [HallaParkingLot(name: "관음사 탐방로 주차장", total: 90, distance: 0.1),
                                        HallaParkingLot(name: "관음사 야영장 주차장", total: 40, distance: 0.5)],
                     art: "ArtFalls", latitude: 33.4263, longitude: 126.5497, foodArea: "아라동"),
-        HallaCourse(id: "eorimok", name: "어리목 코스", type: "일반 코스", requiresReservation: false,
+        HallaCourse(id: "eorimok", name: "어리목 코스", goal: .ridge, requiresReservation: false,
                     km: 6.8, upMinutes: 180, totalMinutes: 330, level: 2, trailhead: "어리목 탐방안내소",
                     gate: ["12:00", "14:00", "15:00"], gateName: "어리목 입구 매표소",
                     down: ["15:00", "16:00", "17:00"], downName: "윗세오름",
@@ -241,7 +248,7 @@ struct DemoHallaData: HallaDataSource {
                     quota: nil, lots: [HallaParkingLot(name: "어리목 탐방로 주차장", total: 110, distance: 0.1),
                                        HallaParkingLot(name: "어리목 입구 임시주차", total: 50, distance: 0.4)],
                     art: "ArtGallery", latitude: 33.3963, longitude: 126.4955, foodArea: "어리목"),
-        HallaCourse(id: "yeongsil", name: "영실 코스", type: "일반 코스", requiresReservation: false,
+        HallaCourse(id: "yeongsil", name: "영실 코스", goal: .ridge, requiresReservation: false,
                     km: 5.8, upMinutes: 150, totalMinutes: 300, level: 2, trailhead: "영실 탐방안내소",
                     gate: ["12:00", "14:00", "15:00"], gateName: "영실 등반로 입구통제소",
                     down: ["15:00", "16:00", "17:00"], downName: "윗세오름",
@@ -249,7 +256,7 @@ struct DemoHallaData: HallaDataSource {
                     quota: nil, lots: [HallaParkingLot(name: "영실 탐방로 주차장", total: 100, distance: 0.1),
                                        HallaParkingLot(name: "영실 휴게소 앞 주차", total: 45, distance: 0.3)],
                     art: "ArtTerrain", latitude: 33.3515, longitude: 126.4960, foodArea: "영실"),
-        HallaCourse(id: "donnaeko", name: "돈내코 코스", type: "일반 코스", requiresReservation: false,
+        HallaCourse(id: "donnaeko", name: "돈내코 코스", goal: .ridge, requiresReservation: false,
                     km: 7, upMinutes: 210, totalMinutes: 390, level: 3, trailhead: "돈내코 탐방안내소",
                     gate: ["10:00", "10:30", "11:00"], gateName: "돈내코 등반로 입구 안내소",
                     down: ["14:00", "14:30", "15:00"], downName: "남벽분기점",
@@ -257,7 +264,7 @@ struct DemoHallaData: HallaDataSource {
                     quota: nil, lots: [HallaParkingLot(name: "돈내코 탐방로 주차장", total: 60, distance: 0.1),
                                        HallaParkingLot(name: "돈내코 계곡 앞 주차", total: 30, distance: 0.5)],
                     art: "ArtFalls", latitude: 33.3125, longitude: 126.5663, foodArea: "남원"),
-        HallaCourse(id: "eoseungsaengak", name: "어승생악 코스", type: "짧은 코스", requiresReservation: false,
+        HallaCourse(id: "eoseungsaengak", name: "어승생악 코스", goal: .short, requiresReservation: false,
                     km: 1.3, upMinutes: 40, totalMinutes: 80, level: 1, trailhead: "어리목 입구 매표소",
                     gate: ["16:00", "17:00", "18:00"], gateName: "어리목 입구 매표소",
                     down: ["16:00", "17:00", "18:00"], downName: "어승생악 정상",

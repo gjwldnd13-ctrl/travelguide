@@ -63,16 +63,16 @@
                             </button>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-trailing">
                                 <rect key="frame" x="329" y="67" width="44" height="44"/>
-                                <accessibility key="accessibilityConfiguration" label="다른 추천 장소"/>
                                 <constraints>
-                                    <constraint firstAttribute="height" constant="44" id="HAL-VC-001-trailing-h"/>
                                     <constraint firstAttribute="width" constant="44" id="HAL-VC-001-trailing-w"/>
+                                    <constraint firstAttribute="height" constant="44" id="HAL-VC-001-trailing-h"/>
                                 </constraints>
                                 <buttonConfiguration key="configuration" style="filled" image="arrow.right" cornerStyle="capsule">
                                     <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="16" weight="bold"/>
-                                    <color key="baseForegroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                                    <color key="baseBackgroundColor" red="0.10589999999999999" green="0.14510000000000001" blue="0.18820000000000001" alpha="0.71999999999999997" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <color key="baseForegroundColor" red="1.0" green="1.0" blue="1.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <color key="baseBackgroundColor" red="0.1059" green="0.1451" blue="0.1882" alpha="0.72" colorSpace="custom" customColorSpace="sRGB"/>
                                 </buttonConfiguration>
+                                <accessibility key="accessibilityConfiguration" label="다음 한라산 코스"/>
                             </button>
                             <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-brand">
                                 <rect key="frame" x="152.66666666666666" y="77" width="87.666666666666657" height="24"/>
@@ -128,10 +128,10 @@
                                 </subviews>
                             </stackView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-sheet" customClass="FlowSheetView" customModule="TravelGuide" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="706" width="393" height="112"/>
+                                <rect key="frame" x="0.0" y="706" width="393" height="122"/>
                                 <subviews>
                                     <scrollView clipsSubviews="YES" contentMode="scaleToFill" ambiguous="YES" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-sheet-scroll">
-                                        <rect key="frame" x="0.0" y="30" width="393" height="700"/>
+                                        <rect key="frame" x="0.0" y="44" width="393" height="700"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="18" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-sheet-content">
                                                 <rect key="frame" x="20" y="4" width="353" height="0.0"/>
@@ -148,38 +148,46 @@
                                         <viewLayoutGuide key="frameLayoutGuide" id="HAL-VC-001-sheet-scroll-frame"/>
                                     </scrollView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-handle">
-                                        <rect key="frame" x="0.0" y="0.0" width="393" height="30"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="393" height="44"/>
                                         <accessibility key="accessibilityConfiguration" label="옵션 펼치기"/>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="30" id="HAL-VC-001-hd-h"/>
+                                            <constraint firstAttribute="height" constant="44" id="HAL-VC-001-hd-h"/>
                                         </constraints>
                                     </button>
-                                    <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-grabber">
-                                        <rect key="frame" x="177.5" y="13" width="38" height="4"/>
-                                        <color key="backgroundColor" red="0.43140000000000001" green="0.38429999999999997" blue="0.41959999999999997" alpha="0.40000000000000002" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" distribution="fillEqually" spacing="-8" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-grabber">
+                                        <rect key="frame" x="187" y="7" width="19" height="30"/>
+                                        <subviews>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-hint-top">
+                                                <rect key="frame" x="0" y="3.6666666666666665" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.4" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-hint-bottom">
+                                                <rect key="frame" x="0" y="14.666666666666666" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                        </subviews>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="4" id="HAL-VC-001-gr-h"/>
-                                            <constraint firstAttribute="width" constant="38" id="HAL-VC-001-gr-w"/>
+                                            <constraint firstAttribute="width" constant="19" id="HAL-VC-001-gr-w"/>
+                                            <constraint firstAttribute="height" constant="30" id="HAL-VC-001-gr-h"/>
                                         </constraints>
-                                        <userDefinedRuntimeAttributes>
-                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                <integer key="value" value="2"/>
-                                            </userDefinedRuntimeAttribute>
-                                        </userDefinedRuntimeAttributes>
-                                    </view>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-footer">
-                                        <rect key="frame" x="14" y="44" width="365" height="56"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="leading" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-footer">
+                                        <rect key="frame" x="14" y="54" width="365" height="56"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="56" id="HAL-VC-001-ft-h"/>
                                         </constraints>
-                                        <buttonConfiguration key="configuration" style="filled" image="arrow.right" imagePlacement="trailing" title="지금 내 맞춤 코스 보기" imagePadding="8" cornerStyle="large">
-                                            <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="17" weight="bold"/>
+                                        <buttonConfiguration key="configuration" style="filled" title="한라산 맞춤 코스 보기" cornerStyle="large">
                                             <color key="baseForegroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                             <color key="baseBackgroundColor" red="0.72160000000000002" green="0.29020000000000001" blue="0.078399999999999997" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </buttonConfiguration>
                                     </button>
+                                    <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="arrow.right" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-footer-icon">
+                                        <rect key="frame" x="344" y="72" width="20" height="20"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="20" id="HAL-VC-001-icon-w"/>
+                                            <constraint firstAttribute="height" constant="20" id="HAL-VC-001-icon-h"/>
+                                        </constraints>
+                                    </imageView>
                                     <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-001-tabnav">
-                                        <rect key="frame" x="10" y="108" width="373" height="0.0"/>
+                                        <rect key="frame" x="10" y="118" width="373" height="0.0"/>
                                         <constraints>
                                             <constraint firstAttribute="height" id="HAL-VC-001-tabnav-height"/>
                                         </constraints>
@@ -189,9 +197,11 @@
                                 <color key="backgroundColor" red="1" green="0.98040000000000005" blue="0.94120000000000004" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="HAL-VC-001-tabnav" firstAttribute="top" secondItem="HAL-VC-001-footer" secondAttribute="bottom" constant="8" id="HAL-VC-001-s-f-b"/>
+                                    <constraint firstItem="HAL-VC-001-footer" firstAttribute="trailing" secondItem="HAL-VC-001-footer-icon" secondAttribute="trailing" constant="15" id="HAL-VC-001-icon-r"/>
+                                    <constraint firstItem="HAL-VC-001-footer-icon" firstAttribute="centerY" secondItem="HAL-VC-001-footer" secondAttribute="centerY" id="HAL-VC-001-icon-y"/>
                                     <constraint firstItem="HAL-VC-001-footer" firstAttribute="leading" secondItem="HAL-VC-001-sheet" secondAttribute="leading" constant="14" id="HAL-VC-001-s-f-l"/>
                                     <constraint firstAttribute="trailing" secondItem="HAL-VC-001-footer" secondAttribute="trailing" constant="14" id="HAL-VC-001-s-f-r"/>
-                                    <constraint firstItem="HAL-VC-001-grabber" firstAttribute="top" secondItem="HAL-VC-001-sheet" secondAttribute="top" constant="13" id="HAL-VC-001-s-g-t"/>
+                                    <constraint firstItem="HAL-VC-001-grabber" firstAttribute="centerY" secondItem="HAL-VC-001-handle" secondAttribute="centerY" id="HAL-VC-001-s-g-t"/>
                                     <constraint firstItem="HAL-VC-001-grabber" firstAttribute="centerX" secondItem="HAL-VC-001-sheet" secondAttribute="centerX" id="HAL-VC-001-s-g-x"/>
                                     <constraint firstItem="HAL-VC-001-handle" firstAttribute="leading" secondItem="HAL-VC-001-sheet" secondAttribute="leading" id="HAL-VC-001-s-h-l"/>
                                     <constraint firstAttribute="trailing" secondItem="HAL-VC-001-handle" secondAttribute="trailing" id="HAL-VC-001-s-h-r"/>
@@ -203,7 +213,7 @@
                                     <constraint firstItem="HAL-VC-001-sheet-safe" firstAttribute="bottom" secondItem="HAL-VC-001-tabnav" secondAttribute="bottom" constant="4" id="HAL-VC-001-s-tn-b"/>
                                     <constraint firstItem="HAL-VC-001-tabnav" firstAttribute="leading" secondItem="HAL-VC-001-sheet" secondAttribute="leading" constant="10" id="HAL-VC-001-s-tn-l"/>
                                     <constraint firstAttribute="trailing" secondItem="HAL-VC-001-tabnav" secondAttribute="trailing" constant="10" id="HAL-VC-001-s-tn-r"/>
-                                    <constraint firstAttribute="height" constant="112" id="HAL-VC-001-sheet-height"/>
+                                    <constraint firstAttribute="height" constant="122" id="HAL-VC-001-sheet-height"/>
                                 </constraints>
                                 <userDefinedRuntimeAttributes>
                                     <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
@@ -212,6 +222,7 @@
                                 </userDefinedRuntimeAttributes>
                                 <connections>
                                     <outlet property="content" destination="HAL-VC-001-sheet-content" id="HAL-VC-001-o-content"/>
+                                    <outlet property="footerIcon" destination="HAL-VC-001-footer-icon" id="HAL-VC-001-o-footer-icon"/>
                                     <outlet property="footerButton" destination="HAL-VC-001-footer" id="HAL-VC-001-o-footer"/>
                                     <outlet property="grabber" destination="HAL-VC-001-grabber" id="HAL-VC-001-o-grabber"/>
                                     <outlet property="handleButton" destination="HAL-VC-001-handle" id="HAL-VC-001-o-handle"/>
@@ -389,10 +400,10 @@
                                 </buttonConfiguration>
                             </button>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-sheet" customClass="FlowSheetView" customModule="TravelGuide" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="681" width="393" height="112"/>
+                                <rect key="frame" x="0.0" y="681" width="393" height="122"/>
                                 <subviews>
                                     <scrollView clipsSubviews="YES" contentMode="scaleToFill" ambiguous="YES" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-sheet-scroll">
-                                        <rect key="frame" x="0.0" y="30" width="393" height="700"/>
+                                        <rect key="frame" x="0.0" y="44" width="393" height="700"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="18" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-sheet-content">
                                                 <rect key="frame" x="20" y="4" width="353" height="0.0"/>
@@ -409,38 +420,46 @@
                                         <viewLayoutGuide key="frameLayoutGuide" id="HAL-VC-002-sheet-scroll-frame"/>
                                     </scrollView>
                                     <button opaque="NO" contentMode="scaleToFill" ambiguous="YES" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-handle">
-                                        <rect key="frame" x="0.0" y="0.0" width="393" height="30"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="393" height="44"/>
                                         <accessibility key="accessibilityConfiguration" label="옵션 펼치기"/>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="30" id="HAL-VC-002-hd-h"/>
+                                            <constraint firstAttribute="height" constant="44" id="HAL-VC-002-hd-h"/>
                                         </constraints>
                                     </button>
-                                    <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-grabber">
-                                        <rect key="frame" x="177.5" y="13" width="38" height="4"/>
-                                        <color key="backgroundColor" red="0.43140000000000001" green="0.38429999999999997" blue="0.41959999999999997" alpha="0.40000000000000002" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" distribution="fillEqually" spacing="-8" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-grabber">
+                                        <rect key="frame" x="187" y="7" width="19" height="30"/>
+                                        <subviews>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-hint-top">
+                                                <rect key="frame" x="0" y="3.6666666666666665" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.4" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-hint-bottom">
+                                                <rect key="frame" x="0" y="14.666666666666666" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                        </subviews>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="4" id="HAL-VC-002-gr-h"/>
-                                            <constraint firstAttribute="width" constant="38" id="HAL-VC-002-gr-w"/>
+                                            <constraint firstAttribute="width" constant="19" id="HAL-VC-002-gr-w"/>
+                                            <constraint firstAttribute="height" constant="30" id="HAL-VC-002-gr-h"/>
                                         </constraints>
-                                        <userDefinedRuntimeAttributes>
-                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                <integer key="value" value="2"/>
-                                            </userDefinedRuntimeAttribute>
-                                        </userDefinedRuntimeAttributes>
-                                    </view>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-footer">
-                                        <rect key="frame" x="14" y="44" width="365" height="56"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="leading" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-footer">
+                                        <rect key="frame" x="14" y="54" width="365" height="56"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="56" id="HAL-VC-002-ft-h"/>
                                         </constraints>
-                                        <buttonConfiguration key="configuration" style="filled" image="heart" imagePlacement="trailing" title="코스 저장" imagePadding="8" cornerStyle="large">
-                                            <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="17" weight="bold"/>
+                                        <buttonConfiguration key="configuration" style="filled" title="코스 저장" cornerStyle="large">
                                             <color key="baseForegroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                             <color key="baseBackgroundColor" red="0.72160000000000002" green="0.29020000000000001" blue="0.078399999999999997" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </buttonConfiguration>
                                     </button>
+                                    <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="heart" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-footer-icon">
+                                        <rect key="frame" x="344" y="72" width="20" height="20"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="20" id="HAL-VC-002-icon-w"/>
+                                            <constraint firstAttribute="height" constant="20" id="HAL-VC-002-icon-h"/>
+                                        </constraints>
+                                    </imageView>
                                     <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="HAL-VC-002-tabnav">
-                                        <rect key="frame" x="10" y="108" width="373" height="0.0"/>
+                                        <rect key="frame" x="10" y="118" width="373" height="0.0"/>
                                         <constraints>
                                             <constraint firstAttribute="height" id="HAL-VC-002-tabnav-height"/>
                                         </constraints>
@@ -450,9 +469,11 @@
                                 <color key="backgroundColor" red="1" green="0.98040000000000005" blue="0.94120000000000004" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="HAL-VC-002-tabnav" firstAttribute="top" secondItem="HAL-VC-002-footer" secondAttribute="bottom" constant="8" id="HAL-VC-002-s-f-b"/>
+                                    <constraint firstItem="HAL-VC-002-footer" firstAttribute="trailing" secondItem="HAL-VC-002-footer-icon" secondAttribute="trailing" constant="15" id="HAL-VC-002-icon-r"/>
+                                    <constraint firstItem="HAL-VC-002-footer-icon" firstAttribute="centerY" secondItem="HAL-VC-002-footer" secondAttribute="centerY" id="HAL-VC-002-icon-y"/>
                                     <constraint firstItem="HAL-VC-002-footer" firstAttribute="leading" secondItem="HAL-VC-002-sheet" secondAttribute="leading" constant="14" id="HAL-VC-002-s-f-l"/>
                                     <constraint firstAttribute="trailing" secondItem="HAL-VC-002-footer" secondAttribute="trailing" constant="14" id="HAL-VC-002-s-f-r"/>
-                                    <constraint firstItem="HAL-VC-002-grabber" firstAttribute="top" secondItem="HAL-VC-002-sheet" secondAttribute="top" constant="13" id="HAL-VC-002-s-g-t"/>
+                                    <constraint firstItem="HAL-VC-002-grabber" firstAttribute="centerY" secondItem="HAL-VC-002-handle" secondAttribute="centerY" id="HAL-VC-002-s-g-t"/>
                                     <constraint firstItem="HAL-VC-002-grabber" firstAttribute="centerX" secondItem="HAL-VC-002-sheet" secondAttribute="centerX" id="HAL-VC-002-s-g-x"/>
                                     <constraint firstItem="HAL-VC-002-handle" firstAttribute="leading" secondItem="HAL-VC-002-sheet" secondAttribute="leading" id="HAL-VC-002-s-h-l"/>
                                     <constraint firstAttribute="trailing" secondItem="HAL-VC-002-handle" secondAttribute="trailing" id="HAL-VC-002-s-h-r"/>
@@ -464,7 +485,7 @@
                                     <constraint firstItem="HAL-VC-002-sheet-safe" firstAttribute="bottom" secondItem="HAL-VC-002-tabnav" secondAttribute="bottom" constant="4" id="HAL-VC-002-s-tn-b"/>
                                     <constraint firstItem="HAL-VC-002-tabnav" firstAttribute="leading" secondItem="HAL-VC-002-sheet" secondAttribute="leading" constant="10" id="HAL-VC-002-s-tn-l"/>
                                     <constraint firstAttribute="trailing" secondItem="HAL-VC-002-tabnav" secondAttribute="trailing" constant="10" id="HAL-VC-002-s-tn-r"/>
-                                    <constraint firstAttribute="height" constant="112" id="HAL-VC-002-sheet-height"/>
+                                    <constraint firstAttribute="height" constant="122" id="HAL-VC-002-sheet-height"/>
                                 </constraints>
                                 <userDefinedRuntimeAttributes>
                                     <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
@@ -473,6 +494,7 @@
                                 </userDefinedRuntimeAttributes>
                                 <connections>
                                     <outlet property="content" destination="HAL-VC-002-sheet-content" id="HAL-VC-002-o-content"/>
+                                    <outlet property="footerIcon" destination="HAL-VC-002-footer-icon" id="HAL-VC-002-o-footer-icon"/>
                                     <outlet property="footerButton" destination="HAL-VC-002-footer" id="HAL-VC-002-o-footer"/>
                                     <outlet property="grabber" destination="HAL-VC-002-grabber" id="HAL-VC-002-o-grabber"/>
                                     <outlet property="handleButton" destination="HAL-VC-002-handle" id="HAL-VC-002-o-handle"/>
@@ -523,6 +545,7 @@
                         <outlet property="titleLabel" destination="HAL-VC-002-title" id="HAL-VC-002-out-titleLabel"/>
                         <outlet property="titleStack" destination="HAL-VC-002-titles" id="HAL-VC-002-out-titleStack"/>
                         <outlet property="trailingButton" destination="HAL-VC-002-trailing" id="HAL-VC-002-out-trailingButton"/>
+                        <segue destination="HAL-RF-003" kind="custom" identifier="HAL-VC-002-saved-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="HAL-VC-002-saved-segue"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="HAL-VC-002-firstResponder" sceneMemberID="firstResponder"/>
@@ -545,6 +568,14 @@
             </objects>
             <point key="canvasLocation" x="-2074" y="623"/>
         </scene>
+        <!--saved-->
+        <scene sceneID="HAL-RF-003-scene">
+            <objects>
+                <viewControllerPlaceholder storyboardName="Saved" referencedIdentifier="saved" id="HAL-RF-003" sceneMemberID="viewController"/>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="HAL-RF-003-firstResponder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-1215" y="1100"/>
+        </scene>
     </scenes>
     <resources>
         <image name="ArtFalls" width="1000" height="666"/>
@@ -553,5 +584,6 @@
         <image name="chevron.left" width="128" height="128"/>
         <image name="heart" width="128" height="128"/>
         <image name="scope" width="128" height="128"/>
+        <image name="chevron.up" width="128" height="76"/>
     </resources>
 </document>

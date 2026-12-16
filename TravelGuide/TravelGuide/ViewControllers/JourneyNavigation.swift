@@ -15,6 +15,7 @@ enum CoursePlan: String {
 final class FinishOnboardingSegue: UIStoryboardSegue {
     override func perform() {
         if let navigation = source.navigationController, navigation.presentingViewController != nil {
+            (source.view.window?.rootViewController as? JourneyTabBarController)?.showHomeMap()
             navigation.dismiss(animated: true)
         } else {
             source.view.window?.rootViewController = destination
@@ -128,11 +129,15 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
         selectedIndex = Tab.saved.rawValue
     }
 
+    func showHomeMap() {
+        guard let home = viewControllers?.first as? UINavigationController else { return }
+        home.popToRootViewController(animated: selectedIndex == Tab.home.rawValue)
+        if selectedIndex != Tab.home.rawValue { selectedIndex = Tab.home.rawValue }
+    }
+
     func barTapped(_ index: Int) {
-        // 다른 탭에서 홈으로 돌아올 때도 코스 만들기 화면 대신 메인 지도를 보여 준다.
-        if index == Tab.home.rawValue, let home = viewControllers?.first as? UINavigationController {
-            home.popToRootViewController(animated: selectedIndex == index)
-            if selectedIndex != index { selectedIndex = index }
+        if index == Tab.home.rawValue {
+            showHomeMap()
         } else if index == selectedIndex {
             (selectedViewController as? UINavigationController)?.popToRootViewController(animated: true)
         } else {
@@ -201,7 +206,13 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     fileprivate func open(_ destination: ViewController, route: Route, heading: String?) {
         guard let tabs = viewControllers as? [UINavigationController] else { return }
         let previous = selectedViewController as? UINavigationController
-        let returnsToCourse = route == .saved && previous?.topViewController is RouteFlowViewController
+        if route == .saved,
+           previous?.topViewController is RouteFlowViewController || previous?.topViewController is HallasanCourseViewController {
+            showSaved(.courses)
+            // 저장 탭에서 연 내 일정이나 편집 화면은 같은 탭으로 돌아갈 필요가 없다.
+            if previous !== tabs[Tab.saved.rawValue] { savedReturnTab = previous }
+            return
+        }
         if let usesWeather = route.usesWeather, usesWeather != showsWeather {
             switchRecommendationTabs(tabs, toWeather: usesWeather)
         }
@@ -226,7 +237,6 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
             navigation.pushViewController(destination, animated: animated)
         }
         selectedViewController = navigation
-        if returnsToCourse { savedReturnTab = previous }
     }
 
     private func switchRecommendationTabs(_ tabs: [UINavigationController], toWeather: Bool) {

@@ -235,102 +235,37 @@ enum HallaExtras {
     ]
 }
 
-/// 숙박·식당·편의점을 눌렀을 때 뜨는 안내. 산행 전이나 하산 후 코스에 넣거나 뺀다.
-final class HallaFacilityViewController: UIViewController {
+struct FacilityDetail {
     enum Position { case before, after }
+    let key: String
+    let course: HallaCourse
+    let item: HallaFacility
+    let isDemo: Bool
+    let current: Position?
+    let onChange: (Position?) -> Void
+}
 
-    private let course: HallaCourse
-    private let item: HallaFacility
-    private let isDemo: Bool
-    private let palette: FlowPalette
-    private let current: Position?
-    private let onChange: (Position?) -> Void
-
-    /// `current`는 이미 코스에 들어 있는 위치. 없으면 nil. `onChange`는 고른 위치(빼기는 nil)를 알린다.
-    init(course: HallaCourse, item: HallaFacility, isDemo: Bool, palette: FlowPalette, current: Position?,
-         onChange: @escaping (Position?) -> Void) {
-        self.course = course
-        self.item = item
-        self.isDemo = isDemo
-        self.palette = palette
-        self.current = current
-        self.onChange = onChange
-        super.init(nibName: nil, bundle: nil)
-        modalPresentationStyle = .pageSheet
-        sheetPresentationController?.detents = [.medium(), .large()]
-        sheetPresentationController?.prefersGrabberVisible = true
+extension RecommendationViewController {
+    static func make(facility: FacilityDetail) -> RecommendationViewController {
+        let sheet: RecommendationViewController = UIStoryboard(name: "Discover", bundle: nil)
+            .instantiateViewController(identifier: "recommendation")
+        sheet.facility = facility
+        sheet.modalPresentationStyle = .formSheet
+        return sheet
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = palette.sheet
-
-        let name = HallaExtras.extra(for: item, isDemo: isDemo).title
-        let title = JejuUI.label(name, size: 22, weight: .heavy, color: palette.ink, lines: 0)
-        let image = UIImageView(image: HallaExtras.tile(for: item.type))
-        image.contentMode = .scaleAspectFit
-        image.backgroundColor = HallaExtras.tileColor(for: item.type)
-        image.clipsToBounds = true
-        image.layer.cornerRadius = 16
-        image.translatesAutoresizingMaskIntoConstraints = false
-        image.heightAnchor.constraint(equalToConstant: 120).isActive = true
-        image.accessibilityLabel = "\(item.type) 이미지"
-        let text = JejuUI.label(HallaExtras.info[item.type] ?? "", size: 15, color: palette.ink, lines: 0)
-
-        let tags = [item.type, "\(course.trailhead)에서 \(item.distance)km", "차로 약 \(item.driveMinutes)분", item.note].map {
-            PaddedLabel(text: $0, size: 12, weight: .heavy, color: UIColor(hex: 0x5A4E57), background: UIColor(hex: 0xEFE8DF))
+    func choosePosition(for facility: FacilityDetail) {
+        func finish(_ position: FacilityDetail.Position?) {
+            dismiss(animated: true) { facility.onChange(position) }
         }
-        tags.forEach { $0.allowShrink() }
-        let tagRow = JejuUI.stack(.horizontal, spacing: 6, tags + [UIView()])
-        tagRow.alignment = .center
-
-        var views: [UIView] = [title, image, text, tagRow]
-        if isDemo {
-            views.append(JejuUI.label("안내: 이 화면의 업소명과 정보는 실제 등록 업소가 아닌 기능 검토용 예시입니다.", size: 12, color: palette.muted, lines: 0))
+        if facility.current != nil {
+            finish(nil)
+            return
         }
-        if current != nil {
-            views.append(actionButton("코스에서 빼기", filled: false) { [weak self] in self?.finish(nil) })
-        } else {
-            views.append(JejuUI.stack(.horizontal, spacing: 8, [
-                actionButton("산행 전에 추가", filled: true) { [weak self] in self?.finish(.before) },
-                actionButton("하산 후에 추가", filled: true) { [weak self] in self?.finish(.after) },
-            ]).distributed())
-        }
-
-        let stack = JejuUI.stack(.vertical, spacing: 12, views)
-        let scroll = UIScrollView()
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.addSubview(stack)
-        view.addSubview(scroll)
-        NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.topAnchor, constant: 24),
-            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16),
-            stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -20),
-        ])
-    }
-
-    private func finish(_ position: Position?) {
-        dismiss(animated: true) { [onChange] in onChange(position) }
-    }
-
-    private func actionButton(_ title: String, filled: Bool, action: @escaping () -> Void) -> UIButton {
-        var config = filled ? UIButton.Configuration.filled() : UIButton.Configuration.tinted()
-        config.baseBackgroundColor = filled ? palette.cta : palette.option
-        config.baseForegroundColor = filled ? palette.ctaText : palette.ink
-        config.cornerStyle = .large
-        config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)
-        var text = AttributedString(title)
-        text.font = .systemFont(ofSize: 15, weight: .heavy)
-        config.attributedTitle = text
-        let button = UIButton(configuration: config)
-        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
-        return button
+        let choice = UIAlertController(title: "코스에 담기", message: facility.item.name, preferredStyle: .alert)
+        choice.addAction(UIAlertAction(title: "산행 전", style: .default) { _ in finish(.before) })
+        choice.addAction(UIAlertAction(title: "하산 후", style: .default) { _ in finish(.after) })
+        choice.addAction(UIAlertAction(title: "취소", style: .cancel))
+        present(choice, animated: true)
     }
 }

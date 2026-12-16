@@ -159,3 +159,89 @@ final class BottomScrimView: ScrimView {
         configure(colors: [UIColor(hex: 0x0A1018, alpha: 0), UIColor(hex: 0x0A1018, alpha: 0.78)], locations: [0, 1])
     }
 }
+
+/// 장소 목록과 상세, 코스 시트에서 사용하는 공통 동작 버튼.
+extension JejuUI {
+    static func actionStyle(_ title: String, primary: Bool, symbol: String? = nil, size: CGFloat = 14) -> UIButton.Configuration {
+        var config = UIButton.Configuration.filled()
+        config.cornerStyle = .fixed
+        config.background.cornerRadius = 14
+        config.baseBackgroundColor = primary ? PagePalette.cream.cta : PagePalette.adaptive.card
+        config.baseForegroundColor = primary ? .white : PagePalette.adaptive.ink
+        if !primary {
+            config.background.strokeWidth = 1
+            config.background.strokeColor = PagePalette.adaptive.line
+        }
+        var text = AttributedString(title)
+        text.font = .systemFont(ofSize: size, weight: .heavy)
+        config.attributedTitle = text
+        config.image = symbol.flatMap { UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: .bold)) }
+        config.imagePlacement = .trailing
+        config.imagePadding = 5
+        config.contentInsets = .init(top: 0, leading: 4, bottom: 0, trailing: 4)
+        return config
+    }
+
+    static func placeButton(_ title: String, primary: Bool, action: @escaping () -> Void) -> UIButton {
+        let button = UIButton(configuration: actionStyle(title, primary: primary))
+        button.titleLabel?.numberOfLines = 1
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.minimumScaleFactor = 0.78
+        button.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return button
+    }
+}
+
+/// 상세 본문을 다시 그려도 하단 버튼의 위치와 스크롤 여백은 유지한다.
+final class PlaceActionBar: UIView {
+    @IBOutlet private weak var buttons: UIStackView!
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+    }
+
+    init(in host: UIViewController, scroll: UIScrollView) {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        backgroundColor = PagePalette.adaptive.background
+        host.view.addSubview(self)
+        let stack = JejuUI.stack(.horizontal, spacing: 8)
+        addSubview(stack)
+        buttons = stack
+        let safe = host.view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            leadingAnchor.constraint(equalTo: host.view.leadingAnchor),
+            trailingAnchor.constraint(equalTo: host.view.trailingAnchor),
+            bottomAnchor.constraint(equalTo: host.view.bottomAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            stack.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -10),
+            stack.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
+        ])
+        scroll.contentInset.bottom += 68
+        scroll.verticalScrollIndicatorInsets.bottom += 68
+    }
+
+    func update(id: String, added: Bool, canToggle: Bool = true, course: @escaping () -> Void,
+                favoriteChanged: @escaping () -> Void = {}) {
+        buttons.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let title = added ? (canToggle ? "코스에서 빼기" : "추가됨") : "코스에 담기"
+        let add = JejuUI.placeButton(title, primary: true, action: course)
+        if !added { add.configuration = JejuUI.actionStyle(title, primary: true, symbol: "plus") }
+        add.isEnabled = canToggle
+        let like = JejuUI.placeButton("저장", primary: false) {
+            JourneyStore.shared.toggle(.favorite, id: id)
+            favoriteChanged()
+        }
+        let liked = JourneyStore.shared.ids(.favorite).contains(id)
+        like.configuration = JejuUI.actionStyle("저장", primary: false, symbol: liked ? "heart.fill" : "heart")
+        if liked {
+            like.configuration?.baseForegroundColor = UIColor(light: UIColor(hex: 0xB43C35), dark: UIColor(hex: 0xFF958D))
+            like.accessibilityTraits.insert(.selected)
+        }
+        like.accessibilityLabel = liked ? "저장 취소" : "저장"
+        buttons.distribution = .fillEqually
+        [add, like].forEach(buttons.addArrangedSubview)
+    }
+}

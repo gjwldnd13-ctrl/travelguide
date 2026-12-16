@@ -73,7 +73,7 @@ final class CoursePlacePickerViewController: UIViewController, UITableViewDataSo
         var content = cell.defaultContentConfiguration()
         content.text = candidate.place.name
         content.secondaryText = [
-            included ? "\(candidate.category) · 코스에 담김" : candidate.category,
+            included ? "\(candidate.category) · 코스에 추가됨" : candidate.category,
             candidate.address,
         ].joined(separator: "\n")
         content.secondaryTextProperties.numberOfLines = 0
@@ -98,14 +98,16 @@ final class CoursePlacePickerViewController: UIViewController, UITableViewDataSo
     }
 }
 
-final class CoursePlaceDetailViewController: UIViewController {
+final class CoursePlaceDetailViewController: ViewController {
+    override var hidesJourneyBar: Bool { true }
     @IBOutlet private weak var photo: UIImageView!
     @IBOutlet private weak var nameLabel: UILabel!
     @IBOutlet private weak var categoryLabel: UILabel!
     @IBOutlet private weak var addressLabel: UILabel!
     @IBOutlet private weak var descriptionLabel: UILabel!
     @IBOutlet private weak var hoursLabel: UILabel!
-    @IBOutlet private weak var addButton: UIButton!
+    @IBOutlet private weak var scrollView: UIScrollView!
+    private lazy var actions = PlaceActionBar(in: self, scroll: scrollView)
 
     private var candidate: CoursePlaceCandidate?
     private var included = false
@@ -128,14 +130,13 @@ final class CoursePlaceDetailViewController: UIViewController {
         addressLabel.text = "\(candidate.address)\n상세 주소 미등록"
         descriptionLabel.text = candidate.place.caption
         hoursLabel.text = candidate.hoursText
-        if included {
-            addButton.configuration?.title = "코스에 담김"
-            addButton.isEnabled = false
-        }
+        updateActions()
     }
 
-    @IBAction private func addPlace() {
-        guard !included, let candidate else { return }
-        onAdd?(candidate.place.id)
+    private func updateActions() {
+        guard let id = candidate?.place.id else { return }
+        actions.update(id: id, added: included, canToggle: !included, course: { [weak self] in
+            self?.onAdd?(id)
+        }, favoriteChanged: { [weak self] in self?.updateActions() })
     }
 }
