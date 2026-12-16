@@ -99,7 +99,9 @@ extension MKMapView {
             return pin
         })
         let coordinates = stops.map(\.coordinate)
-        addOverlay(MKPolyline(coordinates: coordinates, count: coordinates.count))
+        if coordinates.count > 1 {
+            addOverlay(MKPolyline(coordinates: coordinates, count: coordinates.count))
+        }
         recenterOnCourse()
     }
 

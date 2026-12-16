@@ -318,7 +318,7 @@ final class SavedViewController: PageViewController {
     }
 
     private func courseCard(_ item: SavedCourse) -> UIView {
-        let halla = item.halla.flatMap { saved in DemoHallaData().courses.first { $0.id == saved.courseID } }
+        let halla = item.halla.flatMap { saved in CatalogHallaData().course(saved.courseID) }
         let image = photo(halla?.art ?? "ArtCoast")
         if let first = PlaceCatalog.shared.resolve(item.ids).first { PlacePhoto.show(first, in: image) }
         let more = icon("ellipsis", label: item.title + " 편집")
@@ -363,11 +363,12 @@ final class SavedViewController: PageViewController {
     private func statusText(_ item: SavedCourse, halla: HallaCourse?) -> (text: String, hasWarning: Bool) {
         let now = Date()
         if let halla {
-            let season = HallaSeason.current(date: now, calendar: OpeningHoursWarning.jejuCalendar)
-            let gate = halla.gate[season.rawValue]
-            let left = HallaPlanner.minutes(gate) - SavedCourse.minute(of: now)
-            let text = left > 0 ? "입산 마감 \(gate) · \(HallaPlanner.duration(left)) 남음" : "오늘 입산 마감 · \(gate)"
-            return (text, true)
+            let planner = HallaPlanner(data: CatalogHallaData(), goal: .summit, startHour: SavedCourse.minute(of: now) / 60,
+                                       startMinute: SavedCourse.minute(of: now) % 60, date: now)
+            let entry = planner.entry(for: halla)
+            let label = halla.checkpointName.map { "\($0) 통과 마감" } ?? "입산 마감"
+            let text = "\(label) \(entry.gate)" + (entry.afterCutoff ? " · 지금 출발하면 마감 이후 도착" : "")
+            return (text, !entry.ok)
         }
         let schedule = JejuSample.schedule(ids: item.ids, transport: item.transport,
                                            start: SavedCourse.minute(of: now), origin: item.origin)

@@ -49,23 +49,11 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         static let course = "HAL-VC-001-button-3-segue"
     }
 
-    private enum FacilityFilter: CaseIterable {
-        case stay, food, store
-        var title: String {
-            switch self {
-            case .stay: "숙박"
-            case .food: "식당"
-            case .store: "편의점"
-            }
-        }
-    }
-
-    private let data: HallaDataSource = DemoHallaData()
-    private let today = Date()
+    private let data: HallaDataSource = CatalogHallaData()
     private var planner: HallaPlanner
     private var dayOffset = 1
     private var dayPage = 0
-    private var facilityFilter = FacilityFilter.stay
+    private var facilityFilter = HallaFacility.Kind.stay
     private let reservationURL = URL(string: "https://visithalla.jeju.go.kr")
 
     @IBOutlet private weak var nameLabel: UILabel!
@@ -73,7 +61,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     @IBOutlet private weak var photoInfo: UIStackView!
 
     required init?(coder: NSCoder) {
-        planner = HallaPlanner(data: DemoHallaData(), goal: HallaSelection.goal, startHour: HallaSelection.startHour)
+        planner = HallaPlanner(data: CatalogHallaData(), goal: HallaSelection.goal, startHour: HallaSelection.startHour)
         super.init(coder: coder)
     }
 
@@ -81,7 +69,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     override var showsSheetTabBar: Bool { false }
     override var primaryTitle: String { "한라산 맞춤 코스 보기" }
 
-    private var course: HallaCourse {
+    private var course: HallaCourse? {
         HallaSelection.pickedCourseID.flatMap(planner.course) ?? planner.recommended()
     }
 
@@ -99,15 +87,17 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     @objc private func catalogUpdated(_ notification: Notification) {
-        if course.requiresReservation { reloadSheet() }
+        reloadSheet()
     }
 
     private func updateHero() {
-        nameLabel.text = course.name
-        minutesLabel.text = "왕복 약 \(HallaPlanner.duration(course.totalMinutes))"
+        nameLabel.text = course?.name ?? "한라산 탐방로"
+        minutesLabel.text = course?.durationSummary ?? "탐방로 정보 공식 안내 확인"
+        sheet.footerButton.isEnabled = course != nil
     }
 
     override func reloadSheet() {
+        planner.date = Date()
         super.reloadSheet()
         if isViewLoaded, nameLabel != nil { updateHero() }
     }
@@ -118,6 +108,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     override func primaryTapped() {
+        guard let course else { return }
         HallaSelection.pickedCourseID = course.id
         go(Segue.course)
     }
@@ -140,19 +131,20 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     // MARK: 시트 내용
 
     override func buildSheetContent() -> [UIView] {
-        let current = course
+        let title = JejuUI.label("한라산, 어디로 오를까요?", size: 26, weight: .heavy, color: palette.ink, lines: 0)
+        guard let current = course else { return [title, note("탐방로 정보를 확인할 수 없어요.")] }
         let recommended = planner.recommended()
         var views: [UIView] = [
-            JejuUI.label("한라산, 어디로 오를까요?", size: 26, weight: .heavy, color: palette.ink, lines: 0),
+            title,
             conditionBox(),
-            sectionTitle("오늘의 한라산 코스", hint: recommended.id == current.id ? "추천" : "직접 선택"),
+            sectionTitle("오늘의 한라산 코스", hint: recommended?.id == current.id ? "추천" : "직접 선택"),
             planCard(current),
         ]
         views.append(HallaUI.entryBanners(planner, course: current))
         views.append(weatherNotice())
         views.append(reservationBlock(current))
         views.append(parkingBlock(current))
-        if planner.goal == .summit { views.append(facilityBlock(current)) }
+        views.append(facilityBlock(current))
         views.append(localDiscover())
         return views
     }
@@ -187,15 +179,12 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func planCard(_ course: HallaCourse) -> UIView {
         let name = JejuUI.label(course.name, size: 22, weight: .heavy, color: .white)
-        let route = JejuUI.label("\(course.trailhead) → \(course.gateName) → \(course.downName)", size: 14, color: UIColor.white.withAlphaComponent(0.88), lines: 0)
-        let facts = [
-            "편도 \(course.km)km", "왕복 약 \(HallaPlanner.duration(course.totalMinutes))",
-            course.requiresReservation ? "예약 필수" : "예약 불필요",
-        ].map { fact in
-            PaddedLabel(text: fact, size: 12, weight: .heavy, color: .white, background: UIColor.white.withAlphaComponent(0.18))
-        }
-        let factRow = JejuUI.stack(.horizontal, spacing: 6, facts + [UIView()])
-        let column = JejuUI.stack(.vertical, spacing: 8, [name, route, factRow])
+        let route = JejuUI.label(course.routeLabels.joined(separator: " → "), size: 14,
+                                 color: UIColor.white.withAlphaComponent(0.88), lines: 0)
+        let facts = JejuUI.label(course.durationSummary, size: 13, weight: .bold, color: .white, lines: 0)
+        let reservation = JejuUI.label(course.requiresReservation ? "예약 필수" : "예약 불필요",
+                                      size: 12, weight: .bold, color: .white)
+        let column = JejuUI.stack(.vertical, spacing: 8, [name, route, facts, reservation])
         let box = UIView()
         box.backgroundColor = palette.hero
         box.layer.cornerRadius = 20
@@ -247,48 +236,43 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func reservationBlock(_ course: HallaCourse) -> UIView {
         var views: [UIView] = [blockTitle("등반 예약")]
-        if course.requiresReservation {
-            let access = PlaceCatalog.shared.byID["jeju-hallasan-\(course.id)"]?.trailAccess
-            if data.isDemo { views.append(note("날짜별 잔여 인원은 시연용입니다. 실제 인원은 공식 예약현황에서 확인하세요.")) }
+        if let reservation = course.place.reservationPolicy {
             views.append(daySelector())
-            if let left = data.remaining(for: course, dayOffset: dayOffset, date: today), let quota = access?.dailyQuota ?? course.quota {
-                views.append(meter(left: left, total: quota,
-                                   title: left > 0 ? "신청 가능 \(left.formatted())명 남음" : "이 날은 예약이 마감됐어요",
-                                   detail: "\(dayLabel(dayOffset)) · 하루 정원 \(quota.formatted())명"))
+            views.append(note("선택 날짜 \(dayLabel(dayOffset)) · 예약 구간 \(reservation.requiredSection)"))
+            if let quota = course.access.dailyQuota {
+                views.append(blockTitle("하루 정원 \(quota.formatted())명"))
             }
-            let address = access?.statusURL ?? "https://visithalla.jeju.go.kr/reservation/status.do?language=ko_KR"
-            if let url = URL(string: address),
-               url.scheme == "https", url.host == "visithalla.jeju.go.kr" {
-                views.append(reservationButton("공식 예약현황 확인", destination: url))
+            if let url = officialURL(course.access.statusURL) {
+                views.append(reservationButton("공식 예약현황 확인", destination: url, filled: false))
             }
-            views.append(reservationButton("한라산 탐방 예약하기"))
-            views.append(bulletList([
-                "매월 첫 업무일 09:00에 다음 달 예약이 열려요.",
-                "예약 후 취소 없이 탐방하지 않으면 1회 3개월, 2회 1년간 예약이 제한돼요.",
-                "예약 완료 후 입력한 전화번호로 입·하산 QR코드가 와요.",
-            ]))
+            if let url = officialURL(reservation.url) {
+                views.append(reservationButton("한라산 탐방 예약하기", destination: url))
+            }
         } else {
-            let season = planner.season.rawValue
-            views.append(JejuUI.label("이 코스는 예약 없이 오를 수 있어요. 대신 입산 마감 시각을 꼭 지켜 주세요.", size: 14, color: palette.ink, lines: 0))
-            views.append(HallaUI.banner("\(course.gateName) 입산 마감 \(course.gate[season]) · \(course.downName) 하산 시작 \(course.down[season])", tone: .ok))
+            views.append(note("이 코스는 사전 예약 없이 탐방할 수 있어요."))
         }
         return block(views)
     }
 
+    private func officialURL(_ address: String?) -> URL? {
+        guard let address, let url = URL(string: address),
+              url.scheme == "https", url.host == "visithalla.jeju.go.kr" else { return nil }
+        return url
+    }
+
     private func dayLabel(_ offset: Int) -> String {
-        let calendar = Calendar.current
+        let calendar = HallaSeason.calendar
+        let today = planner.date
         let day = calendar.date(byAdding: .day, value: offset, to: today) ?? today
         let parts = calendar.dateComponents([.month, .day, .weekday], from: day)
         let weekday = ["일", "월", "화", "수", "목", "금", "토"][max(0, (parts.weekday ?? 1) - 1)]
         return "\(parts.month ?? 0).\(parts.day ?? 0)(\(weekday))"
     }
 
-    /// 시안의 날짜 버튼. 첫 줄은 날짜, 둘째 줄은 그날 신청 가능한 인원(마감이면 `마감`)이다.
     private func dayButton(_ index: Int) -> UIControl {
         let selected = index == dayOffset
-        let left = data.remaining(for: course, dayOffset: index, date: today) ?? 0
-        let chip = DayChip(date: dayLabel(index), count: left > 0 ? left.formatted() : "마감", selected: selected, palette: palette)
-        chip.accessibilityLabel = "\(dayLabel(index)), \(left > 0 ? "신청 가능 \(left)명" : "마감")"
+        let chip = DayChip(date: dayLabel(index), selected: selected, palette: palette)
+        chip.accessibilityLabel = dayLabel(index)
         chip.accessibilityTraits = selected ? [.button, .selected] : .button
         return chip
     }
@@ -331,88 +315,45 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return row
     }
 
-    private func meter(left: Int, total: Int, title: String, detail: String) -> UIView {
-        let share = total > 0 ? Double(left) / Double(total) : 0
-        let low = share < 0.15
-        let column = JejuUI.stack(.vertical, spacing: 4, [
-            JejuUI.label(title, size: 16, weight: .heavy, color: low ? Self.danger : palette.ink),
-            JejuUI.label(detail, size: 11, color: palette.muted),
-            shareBar(share, low: low),
-        ])
-        column.setCustomSpacing(9, after: column.arrangedSubviews[1])
-        return innerBox(column)
-    }
-
     // MARK: 주차장
 
     private func parkingBlock(_ course: HallaCourse) -> UIView {
         var views: [UIView] = [blockTitle("주차장 정보")]
-        let catalog = PlaceCatalog.shared
-        let trailID = "jeju-hallasan-\(course.id)"
-        if let parkingID = catalog.byID[trailID]?.trailAccess?.parkingPlaceId {
-            let lots = catalog.places.filter {
-                $0.trailPlaceId == trailID && $0.category == "parking" && $0.parkingCapacity != nil
-            }.sorted {
-                ($0.id == parkingID ? 0 : 1, $0.name) < ($1.id == parkingID ? 0 : 1, $1.name)
-            }
-            for lot in lots {
-                guard let total = lot.parkingCapacity else { continue }
-                let primary = lot.id == parkingID
-                let title = primary ? lot.name : "대체 · \(lot.name)"
-                let name = JejuUI.label(title, size: 14, weight: .heavy, color: palette.ink, lines: 0)
-                let fee = lot.parkingFee?.type == "free" ? " · 무료" : ""
-                let text = "총 \(total)대\(fee) · 실시간 빈자리 미제공\n\(lot.address)"
-                let detail = JejuUI.label(text, size: 12, color: palette.muted, lines: 0)
-                views.append(innerBox(JejuUI.stack(.vertical, spacing: 4, [name, detail]), padding: 12))
-                if let hours = lot.parkingFee?.paidHoursNote { views.append(note(hours)) }
-                if !primary, let location = lot.openingHours.note { views.append(note(location)) }
-            }
-            if !lots.isEmpty { return block(views) }
+        let lots = data.parking(for: course)
+        if lots.isEmpty {
+            views.append(note("주차장 정보는 공식 안내에서 확인해 주세요."))
         }
-        // 구버전 캐시에는 정상 코스 주차장 연결이 없어 시연용 면수를 표시하지 않는다.
-        if course.requiresReservation {
-            views.append(note("주차장 정보를 확인할 수 없어요. 공식 안내를 확인해 주세요."))
-            return block(views)
+        for lot in lots {
+            let isAlternative = course.access.parkingPlaceId.map { $0 != lot.id } ?? false
+            let name = blockTitle(isAlternative ? "대체 · \(lot.name)" : lot.name)
+            let capacity = lot.parkingCapacity.map { "총 \($0.formatted())면" } ?? "면수 공식 안내 확인"
+            let detail = note("\(capacity) · \(parkingFeeText(lot.parkingFee))\n\(lot.address)")
+            var row = [name, detail]
+            if isAlternative, let location = lot.openingHours.note { row.append(note(location)) }
+            views.append(innerBox(JejuUI.stack(.vertical, spacing: 4, row)))
         }
-        for (index, lot) in course.lots.enumerated() {
-            let left = data.parkingLeft(for: course, lotIndex: index, startHour: planner.startHour, date: today) ?? 0
-            let share = lot.total > 0 ? Double(left) / Double(lot.total) : 0
-            let low = share < 0.15
-            let name = JejuUI.label(lot.name, size: 14, weight: .heavy, color: palette.ink, lines: 0)
-            let detail = JejuUI.label("입구에서 약 \(lot.distance)km · 총 \(lot.total)대", size: 11, color: palette.muted, lines: 0)
-            let space = JejuUI.label(left > 0 ? "주차 자리 \(left)대 남음" : "만차", size: 13, weight: .heavy,
-                                     color: low ? Self.danger : UIColor(hex: 0x2F5B29))
-            space.setContentHuggingPriority(.required, for: .horizontal)
-            space.setContentCompressionResistancePriority(.required, for: .horizontal)
-            let top = JejuUI.stack(.horizontal, spacing: 10, [JejuUI.stack(.vertical, spacing: 2, [name, detail]), space])
-            top.alignment = .center
-            views.append(innerBox(JejuUI.stack(.vertical, spacing: 9, [top, shareBar(share, low: low)])))
-        }
-        views.append(note("국립공원 주차장 요금(소형): 최초 1시간 1,000원, 이후 20분당 500원, 하루 최대 13,000원."))
-        if data.isDemo { views.append(note("※ 주차 자리는 시연용 예시 값이에요. 실제 현황은 공식 안내에서 확인해 주세요.")) }
         return block(views)
     }
 
-    /// 남은 비율을 보여 주는 막대. 15% 미만이면 빨강. 너무 작아도 보이도록 최소 3%는 채운다.
-    private func shareBar(_ share: Double, low: Bool) -> UIView {
-        let bar = UIProgressView(progressViewStyle: .bar)
-        bar.progress = Float(max(0.03, min(1, share)))
-        bar.progressTintColor = low ? Self.danger : UIColor(hex: 0x3049D8)
-        bar.trackTintColor = UIColor(hex: 0xD9D4CB)
-        bar.layer.cornerRadius = 3.5
-        bar.clipsToBounds = true
-        bar.translatesAutoresizingMaskIntoConstraints = false
-        bar.heightAnchor.constraint(equalToConstant: 7).isActive = true
-        bar.isAccessibilityElement = false
-        return bar
+    private func parkingFeeText(_ fee: Place.ParkingFee?) -> String {
+        guard let fee else { return "요금 공식 안내 확인" }
+        if fee.type == "free" { return "무료" }
+        if let tariff = fee.paidHoursNote, !tariff.isEmpty { return tariff }
+        var terms: [String] = []
+        if let minutes = fee.basicMinutes, let won = fee.basicFeeWon {
+            terms.append("최초 \(minutes)분 \(won.formatted())원")
+        }
+        if let minutes = fee.additionalMinutes, let won = fee.additionalFeeWon {
+            terms.append("이후 \(minutes)분당 \(won.formatted())원")
+        }
+        if let max = fee.dailyMaxWon { terms.append("하루 최대 \(max.formatted())원") }
+        return terms.isEmpty ? "요금 공식 안내 확인" : terms.joined(separator: " · ")
     }
-
-    private static let danger = UIColor(hex: 0xC0261A)
 
     // MARK: 주변 시설
 
     private func facilityBlock(_ course: HallaCourse) -> UIView {
-        let chips = FacilityFilter.allCases.map { filter -> UIView in
+        let chips = HallaFacility.Kind.allCases.map { filter -> UIView in
             let button = OptionButton(title: filter.title, palette: palette)
             button.isSelected = facilityFilter == filter
             button.addAction(UIAction { [weak self] _ in
@@ -421,23 +362,10 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             }, for: .touchUpInside)
             return button
         }
-        let stays = data.stays(for: course)
-        // 코스에 넣을 때 쓰는 키는 전체 목록에서의 순서로 정한다.
-        let rows: [(key: String, item: HallaFacility)]
-        switch facilityFilter {
-        case .stay:
-            rows = stays.enumerated().filter { $0.element.kind == .stay }
-                .map { (HallaExtras.facilityKey(courseID: course.id, isFood: false, index: $0.offset), $0.element) }
-        case .store:
-            rows = stays.enumerated().filter { $0.element.kind == .store }
-                .map { (HallaExtras.facilityKey(courseID: course.id, isFood: false, index: $0.offset), $0.element) }
-        case .food:
-            rows = data.foods(for: course).enumerated()
-                .map { (HallaExtras.facilityKey(courseID: course.id, isFood: true, index: $0.offset), $0.element) }
-        }
+        let items = data.facilities(facilityFilter, near: course)
         var views: [UIView] = [blockTitle("등산로 입구 근처 숙박 및 편의시설"), JejuUI.stack(.horizontal, spacing: 6, chips).distributed()]
-        views.append(contentsOf: rows.map { facilityRow($0.item, key: $0.key, course: course) })
-        if data.isDemo { views.append(note("※ 숙박, 식당, 편의점은 시연용 예시 데이터예요. 방문 전 실제 영업과 객실 현황을 확인해 주세요.")) }
+        views.append(contentsOf: items.map { facilityRow($0, key: $0.place.id, course: course) })
+        if items.isEmpty { views.append(note("등록된 시설을 확인할 수 없어요.")) }
         return block(views)
     }
 
@@ -449,8 +377,8 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func facilityRow(_ item: HallaFacility, key: String, course: HallaCourse) -> UIView {
         let added = position(of: key)
-        let name = JejuUI.label(HallaExtras.extra(for: item, isDemo: data.isDemo).title, size: 15, weight: .heavy, color: palette.ink, lines: 0)
-        let detail = JejuUI.label("\(item.type) · \(course.trailhead)에서 \(item.distance)km · 차로 약 \(item.driveMinutes)분 · \(item.note)",
+        let name = JejuUI.label(item.place.name, size: 15, weight: .heavy, color: palette.ink, lines: 0)
+        let detail = JejuUI.label("\(item.type) · \(item.distanceLabel)\n\(item.place.address)",
                                   size: 12, color: palette.muted, lines: 0)
         var views: [UIView] = [name, detail]
         if let added {
@@ -483,7 +411,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     private func showFacility(_ item: HallaFacility, key: String, course: HallaCourse) {
-        let controller = HallaFacilityViewController(course: course, item: item, isDemo: data.isDemo, palette: palette,
+        let controller = HallaFacilityViewController(course: course, item: item, palette: palette,
                                                      current: position(of: key)) { [weak self] choice in
             HallaSelection.before.removeAll { $0 == key }
             HallaSelection.after.removeAll { $0 == key }
@@ -546,20 +474,6 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return box
     }
 
-    /// 점(•) 목록.
-    private func bulletList(_ items: [String]) -> UIView {
-        let rows = items.map { item -> UIView in
-            let dot = JejuUI.label("•", size: 11.5, color: palette.muted)
-            dot.setContentHuggingPriority(.required, for: .horizontal)
-            dot.setContentCompressionResistancePriority(.required, for: .horizontal)
-            let text = JejuUI.label(item, size: 11.5, color: palette.muted, lines: 0)
-            let row = JejuUI.stack(.horizontal, spacing: 6, [dot, text])
-            row.alignment = .firstBaseline
-            return row
-        }
-        return JejuUI.stack(.vertical, spacing: 6, rows)
-    }
-
     private func note(_ text: String) -> UIView {
         JejuUI.label(text, size: 12, color: palette.muted, lines: 0)
     }
@@ -581,10 +495,10 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     /// 시안의 `hl-link`. 파란 바탕의 전체 너비 버튼으로 예약 사이트를 연다.
-    private func reservationButton(_ title: String, destination: URL? = nil) -> UIView {
-        var config = destination == nil ? UIButton.Configuration.filled() : .tinted()
+    private func reservationButton(_ title: String, destination: URL, filled: Bool = true) -> UIView {
+        var config = filled ? UIButton.Configuration.filled() : .tinted()
         config.baseBackgroundColor = UIColor(hex: 0x3049D8)
-        config.baseForegroundColor = destination == nil ? .white : UIColor(hex: 0x3049D8)
+        config.baseForegroundColor = filled ? .white : UIColor(hex: 0x3049D8)
         config.cornerStyle = .large
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)
         var text = AttributedString(title)
@@ -594,16 +508,14 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         button.translatesAutoresizingMaskIntoConstraints = false
         button.heightAnchor.constraint(equalToConstant: 52).isActive = true
         button.accessibilityTraits = .link
-        button.addAction(UIAction { [weak self] _ in
-            if let url = destination ?? self?.reservationURL { UIApplication.shared.open(url) }
-        }, for: .touchUpInside)
+        button.addAction(UIAction { _ in UIApplication.shared.open(destination) }, for: .touchUpInside)
         return button
     }
 }
 
-/// 예약 날짜 선택 칸. 날짜는 좁으면 글자를 줄여 한 줄에 맞추고, 아래에 신청 가능 인원을 보여 준다.
+/// 예약 날짜 선택 칸. 좁은 화면에서도 날짜를 한 줄로 표시한다.
 private final class DayChip: UIControl {
-    init(date: String, count: String, selected: Bool, palette: FlowPalette) {
+    init(date: String, selected: Bool, palette: FlowPalette) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         let accent = UIColor(hex: 0x3049D8)
@@ -621,23 +533,13 @@ private final class DayChip: UIControl {
         dateLabel.adjustsFontSizeToFitWidth = true
         dateLabel.minimumScaleFactor = 0.7
         dateLabel.numberOfLines = 1
-        let countLabel = UILabel()
-        countLabel.text = count
-        countLabel.font = .systemFont(ofSize: 13, weight: .bold)
-        countLabel.textColor = foreground
-        countLabel.textAlignment = .center
-        countLabel.adjustsFontSizeToFitWidth = true
-        countLabel.minimumScaleFactor = 0.7
-        countLabel.numberOfLines = 1
-
-        let stack = JejuUI.stack(.vertical, spacing: 2, [dateLabel, countLabel])
-        stack.isUserInteractionEnabled = false
-        addSubview(stack)
+        dateLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(dateLabel)
         NSLayoutConstraint.activate([
             heightAnchor.constraint(equalToConstant: 50),
-            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            dateLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            dateLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            dateLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
         ])
     }
 

@@ -45,7 +45,7 @@ final class JourneyStore {
 
     private func isAvailable(_ course: SavedCourse) -> Bool {
         if let halla = course.halla {
-            return DemoHallaData().courses.contains { $0.id == halla.courseID }
+            return CatalogHallaData().course(halla.courseID) != nil
         }
         return !course.ids.isEmpty && course.ids.allSatisfy { PlaceCatalog.shared.byID[$0] != nil }
     }

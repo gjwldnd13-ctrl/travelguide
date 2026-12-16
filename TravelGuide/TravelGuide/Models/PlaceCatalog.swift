@@ -7,15 +7,18 @@ nonisolated struct PlaceCatalog: Sendable {
     static let cacheURL = URL.applicationSupportDirectory.appendingPathComponent("public-places-v1.json")
     let revision = UUID()
 
+    static let bundled: PlaceCatalog = {
+        guard let url = Bundle.main.url(forResource: "places", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let catalog = try? PlaceCatalog(data: data) else { return PlaceCatalog() }
+        return catalog
+    }()
+
     private static func initial() -> PlaceCatalog {
         if let data = try? Data(contentsOf: cacheURL), let cached = try? PlaceCatalog(data: data, fromServer: true) {
             return cached
         }
-        if let url = Bundle.main.url(forResource: "places", withExtension: "json"),
-           let data = try? Data(contentsOf: url), let bundled = try? PlaceCatalog(data: data) {
-            return bundled
-        }
-        return PlaceCatalog()
+        return bundled
     }
 
     @MainActor static func refresh() async {
