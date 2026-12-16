@@ -343,7 +343,7 @@ class PlaceListViewController: PageViewController {
 
         let openDetail: () -> Void = { [weak self] in self?.showDetail(entry) }
         let discover = self is DiscoverListViewController
-        let why = actionButton("왜 추천해요? ›", filled: false) { [weak self] in
+        let why = actionButton("왜 추천해요?", filled: false) { [weak self] in
             guard discover, let self,
                   let sheet = self.storyboard?.instantiateViewController(withIdentifier: "recommendation")
                     as? RecommendationViewController else { return openDetail() }

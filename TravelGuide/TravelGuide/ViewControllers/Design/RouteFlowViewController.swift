@@ -41,6 +41,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private var savedCategory: Int?
     private var category: Int { savedCategory ?? JejuSample.categoryIndex }
     private var usesLocalNavigation: Bool { self is LocalCourseViewController && itineraryIDs == nil }
+    private var showsSavedCourseAction: Bool { isWeather || usesLocalNavigation }
     private lazy var headingAlert = JejuUI.label("", size: 13, weight: .bold, color: UIColor(hex: 0xA33822), lines: 2)
 
     func restore(_ saved: SavedCourse, departing: Bool) {
@@ -76,12 +77,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     override var primaryTitle: String {
         if original != nil { return modified ? "수정 내용 저장" : "저장한 코스 보기" }
         if !isSaved { return "코스 저장" }
-        return usesLocalNavigation ? "저장한 코스 보기" : "저장 해제"
+        return showsSavedCourseAction ? "저장한 코스 보기" : "저장 해제"
     }
     override var primarySymbol: String? {
         if original != nil { return "checkmark" }
         if !isSaved { return "heart" }
-        return usesLocalNavigation ? "arrow.right" : "heart.slash"
+        return showsSavedCourseAction ? "arrow.right" : "heart.slash"
     }
 
     // MARK: 계산값
@@ -167,7 +168,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         guard isWeather else { return }
         let next = heading.hasSuffix("B") ? "B" : "A"
         if next != plan { plan = next; selectedPlaceIDs = nil }
-        if isViewLoaded { rebuildPlanBar(); refresh() }
+        if isViewLoaded {
+            rebuildPlanBar()
+            refresh()
+            setSheetExpanded(false, animated: false)
+        }
     }
 
     func replacePlaceIDs(with ids: [String]) {
@@ -195,7 +200,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         config?.image = UIImage(systemName: isSaved ? "heart.fill" : "heart",
                                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
         trailingButton.configuration = config
-        trailingButton.accessibilityLabel = usesLocalNavigation && !isSaved ? "코스 저장" : "저장한 코스 보기"
+        trailingButton.accessibilityLabel = showsSavedCourseAction && !isSaved ? "코스 저장" : "저장한 코스 보기"
     }
 
     // MARK: 동작
@@ -216,7 +221,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     override func trailingTapped() {
         if original != nil || itineraryIDs != nil {
             goBack()
-        } else if usesLocalNavigation {
+        } else if showsSavedCourseAction {
             primaryTapped()
         } else {
             openSavedTab()
@@ -224,7 +229,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     override func primaryTapped() {
-        if usesLocalNavigation, original == nil, isSaved {
+        if showsSavedCourseAction, original == nil, isSaved {
             go(savedSegue)
         } else {
             toggleSaved()
@@ -232,7 +237,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     override func goBack() {
-        if usesLocalNavigation, original == nil,
+        if (isWeather || usesLocalNavigation), original == nil,
            navigationController?.viewControllers.count == 1,
            let tabs = tabBarController as? JourneyTabBarController {
             tabs.openDiscoverTab()
@@ -351,7 +356,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         heart.setImage(UIImage(systemName: isSaved ? "heart.fill" : "heart", withConfiguration: UIImage.SymbolConfiguration(weight: .bold)), for: .normal)
         heart.tintColor = palette.ink
         heart.accessibilityLabel = isSaved ? "저장한 코스 보기" : "코스 저장"
-        heart.addAction(UIAction { [weak self] _ in self?.toggleSaved() }, for: .touchUpInside)
+        heart.addAction(UIAction { [weak self] _ in self?.primaryTapped() }, for: .touchUpInside)
         for button in [back, heart] {
             button.translatesAutoresizingMaskIntoConstraints = false
             button.widthAnchor.constraint(equalToConstant: 44).isActive = true
@@ -718,6 +723,7 @@ final class LocalCourseViewController: RouteFlowViewController {
 /// 날씨 지도에서 이어지는 플랜 A/B 코스.
 final class WeatherCourseViewController: RouteFlowViewController {
     override var isWeather: Bool { true }
+    override var showsSheetTabBar: Bool { false }
     override var detailSegue: String { "COU-VC-002-button-3-segue" }
     override var moreSegue: String { "COU-VC-002-button-3-segue" }
     override var savedSegue: String { "COU-VC-002-button-4-segue" }
