@@ -155,7 +155,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func conditionBox() -> UIView {
         let goals = HallaGoal.allCases.map { goal -> UIView in
-            let button = OptionButton(title: goal.title, palette: palette, height: 44)
+            let button = OptionButton(title: goal.title, palette: palette, height: 52, fontSize: 12)
             button.isSelected = planner.goal == goal
             button.addAction(UIAction { [weak self] _ in self?.setGoal(goal) }, for: .touchUpInside)
             return button
@@ -168,7 +168,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         }
         let column = JejuUI.stack(.vertical, spacing: 6, [
             JejuUI.label("오늘의 목표", size: 15, weight: .heavy, color: palette.ink),
-            JejuUI.stack(.vertical, spacing: 6, goals),
+            JejuUI.stack(.horizontal, spacing: 6, goals).distributed(),
             JejuUI.label("출발 예정 시각", size: 12, weight: .bold, color: palette.muted),
             JejuUI.stack(.horizontal, spacing: 6, starts).distributed(),
         ])
@@ -203,10 +203,38 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return box
     }
 
+    /// 시안의 `hl-warn`. 연한 주황 바탕에 "한라산 탐방 예약시스템"만 밑줄 링크로 보인다. 상자 어디를 눌러도 열린다.
     private func weatherNotice() -> UIView {
-        let note = JejuUI.label("한라산은 날씨 변화가 심하고, 기상특보 땐 입산이 통제될 수 있어요. 출발 전 한라산 탐방 예약시스템에서 통제 여부를 확인해 주세요.",
-                                size: 12, color: palette.muted, lines: 0)
-        return JejuUI.stack(.vertical, spacing: 2, [note, linkButton("한라산 탐방 예약시스템 열기")])
+        let ink = UIColor(hex: 0x7A4300)
+        let text = NSMutableAttributedString(
+            string: "한라산은 날씨 변화가 심하고, 기상특보 땐 입산이 통제될 수 있어요. 출발 전 ",
+            attributes: [.font: UIFont.systemFont(ofSize: 11.5), .foregroundColor: ink])
+        text.append(NSAttributedString(string: "한라산 탐방 예약시스템", attributes: [
+            .font: UIFont.systemFont(ofSize: 11.5, weight: .heavy), .foregroundColor: ink,
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+        ]))
+        text.append(NSAttributedString(string: "에서 통제 여부를 확인해 주세요.", attributes: [.font: UIFont.systemFont(ofSize: 11.5), .foregroundColor: ink]))
+        let label = UILabel()
+        label.attributedText = text
+        label.numberOfLines = 0
+        label.isUserInteractionEnabled = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        let box = UIControl()
+        box.backgroundColor = UIColor(hex: 0xFFF0D6)
+        box.layer.cornerRadius = 12
+        box.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 10),
+            label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -10),
+            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
+            label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
+        ])
+        box.accessibilityLabel = text.string
+        box.accessibilityTraits = .link
+        box.addAction(UIAction { [weak self] _ in
+            if let url = self?.reservationURL { UIApplication.shared.open(url) }
+        }, for: .touchUpInside)
+        return box
     }
 
     // MARK: 등반 예약
@@ -220,8 +248,12 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
                                    title: left > 0 ? "신청 가능 \(left.formatted())명 남음" : "이 날은 예약이 마감됐어요",
                                    detail: "\(dayLabel(dayOffset)) · 하루 정원 \(quota.formatted())명"))
             }
-            views.append(linkButton("한라산 탐방 예약하기"))
-            views.append(note("매월 첫 업무일 09:00에 다음 달 예약이 열려요.\n예약 후 취소 없이 탐방하지 않으면 1회 3개월, 2회 1년간 예약이 제한돼요.\n예약 완료 후 입력한 전화번호로 입·하산 QR코드가 와요."))
+            views.append(reservationButton("한라산 탐방 예약하기"))
+            views.append(bulletList([
+                "매월 첫 업무일 09:00에 다음 달 예약이 열려요.",
+                "예약 후 취소 없이 탐방하지 않으면 1회 3개월, 2회 1년간 예약이 제한돼요.",
+                "예약 완료 후 입력한 전화번호로 입·하산 QR코드가 와요.",
+            ]))
         } else {
             let season = planner.season.rawValue
             views.append(JejuUI.label("이 코스는 예약 없이 오를 수 있어요. 대신 입산 마감 시각을 꼭 지켜 주세요.", size: 14, color: palette.ink, lines: 0))
@@ -238,12 +270,14 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return "\(parts.month ?? 0).\(parts.day ?? 0)(\(weekday))"
     }
 
-    /// 날짜 버튼에 쓰는 두 줄 표기(일, 요일).
-    private func dayButtonTitle(_ offset: Int) -> String {
-        // 버튼이 좁아서 날짜(일)와 요일만 두 줄로 쓴다. 월은 아래 안내 줄에 나온다.
-        let label = dayLabel(offset)
-        let day = label.split(separator: ".").last.map(String.init) ?? label
-        return day.replacingOccurrences(of: "(", with: "\n").replacingOccurrences(of: ")", with: "")
+    /// 시안의 날짜 버튼. 첫 줄은 날짜, 둘째 줄은 그날 신청 가능한 인원(마감이면 `마감`)이다.
+    private func dayButton(_ index: Int) -> UIControl {
+        let selected = index == dayOffset
+        let left = data.remaining(for: course, dayOffset: index, date: today) ?? 0
+        let chip = DayChip(date: dayLabel(index), count: left > 0 ? left.formatted() : "마감", selected: selected, palette: palette)
+        chip.accessibilityLabel = "\(dayLabel(index)), \(left > 0 ? "신청 가능 \(left)명" : "마감")"
+        chip.accessibilityTraits = selected ? [.button, .selected] : .button
+        return chip
     }
 
     private static let dayCount = 7
@@ -253,8 +287,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         let first = dayPage * Self.daysPerPage
         let last = min(first + Self.daysPerPage, Self.dayCount)
         let days = (first..<last).map { index -> UIView in
-            let button = OptionButton(title: dayButtonTitle(index), palette: palette, height: 52)
-            button.isSelected = index == dayOffset
+            let button = dayButton(index)
             button.addAction(UIAction { [weak self] _ in
                 self?.dayOffset = index
                 self?.reloadSheet()
@@ -272,7 +305,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
                 self?.dayPage += delta
                 self?.reloadSheet()
             }, for: .touchUpInside)
-            button.widthAnchor.constraint(equalToConstant: 32).isActive = true
+            button.widthAnchor.constraint(equalToConstant: 28).isActive = true
             return button
         }
         let hasNext = last < Self.dayCount
@@ -294,7 +327,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             shareBar(share, low: low),
         ])
         column.setCustomSpacing(9, after: column.arrangedSubviews[1])
-        return card(column, padding: 12)
+        return innerBox(column)
     }
 
     // MARK: 주차장
@@ -313,7 +346,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             space.setContentCompressionResistancePriority(.required, for: .horizontal)
             let top = JejuUI.stack(.horizontal, spacing: 10, [JejuUI.stack(.vertical, spacing: 2, [name, detail]), space])
             top.alignment = .center
-            views.append(card(JejuUI.stack(.vertical, spacing: 9, [top, shareBar(share, low: low)]), padding: 12))
+            views.append(innerBox(JejuUI.stack(.vertical, spacing: 9, [top, shareBar(share, low: low)])))
         }
         views.append(note("국립공원 주차장 요금(소형): 최초 1시간 1,000원, 이후 20분당 500원, 하루 최대 13,000원."))
         if data.isDemo { views.append(note("※ 주차 자리는 시연용 예시 값이에요. 실제 현황은 공식 안내에서 확인해 주세요.")) }
@@ -393,7 +426,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         let row = JejuUI.stack(.horizontal, spacing: 8, [column, chevron])
         row.alignment = .center
         row.isUserInteractionEnabled = false
-        let control = card(row, padding: 12)
+        let control = innerBox(row)
         let button = UIControl()
         button.translatesAutoresizingMaskIntoConstraints = false
         control.addSubview(button)
@@ -449,13 +482,42 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     // MARK: 부품
 
+    /// 시안의 `hl-block`. 테두리가 있는 카드 안에 제목과 내용을 담는다.
     private func block(_ views: [UIView]) -> UIView {
-        let stack = JejuUI.stack(.vertical, spacing: 10, views)
-        return stack
+        card(JejuUI.stack(.vertical, spacing: 10, views))
     }
 
     private func blockTitle(_ text: String) -> UIView {
-        JejuUI.label(text, size: 20, weight: .heavy, color: palette.ink, lines: 0)
+        JejuUI.label(text, size: 15, weight: .heavy, color: palette.ink, lines: 0)
+    }
+
+    /// 카드 안에서 항목을 나누는 옅은 상자(시안의 `--journey-option` 바탕).
+    private func innerBox(_ content: UIView, padding: CGFloat = 12) -> UIView {
+        let box = UIView()
+        box.backgroundColor = palette.option
+        box.layer.cornerRadius = 12
+        box.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: box.topAnchor, constant: padding),
+            content.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -padding),
+            content.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: padding),
+            content.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -padding),
+        ])
+        return box
+    }
+
+    /// 점(•) 목록.
+    private func bulletList(_ items: [String]) -> UIView {
+        let rows = items.map { item -> UIView in
+            let dot = JejuUI.label("•", size: 11.5, color: palette.muted)
+            dot.setContentHuggingPriority(.required, for: .horizontal)
+            dot.setContentCompressionResistancePriority(.required, for: .horizontal)
+            let text = JejuUI.label(item, size: 11.5, color: palette.muted, lines: 0)
+            let row = JejuUI.stack(.horizontal, spacing: 6, [dot, text])
+            row.alignment = .firstBaseline
+            return row
+        }
+        return JejuUI.stack(.vertical, spacing: 6, rows)
     }
 
     private func note(_ text: String) -> UIView {
@@ -478,18 +540,66 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return box
     }
 
-    private func linkButton(_ title: String) -> UIView {
-        var config = UIButton.Configuration.plain()
+    /// 시안의 `hl-link`. 파란 바탕의 전체 너비 버튼으로 예약 사이트를 연다.
+    private func reservationButton(_ title: String) -> UIView {
+        var config = UIButton.Configuration.filled()
+        config.baseBackgroundColor = UIColor(hex: 0x3049D8)
+        config.baseForegroundColor = .white
+        config.cornerStyle = .large
+        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)
         var text = AttributedString(title)
-        text.font = .systemFont(ofSize: 14, weight: .heavy)
+        text.font = .systemFont(ofSize: 15, weight: .heavy)
         config.attributedTitle = text
-        config.baseForegroundColor = palette.accent
-        config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 8)
         let button = UIButton(configuration: config)
-        button.contentHorizontalAlignment = .leading
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        button.accessibilityTraits = .link
         button.addAction(UIAction { [weak self] _ in
             if let url = self?.reservationURL { UIApplication.shared.open(url) }
         }, for: .touchUpInside)
         return button
     }
+}
+
+/// 예약 날짜 선택 칸. 날짜는 좁으면 글자를 줄여 한 줄에 맞추고, 아래에 신청 가능 인원을 보여 준다.
+private final class DayChip: UIControl {
+    init(date: String, count: String, selected: Bool, palette: FlowPalette) {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        let accent = UIColor(hex: 0x3049D8)
+        backgroundColor = selected ? accent : palette.option
+        layer.cornerRadius = 12
+        layer.borderWidth = 1
+        layer.borderColor = (selected ? accent : palette.line).cgColor
+        let foreground: UIColor = selected ? .white : palette.ink
+
+        let dateLabel = UILabel()
+        dateLabel.text = date
+        dateLabel.font = .systemFont(ofSize: 10, weight: .heavy)
+        dateLabel.textColor = foreground
+        dateLabel.textAlignment = .center
+        dateLabel.adjustsFontSizeToFitWidth = true
+        dateLabel.minimumScaleFactor = 0.7
+        dateLabel.numberOfLines = 1
+        let countLabel = UILabel()
+        countLabel.text = count
+        countLabel.font = .systemFont(ofSize: 13, weight: .bold)
+        countLabel.textColor = foreground
+        countLabel.textAlignment = .center
+        countLabel.adjustsFontSizeToFitWidth = true
+        countLabel.minimumScaleFactor = 0.7
+        countLabel.numberOfLines = 1
+
+        let stack = JejuUI.stack(.vertical, spacing: 2, [dateLabel, countLabel])
+        stack.isUserInteractionEnabled = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 50),
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 }

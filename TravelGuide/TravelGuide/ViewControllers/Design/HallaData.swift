@@ -175,7 +175,9 @@ struct HallaPlanner {
         ]
     }
 
-    /// 목표에 맞는 코스를 고른다. 입산할 수 있는 첫 코스를 쓰고, 없으면 가장 짧은 코스로 돌아간다.
+    /// 목표에 맞는 코스를 고른다. 입산할 수 있는 첫 코스를 쓴다.
+    /// 지금 시각에는 어느 코스도 입산할 수 없으면(예: 입산 시작 전인 새벽) 목표에 맞는 대표 코스를 그대로 추천한다.
+    /// 가장 짧은 코스로 바꾸지 않고, 입산 경고는 화면에서 따로 알려 준다.
     func recommended() -> HallaCourse {
         let fallback = data.courses.last!
         func pick(_ ids: [String]) -> HallaCourse? {
@@ -183,12 +185,12 @@ struct HallaPlanner {
         }
         switch goal {
         case .summit:
-            return pick(["seongpanak", "gwaneumsa"]) ?? pick(["yeongsil", "eorimok"]) ?? fallback
+            return pick(["seongpanak", "gwaneumsa"]) ?? pick(["yeongsil", "eorimok"]) ?? course("seongpanak") ?? fallback
         case .short:
             return fallback
         case .ridge:
             let order = isActivePace ? ["eorimok", "yeongsil", "donnaeko"] : ["yeongsil", "eorimok", "donnaeko"]
-            return pick(order) ?? fallback
+            return pick(order) ?? course(order[0]) ?? fallback
         }
     }
 
