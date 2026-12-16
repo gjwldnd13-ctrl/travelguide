@@ -37,20 +37,7 @@ class PlaceListViewController: PageViewController {
     }
     private var query = ""
     private var page = 0
-    private let pageCounter = UIStackView()
-    // Discover.storyboard의 중앙 정렬 스택을 목록 갱신 중에도 유지한다.
-    private lazy var pageCounterRow: UIStackView = {
-        guard let row = view.viewWithTag(1314) as? UIStackView else {
-            preconditionFailure("Discover 페이지 스택 연결 확인")
-        }
-        row.removeFromSuperview()
-        guard let counterContainer = row.viewWithTag(1315) as? UIStackView else {
-            preconditionFailure("Discover page counter container missing")
-        }
-        counterContainer.addArrangedSubview(pageCounter)
 
-        return row
-    }()
     func resetPage() { page = 0 }
     private var discovery: DiscoverListViewController? { self as? DiscoverListViewController }
     private var pageSize: Int { discovery == nil ? 12 : 10 }
@@ -230,14 +217,7 @@ class PlaceListViewController: PageViewController {
 
     private func countHeader() -> UIView {
         if discovery != nil {
-            pageCounter.spacing = 4
-            pageCounter.distribution = .fillEqually
-            let group = JejuUI.stack(.vertical, spacing: 4, [countLabel, bodyText(listHint, size: 13), pageCounterRow])
-            group.isLayoutMarginsRelativeArrangement = true
-            group.layoutMargins = UIEdgeInsets(top: 9, left: 14, bottom: 9, right: 14)
-            group.backgroundColor = pagePalette.card.withAlphaComponent(0.93)
-            group.layer.cornerRadius = 15
-            return group
+            return JejuUI.stack(.vertical, spacing: 3, [countLabel, bodyText(listHint, size: 12)])
         }
         countLabel.textColor = pagePalette.ink
         return JejuUI.stack(.vertical, spacing: 4, [countLabel, bodyText(listHint, size: 14)])
@@ -266,27 +246,6 @@ class PlaceListViewController: PageViewController {
             .font: UIFont.systemFont(ofSize: size, weight: .heavy), .foregroundColor: pagePalette.highlight,
         ]))
         countLabel.attributedText = text
-        if discovery != nil {
-            pageCounter.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            pageCounter.isHidden = lastPage == 0
-            pageCounterRow.isHidden = lastPage == 0
-            if lastPage > 0 {
-                let start = max(0, min(page - 2, lastPage - 4))
-                for index in start...min(start + 4, lastPage) {
-                    let button = actionButton("\(index + 1)", filled: index == page) { [weak self] in
-                        guard let self else { return }
-                        self.movePage(index - self.page)
-                    }
-                    button.configuration?.contentInsets = .zero
-                    button.widthAnchor.constraint(equalToConstant: 44).isActive = true
-                    button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-                    button.titleLabel?.adjustsFontSizeToFitWidth = true
-                    button.accessibilityLabel = "전체 \(lastPage + 1)페이지 중 \(index + 1)페이지"
-                    if index == page { button.accessibilityTraits.insert(.selected) }
-                    pageCounter.addArrangedSubview(button)
-                }
-            }
-        }
         photoHeights.removeAll()
         listStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let error = JourneyStore.shared.errorMessage { listStack.addArrangedSubview(bodyText(error)) }
@@ -642,6 +601,8 @@ final class DiscoverListViewController: PlaceListViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // 스토리보드의 기존 상단 페이지 영역은 여백까지 제거하고 하단에서만 이동한다.
+        view.viewWithTag(1314)?.removeFromSuperview()
         courseNotice.addAction(UIAction { [weak self] _ in self?.showCourse() }, for: .touchUpInside)
         view.backgroundColor = pagePalette.background
         backdrop.isHidden = true
@@ -697,7 +658,7 @@ final class DiscoverListViewController: PlaceListViewController {
 
     override var searchPlaceholder: String { "책방, 카페, 시장을 찾아보세요" }
     override var filters: [String] { ["전체"] + TravelPreference.allCases.map(\.title) }
-    override var listHint: String { "인기 순위가 아닌 여행 맥락에 맞춰 골랐어요." }
+    override var listHint: String { "인기 순위가 아닌 여행 맥락으로 골랐어요." }
     override var detailSegue: String { "DIS-VC-002-button-1-segue" }
     override func entries(forSegment index: Int) -> [Place] { rankedPlaces }
 }

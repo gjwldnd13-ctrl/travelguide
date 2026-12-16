@@ -94,6 +94,35 @@ nonisolated struct Place: Codable, Equatable, Identifiable {
         var needsReview: Bool?
     }
 
+    /// 정규 입산 기준. 통제 시각을 영업 종료 시각으로 사용하지 않습니다.
+    var trailAccess: TrailAccess?
+    var trailPlaceId: String?
+    var coordinateSourceURL: String?
+    var coordinateCredit: String?
+
+    struct TrailAccess: Codable, Equatable {
+        let timeZone: String
+        let opensAt: String
+        let winterMonths: [Int]
+        let summerMonths: [Int]
+        let winterCutoff: String
+        let summerCutoff: String
+        let descentPoints: [Checkpoint]
+        let southWallCutoff: Checkpoint?
+        let sourceURL: String
+        /// 정상 예약 정원입니다. 날짜별 잔여 인원은 공식 현황에서 확인합니다.
+        let dailyQuota: Int?
+        let quotaSourceURL: String?
+        let statusURL: String?
+        let parkingPlaceId: String?
+
+        struct Checkpoint: Codable, Equatable {
+            let name: String
+            let winterTime: String
+            let summerTime: String
+        }
+    }
+
     var usageTime: UsageTime?
     var summitCheckpoint: SummitCheckpoint?
     var summitRoute: SummitRoute?

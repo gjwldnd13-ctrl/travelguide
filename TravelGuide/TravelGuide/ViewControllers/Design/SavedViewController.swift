@@ -102,19 +102,27 @@ final class SavedViewController: PageViewController {
         }
     }
 
+    private var sortTitle: String {
+        if byName { return "이름순" }
+        return placesTab ? "최근 좋아요순" : "최근 저장순"
+    }
+
     private func sortMenu() -> UIMenu {
         let titles = [placesTab ? "최근 좋아요순" : "최근 저장순", "이름순"]
         return UIMenu(children: titles.enumerated().map { i, title in
             UIAction(title: title, state: (i == 1) == byName ? .on : .off) { [weak self] _ in
-                self?.byName = i == 1
-                self?.expanded = nil
-                self?.reload()
+                guard let self else { return }
+                self.byName = i == 1
+                self.expanded = nil
+                self.reload()
+                if self.undo == nil { self.notify(self.sortTitle) }
             }
         })
     }
 
     override func buildContent() -> [UIView] {
         sortButton.menu = sortMenu()
+        sortButton.accessibilityValue = sortTitle
         let courses = store.courses
         let places = store.ids(.favorite)
         let tabs = SavedTabs(items: ["코스 \(courses.count)", "장소 \(places.count)"])
@@ -125,12 +133,13 @@ final class SavedViewController: PageViewController {
         tabs.selectedSegmentTintColor = pagePalette.card
         tabs.heightAnchor.constraint(equalToConstant: 48).isActive = true
         tabs.addAction(UIAction { [weak self, weak tabs] _ in
+            if self?.undo == nil { self?.clearToast() }
             self?.section = tabs?.selectedSegmentIndex == 1 ? .places : .courses
             self?.selectFilter(0)
         }, for: .valueChanged)
         var views: [UIView] = [heading("저장"), tabs, chips()]
         let sortStatus = UILabel()
-        sortStatus.text = byName ? "정렬: 이름순" : "정렬: 최근 저장순"
+        sortStatus.text = "정렬: \(sortTitle)"
         sortStatus.font = .preferredFont(forTextStyle: .caption1)
         sortStatus.adjustsFontForContentSizeCategory = true
         sortStatus.textColor = pagePalette.ink
@@ -363,35 +372,28 @@ final class SavedViewController: PageViewController {
         if let halla {
             let season = HallaSeason.current(date: now, calendar: OpeningHoursWarning.jejuCalendar)
             let gate = halla.gate[season.rawValue]
-            let left = HallaPlanner.minutes(gate) - SavedCourse.currentMinute
+            let left = HallaPlanner.minutes(gate) - SavedCourse.minute(of: now)
             let text = left > 0 ? "입산 마감 \(gate) · \(HallaPlanner.duration(left)) 남음" : "오늘 입산 마감 · \(gate)"
             return (text, true)
         }
-        let places = PlaceCatalog.shared.resolve(item.ids)
+        let schedule = JejuSample.schedule(ids: item.ids, transport: item.transport,
+                                           start: SavedCourse.minute(of: now), origin: item.origin)
         var alerts: [String] = []
-        if item.halla != nil || places.count != item.ids.count { alerts.append("일부 장소를 찾을 수 없어요") }
-        if item.mode == "mood" {
-            let schedule = JejuSample.schedule(ids: item.ids, transport: item.transport,
-                                              start: SavedCourse.minute(of: now), origin: item.origin)
-            let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: now)
-            var hasWarning = !alerts.isEmpty
-            let visits = schedule.stops.map { stop in
-                let warning = stop.openingWarning(on: day, includeClosingSoon: true)
-                if warning != nil { hasWarning = true }
-                return "\(stop.place.name) · \(JejuSample.clockText(stop.arrive)) 도착 예정 · \(warning?.text ?? "운영 중")"
-            }
-            if !visits.isEmpty { alerts += ["지금 출발 기준"] + visits }
-            return (alerts.joined(separator: "\n"), hasWarning)
-        }
+        if item.halla != nil || schedule.stops.count != item.ids.count { alerts.append("일부 장소를 찾을 수 없어요") }
         if item.mode == "weather", item.weatherPlan == "A" {
             let preview = JejuSample.weatherPreviews[JejuSample.weatherIndex]
             if preview.plan == "B" { alerts.append("시연 날씨 · \(preview.label) 예보로 플랜 B 추천") }
         }
-        for place in places {
-            let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: now, stay: place.expectedVisitMinutes)
-            if status.warning { alerts.append(place.name + " · " + status.text) }
+        // 앞 장소의 체류와 이동을 누적한 도착 시각으로 다음 날 영업 여부까지 확인한다.
+        let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: now)
+        var hasWarning = !alerts.isEmpty
+        let visits = schedule.stops.map { stop in
+            let warning = stop.openingWarning(on: day, includeClosingSoon: true)
+            if warning != nil { hasWarning = true }
+            return "\(stop.place.name) · \(JejuSample.clockText(stop.arrive)) 도착 예정 · \(warning?.text ?? "운영 중")"
         }
-        return (alerts.joined(separator: "\n"), true)
+        if !visits.isEmpty { alerts += ["지금 출발 기준"] + visits }
+        return (alerts.joined(separator: "\n"), hasWarning)
     }
 
     private func rename(_ item: SavedCourse) {
