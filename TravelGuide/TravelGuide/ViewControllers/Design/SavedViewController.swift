@@ -148,7 +148,7 @@ final class SavedViewController: PageViewController {
             var rows = places.reversed().filter { theme?.matches($0) ?? true }
             if byName { rows.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
             if rows.isEmpty { views.append(empty(filtered: !places.isEmpty)) }
-            views += AdaptiveCardRow.rows(rows.map(placeCard))
+            if !rows.isEmpty { views.append(JejuUI.stack(.vertical, spacing: 16, AdaptiveCardRow.rows(rows.map(placeCard)))) }
         } else {
             let modes = ["", "mood", "weather", "hallasan"]
             var rows = courses.filter { item in
@@ -165,7 +165,7 @@ final class SavedViewController: PageViewController {
                 expanded = nil
             }
             if rows.isEmpty { views.append(empty(filtered: !courses.isEmpty)) }
-            views += rows.map(courseCard)
+            if !rows.isEmpty { views.append(JejuUI.stack(.vertical, spacing: 16, rows.map(courseCard))) }
         }
         // 기존에 담아 둔 일정은 저장한 코스와 별도로 유지한다.
         let itinerary = PlaceCatalog.shared.resolve(store.ids(.itinerary))
@@ -177,7 +177,9 @@ final class SavedViewController: PageViewController {
                     self?.store.toggle(.itinerary, id: place.id)
                     self?.reload()
                 }, for: .touchUpInside)
-                views.append(cardContainer(JejuUI.stack(.horizontal, spacing: 8, [bodyText(place.name), minus]), padding: 8))
+                let itineraryRow = JejuUI.stack(.horizontal, spacing: 8, [bodyText(place.name), minus])
+                itineraryRow.alignment = .center
+                views.append(cardContainer(itineraryRow, padding: 13))
             }
             views.append(action("담은 순서로 코스 보기") { [weak self] in
                 let route = UIStoryboard(name: "Course", bundle: nil).instantiateViewController(withIdentifier: "localCourse") as! LocalCourseViewController
@@ -203,12 +205,14 @@ final class SavedViewController: PageViewController {
             button.configuration?.cornerStyle = .capsule
             button.configuration?.baseBackgroundColor = i == filter ? pagePalette.accent : sand
             button.configuration?.baseForegroundColor = i == filter ? .white : pagePalette.ink
-            button.configuration?.contentInsets = .init(top: 6, leading: 9, bottom: 6, trailing: 9)
+            button.configuration?.contentInsets = .init(top: 6, leading: 12, bottom: 6, trailing: 12)
+            button.configuration?.image = i == filter ? UIImage(systemName: "checkmark") : nil
+            button.configuration?.imagePadding = 4
             button.setContentCompressionResistancePriority(.required, for: .horizontal)
             if i == filter { button.accessibilityTraits.insert(.selected) }
             return button
         }
-        let row = JejuUI.stack(.horizontal, spacing: 5, buttons)
+        let row = JejuUI.stack(.horizontal, spacing: 8, buttons)
         let scroll = UIScrollView()
         scroll.showsHorizontalScrollIndicator = false
         scroll.addSubview(row)
@@ -219,6 +223,12 @@ final class SavedViewController: PageViewController {
             row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
             scroll.heightAnchor.constraint(equalToConstant: 44)
         ])
+        let selectedButton = buttons[filter]
+        DispatchQueue.main.async { [weak scroll, weak selectedButton] in
+            guard let scroll, let selectedButton, scroll.window != nil else { return }
+            scroll.window?.layoutIfNeeded()
+            scroll.scrollRectToVisible(selectedButton.convert(selectedButton.bounds, to: scroll), animated: false)
+        }
         return scroll
     }
 

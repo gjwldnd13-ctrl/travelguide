@@ -360,11 +360,11 @@
                                     <constraint firstAttribute="height" constant="48" id="DIS-VC-002-hd-h"/>
                                 </constraints>
                             </view>
-                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" ambiguous="YES" alwaysBounceVertical="YES" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-scroll">
-                                <rect key="frame" x="0.0" y="107" width="393" height="711"/>
+                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-scroll">
+                                <rect key="frame" x="0.0" y="113" width="393" height="680"/>
                                 <subviews>
-                                    <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-layout">
-                                        <rect key="frame" x="20" y="10" width="353" height="244.66666666666663"/>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-layout">
+                                        <rect key="frame" x="20" y="9.9999999999999858" width="353" height="238.66666666666663"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-intro">
                                                 <rect key="frame" x="0.0" y="0.0" width="353" height="112.66666666666667"/>
@@ -391,16 +391,20 @@
                                                     </label>
                                                 </subviews>
                                             </stackView>
-                                            <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-content">
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-VC-002-content">
                                                 <rect key="frame" x="0.0" y="128.66666666666666" width="353" height="50"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="50" placeholder="YES" identifier="IBDiscoveryContentHeight" id="qxq-I0-1uT"/>
+                                                </constraints>
                                             </stackView>
-                                            <stackView opaque="NO" tag="1314" contentMode="scaleToFill" ambiguous="YES" axis="vertical" alignment="center" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="SK5-Ap-GhK">
-                                                <rect key="frame" x="0.0" y="194.66666666666669" width="353" height="50"/>
+                                            <stackView opaque="NO" tag="1314" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="SK5-Ap-GhK">
+                                                <rect key="frame" x="0.0" y="194.66666666666669" width="353" height="44"/>
                                                 <subviews>
-                                                    <stackView opaque="NO" tag="1315" contentMode="scaleToFill" ambiguous="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2iT-9I-2Cb">
-                                                        <rect key="frame" x="76.666666666666686" y="0.0" width="200" height="50"/>
+                                                    <stackView opaque="NO" tag="1315" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="2iT-9I-2Cb">
+                                                        <rect key="frame" x="76.666666666666686" y="0.0" width="200" height="44"/>
                                                         <constraints>
                                                             <constraint firstAttribute="width" relation="lessThanOrEqual" constant="360" id="0Sc-cB-hZ2"/>
+                                                            <constraint firstAttribute="height" constant="44" placeholder="YES" id="wrI-Co-DTw"/>
                                                         </constraints>
                                                     </stackView>
                                                 </subviews>
@@ -642,11 +646,14 @@
                                     <constraint firstAttribute="height" constant="48" id="DIS-REC-015"/>
                                 </constraints>
                             </view>
-                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" ambiguous="YES" alwaysBounceVertical="YES" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-016">
-                                <rect key="frame" x="0.0" y="107" width="393" height="711"/>
+                            <scrollView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" keyboardDismissMode="onDrag" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-016">
+                                <rect key="frame" x="0.0" y="113" width="393" height="705"/>
                                 <subviews>
-                                    <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-017">
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="DIS-REC-017">
                                         <rect key="frame" x="20" y="12" width="353" height="40"/>
+                                        <constraints>
+                                            <constraint firstAttribute="height" constant="40" placeholder="YES" id="aOg-eA-3iV"/>
+                                        </constraints>
                                     </stackView>
                                 </subviews>
                                 <constraints>
