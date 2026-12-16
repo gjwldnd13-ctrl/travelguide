@@ -23,9 +23,26 @@ final class SavedViewController: PageViewController {
     private var hideTask: Task<Void, Never>?
     private let store = JourneyStore.shared
     private let sand = UIColor(hex: 0xF2E8D9)
+    // reload()가 content를 비우기 전에 Saved.storyboard의 버튼 영역을 보관한다.
+    private var emptyActions: UIStackView!
+    private var showAllButton: UIButton!
+    private var browseButton: UIButton!
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        guard let row = content.viewWithTag(1414) as? UIStackView,
+              let showAll = row.arrangedSubviews.first as? UIButton,
+              let browse = row.arrangedSubviews.last as? UIButton, showAll !== browse else {
+            preconditionFailure("Saved 빈 상태 버튼 연결 확인")
+        }
+        emptyActions = row
+        showAllButton = showAll
+        browseButton = browse
+        configureAction(showAll, title: "전체 보기") { [weak self] in self?.selectFilter(0) }
+        configureAction(browse, title: "발견 보기") { [weak self] in
+            guard let self else { return }
+            self.go(self.placesTab ? "SAV-VC-001-discover" : "SAV-VC-001-button-2-segue")
+        }
         view.backgroundColor = pagePalette.background
         content.spacing = 12
         sortButton.accessibilityLabel = "정렬"
@@ -58,7 +75,6 @@ final class SavedViewController: PageViewController {
     }
 
     override func viewWillAppear(_ animated: Bool) {
-        filter = 0
         expanded = nil
         didInitializeExpansion = false
         super.viewWillAppear(animated)
@@ -119,12 +135,19 @@ final class SavedViewController: PageViewController {
             self?.selectFilter(0)
         }, for: .valueChanged)
         var views: [UIView] = [heading("저장"), tabs, chips()]
+        let sortStatus = UILabel()
+        sortStatus.text = byName ? "정렬: 이름순" : "정렬: 최근 저장순"
+        sortStatus.font = .preferredFont(forTextStyle: .caption1)
+        sortStatus.adjustsFontForContentSizeCategory = true
+        sortStatus.textColor = pagePalette.ink
+        sortStatus.textAlignment = .right
+        views.append(sortStatus)
         if let error = store.errorMessage { views.append(bodyText(error)) }
         if placesTab {
             let theme = filter == 0 ? nil : TravelPreference.allCases[filter - 1]
             var rows = places.reversed().filter { theme?.matches($0) ?? true }
             if byName { rows.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
-            if rows.isEmpty { views.append(empty()) }
+            if rows.isEmpty { views.append(empty(filtered: !places.isEmpty)) }
             views += AdaptiveCardRow.rows(rows.map(placeCard))
         } else {
             let modes = ["", "mood", "weather", "hallasan"]
@@ -141,7 +164,7 @@ final class SavedViewController: PageViewController {
             } else if let key = expanded, !rows.contains(where: { $0.key == key }) {
                 expanded = nil
             }
-            if rows.isEmpty { views.append(empty()) }
+            if rows.isEmpty { views.append(empty(filtered: !courses.isEmpty)) }
             views += rows.map(courseCard)
         }
         // 기존에 담아 둔 일정은 저장한 코스와 별도로 유지한다.
@@ -200,6 +223,12 @@ final class SavedViewController: PageViewController {
     }
 
     private func action(_ title: String, perform: @escaping () -> Void) -> UIButton {
+        let button = UIButton(type: .system)
+        configureAction(button, title: title, perform: perform)
+        return button
+    }
+
+    private func configureAction(_ button: UIButton, title: String, perform: @escaping () -> Void) {
         var config = UIButton.Configuration.filled()
         config.baseBackgroundColor = sand
         config.baseForegroundColor = pagePalette.ink
@@ -210,10 +239,9 @@ final class SavedViewController: PageViewController {
             out.font = .systemFont(ofSize: 15, weight: .bold)
             return out
         }
-        let button = UIButton(configuration: config)
+        button.configuration = config
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         button.addAction(UIAction { _ in perform() }, for: .touchUpInside)
-        return button
     }
 
     private func icon(_ symbol: String, label: String) -> UIButton {
@@ -236,16 +264,21 @@ final class SavedViewController: PageViewController {
         return view
     }
 
-    private func empty() -> UIView {
+    private func empty(filtered: Bool) -> UIView {
         let title = heading(placesTab ? "아직 저장한 장소가 없어요" : "아직 저장한 코스가 없어요", size: 21)
         let hint = bodyText(placesTab ? "발견에서 ♡를 눌러 장소를 모아 보세요." : "마음에 드는 코스를 만들어 저장해 보세요.")
-        let next = placesTab ? "SAV-VC-001-discover" : "SAV-VC-001-button-2-segue"
-        let button = action(placesTab ? "발견 보기" : "코스 만들기") { [weak self] in self?.go(next) }
-        button.configuration?.baseBackgroundColor = UIColor(hex: 0xFFA668)
-        button.configuration?.contentInsets = .init(top: 12, leading: 24, bottom: 12, trailing: 24)
+        showAllButton.isHidden = !filtered
+        browseButton.configuration?.title = placesTab ? "발견 보기" : "코스 만들기"
+        if filtered {
+            title.text = placesTab ? "이 카테고리에 좋아요한 장소가 없어요" : "이 흐름에는 아직 저장한 코스가 없어요"
+            title.numberOfLines = 0
+            hint.text = placesTab ? "다른 카테고리를 선택해 보세요." : "다른 흐름을 보거나 새 코스를 만들어 저장해 보세요."
+        }
+        browseButton.configuration?.baseBackgroundColor = UIColor(hex: 0xFFA668)
+        browseButton.configuration?.contentInsets = .init(top: 12, leading: 24, bottom: 12, trailing: 24)
         title.textAlignment = .center
         hint.textAlignment = .center
-        let stack = JejuUI.stack(.vertical, spacing: 14, [photo(placesTab ? "ArtFood" : "ArtCoast", size: 138), title, hint, button])
+        let stack = JejuUI.stack(.vertical, spacing: 14, [photo(placesTab ? "ArtFood" : "ArtCoast", size: 138), title, hint, emptyActions])
         stack.alignment = .center
         stack.isLayoutMarginsRelativeArrangement = true
         stack.layoutMargins.top = 54
@@ -410,7 +443,7 @@ final class SavedViewController: PageViewController {
         let top = row(image, title: place.name, lines: info, accessory: heart) { [weak self] in self?.showPlace(place) }
         let added = HallaStopPicker.isActive(in: self) && HallaStopPicker.ids.contains(place.id)
         let add = action(added ? "담기 취소" : "코스에 추가") { [weak self] in self?.addPlace(place) }
-        let directions = action("길찾기") { [weak self] in self?.directions(place) }
+        let directions = action("길 찾기") { [weak self] in self?.directions(place) }
         let actions = JejuUI.stack(.horizontal, spacing: 8, [add, directions]).distributed()
         return cardContainer(JejuUI.stack(.vertical, spacing: 12, [top, actions]), padding: 13)
     }

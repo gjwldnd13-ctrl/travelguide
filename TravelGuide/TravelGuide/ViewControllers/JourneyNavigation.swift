@@ -36,7 +36,7 @@ final class JourneyTabSegue: UIStoryboardSegue {
 
 final class JourneyTabBarController: UITabBarController, UINavigationControllerDelegate {
     fileprivate enum Tab: Int {
-        case home, discover, course, saved
+        case home, discover, course, saved, my
     }
 
     fileprivate enum Route: String {
@@ -159,6 +159,9 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
 
     /// 현재 탭과 지금 보이는 화면에 맞춰 바를 갱신한다.
     private func refreshBar(animated: Bool) {
+        if #available(iOS 18.0, *), traitCollection.userInterfaceIdiom == .pad {
+            setTabBarHidden([Tab.discover.rawValue, Tab.saved.rawValue, Tab.my.rawValue].contains(selectedIndex), animated: false)
+        }
         if selectedIndex != Tab.saved.rawValue { savedReturnTab = nil }
         if selectedIndex != Tab.discover.rawValue && selectedIndex != Tab.saved.rawValue { hallaSource = nil }
         guard let bar else { return }
