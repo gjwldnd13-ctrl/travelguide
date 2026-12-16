@@ -96,6 +96,9 @@ final class JourneyStore {
     @discardableResult
     func saveCourse(_ course: SavedCourse, replacing oldest: SavedCourse? = nil, restoring: Bool = false) -> Bool {
         guard errorMessage == nil else { return false }
+        // 한라산은 산행 전과 하산 후를 합쳐 한 코스 안에서만 중복을 검사한다.
+        let stopIDs = course.halla.map { $0.before + $0.after } ?? course.ids
+        guard Set(stopIDs).count == stopIDs.count else { return false }
         // 삭제 복원과 이름 변경은 카탈로그에서 사라진 장소의 ID까지 보존한다.
         if !isAvailable(course) {
             guard !course.ids.isEmpty, course.halla == nil,
