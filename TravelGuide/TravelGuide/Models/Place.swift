@@ -6,6 +6,25 @@ nonisolated struct Place: Codable, Equatable, Identifiable {
     let name: String
     let address: String
     let phoneNumber: String?
+    var aliases: [String]?
+    var aliasSourceURL: String?
+    var petPolicy: PetPolicy?
+    var lastAdmissionTime: String?
+    var recommendedWeatherConditions: [String]?
+    var weatherNote: String?
+    var weatherSourceURL: String?
+    /// 일반 성인 개인 입장료. 주차 요금과 구분하며 미확인은 nil입니다.
+    var admissionFeeAdultWon: Int?
+    var admissionSourceURL: String?
+    var preparationNote: String?
+
+    struct PetPolicy: Codable, Equatable {
+        let status: String
+        var allowedAnimals: [String]?
+        var conditions: String?
+        var sourceURL: String?
+        var verifiedAt: String?
+    }
 
     /// 장소 실사진과 대분류 예시 이미지. 이전 배포 파일에는 없을 수 있다.
     var imageURL: String?

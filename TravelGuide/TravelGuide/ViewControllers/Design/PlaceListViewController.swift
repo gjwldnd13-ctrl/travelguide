@@ -38,6 +38,20 @@ class PlaceListViewController: PageViewController {
     }
     private var query = ""
     private var page = 0
+    private let pageCounter = UIStackView()
+    // Discover.storyboard의 중앙 정렬 스택을 목록 갱신 중에도 유지한다.
+    private lazy var pageCounterRow: UIStackView = {
+        guard let row = view.viewWithTag(1314) as? UIStackView else {
+            preconditionFailure("Discover 페이지 스택 연결 확인")
+        }
+        row.removeFromSuperview()
+        guard let counterContainer = row.viewWithTag(1315) as? UIStackView else {
+            preconditionFailure("Discover page counter container missing")
+        }
+        counterContainer.addArrangedSubview(pageCounter)
+
+        return row
+    }()
     func resetPage() { page = 0 }
     private var discovery: DiscoverListViewController? { self as? DiscoverListViewController }
     private var pageSize: Int { discovery == nil ? 12 : 10 }
@@ -217,7 +231,9 @@ class PlaceListViewController: PageViewController {
 
     private func countHeader() -> UIView {
         if discovery != nil {
-            let group = JejuUI.stack(.vertical, spacing: 4, [countLabel, bodyText(listHint, size: 13)])
+            pageCounter.spacing = 4
+            pageCounter.distribution = .fillEqually
+            let group = JejuUI.stack(.vertical, spacing: 4, [countLabel, bodyText(listHint, size: 13), pageCounterRow])
             group.isLayoutMarginsRelativeArrangement = true
             group.layoutMargins = UIEdgeInsets(top: 9, left: 14, bottom: 9, right: 14)
             group.backgroundColor = pagePalette.card.withAlphaComponent(0.93)
@@ -251,6 +267,27 @@ class PlaceListViewController: PageViewController {
             .font: UIFont.systemFont(ofSize: size, weight: .heavy), .foregroundColor: pagePalette.highlight,
         ]))
         countLabel.attributedText = text
+        if discovery != nil {
+            pageCounter.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            pageCounter.isHidden = lastPage == 0
+            pageCounterRow.isHidden = lastPage == 0
+            if lastPage > 0 {
+                let start = max(0, min(page - 2, lastPage - 4))
+                for index in start...min(start + 4, lastPage) {
+                    let button = actionButton("\(index + 1)", filled: index == page) { [weak self] in
+                        guard let self else { return }
+                        self.movePage(index - self.page)
+                    }
+                    button.configuration?.contentInsets = .zero
+                    button.widthAnchor.constraint(equalToConstant: 44).isActive = true
+                    button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+                    button.titleLabel?.adjustsFontSizeToFitWidth = true
+                    button.accessibilityLabel = "전체 \(lastPage + 1)페이지 중 \(index + 1)페이지"
+                    if index == page { button.accessibilityTraits.insert(.selected) }
+                    pageCounter.addArrangedSubview(button)
+                }
+            }
+        }
         photoHeights.removeAll()
         listStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let error = JourneyStore.shared.errorMessage { listStack.addArrangedSubview(bodyText(error)) }
@@ -283,8 +320,7 @@ class PlaceListViewController: PageViewController {
             let next = actionButton("다음", filled: true) { [weak self] in self?.movePage(1) }
             previous.isEnabled = page > 0
             next.isEnabled = page < lastPage
-            let total = discovery == nil ? "" : "전체 \(items.count)곳\n"
-            let label = bodyText(total + "\(page + 1) / \(lastPage + 1)")
+            let label = bodyText("\(page + 1) / \(lastPage + 1)")
             label.textAlignment = .center
             let controls = JejuUI.stack(.horizontal, spacing: 8, [previous, label, next]).distributed()
             listStack.addArrangedSubview(discovery == nil ? controls : cardContainer(controls, padding: 10))
@@ -350,7 +386,6 @@ class PlaceListViewController: PageViewController {
             sheet.entry = entry
             sheet.seed = self.photoSeed
             sheet.owner = self.discovery
-            sheet.detail = openDetail
             sheet.changed = { [weak self] in self?.updateList() }
             sheet.modalPresentationStyle = .formSheet
             sheet.preferredContentSize = CGSize(width: 490, height: 720)
@@ -379,6 +414,21 @@ class PlaceListViewController: PageViewController {
         let photoHeight = photo.heightAnchor.constraint(equalToConstant: cardPhotoHeight)
         if discover { photoHeights.append(photoHeight) }
         [photo, badge, heart, body, credit].forEach(card.addSubview)
+        if discover {
+            // 상세 화면 진입은 카드에서, 추천 사유는 별도 버튼에서 처리한다.
+            let detail = UIButton(type: .custom)
+            detail.accessibilityLabel = entry.name + " 상세 보기"
+            detail.addAction(UIAction { _ in openDetail() }, for: .touchUpInside)
+            detail.translatesAutoresizingMaskIntoConstraints = false
+            card.addSubview(detail)
+            card.bringSubviewToFront(heart)
+            NSLayoutConstraint.activate([
+                detail.topAnchor.constraint(equalTo: card.topAnchor),
+                detail.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+                detail.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+                detail.bottomAnchor.constraint(equalTo: buttons.topAnchor)
+            ])
+        }
         NSLayoutConstraint.activate([
             photo.topAnchor.constraint(equalTo: card.topAnchor),
             photo.leadingAnchor.constraint(equalTo: card.leadingAnchor),
@@ -589,14 +639,14 @@ final class DiscoverListViewController: PlaceListViewController {
         backdrop.isHidden = true
         backdropShade.isHidden = true
         kicker.attributedText = NSAttributedString(string: "LOCAL DISCOVERY", attributes: [.kern: 1.8])
-        contextLabel.text = "제주 · 취향 기반 장소"
+        contextLabel.text = "제주 · 취향에 맞는 장소"
         if let start = TripStartStore.current, start.source == .gps {
             let point = CLLocation(latitude: start.coordinate.latitude, longitude: start.coordinate.longitude)
             Task { [weak self] in
                 guard let request = MKReverseGeocodingRequest(location: point),
                       let items = try? await request.mapItems,
                       let city = items.first?.addressRepresentations?.cityName else { return }
-                self?.contextLabel.text = city + " · 취향 기반 장소"
+                self?.contextLabel.text = city + " · 취향에 맞는 장소"
             }
         }
         NotificationCenter.default.addObserver(self, selector: #selector(catalogUpdated),
@@ -639,7 +689,7 @@ final class DiscoverListViewController: PlaceListViewController {
 
     override var searchPlaceholder: String { "책방, 카페, 시장을 찾아보세요" }
     override var filters: [String] { ["전체"] + TravelPreference.allCases.map(\.title) }
-    override var listHint: String { "인기 순위가 아닌 여행 맥락으로 골랐어요." }
+    override var listHint: String { "인기 순위가 아닌 여행 맥락에 맞춰 골랐어요." }
     override var detailSegue: String { "DIS-VC-002-button-1-segue" }
     override func entries(forSegment index: Int) -> [Place] { rankedPlaces }
 }
@@ -764,7 +814,6 @@ final class RecommendationViewController: PageViewController {
     @IBOutlet fileprivate weak var courseNotice: UIButton!
     var seed = 0
     var changed: (() -> Void)?
-    var detail: (() -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -815,9 +864,8 @@ final class RecommendationViewController: PageViewController {
         (actions.arrangedSubviews.last as? UIButton)?.isEnabled = !(added && ids.count == 1)
         return [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
                 bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted), bodyText(place.address), actions,
-                largeButton("상세 보기", filled: false) { [weak self] in
-                    guard let self else { return }
-                    self.dismiss(animated: true, completion: self.detail)
+                largeButton("닫기", filled: false, symbol: nil) { [weak self] in
+                    self?.dismiss(animated: true)
                 }]
     }
 
