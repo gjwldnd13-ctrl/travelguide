@@ -56,7 +56,7 @@ final class SavedViewController: PageViewController {
             self.expanded = nil
             self.didInitializeExpansion = false
             self.reload()
-            self.notify(self.byName ? "이름순" : "최근 저장순")
+            self.notify(self.sortTitle)
         }, for: .touchUpInside)
         toast.configuration?.baseBackgroundColor = pagePalette.ink
         toast.configuration?.baseForegroundColor = .white
@@ -108,19 +108,13 @@ final class SavedViewController: PageViewController {
         }
     }
 
-    private func sortMenu() -> UIMenu {
-        let titles = [placesTab ? "최근 좋아요순" : "최근 저장순", "이름순"]
-        return UIMenu(children: titles.enumerated().map { i, title in
-            UIAction(title: title, state: (i == 1) == byName ? .on : .off) { [weak self] _ in
-                self?.byName = i == 1
-                self?.expanded = nil
-                self?.reload()
-            }
-        })
+    private var sortTitle: String {
+        if byName { return "이름순" }
+        return placesTab ? "최근 좋아요순" : "최근 저장순"
     }
 
     override func buildContent() -> [UIView] {
-        sortButton.accessibilityValue = byName ? "이름순" : (placesTab ? "최근 좋아요순" : "최근 저장순")
+        sortButton.accessibilityValue = sortTitle
         let courses = store.courses
         let places = PlaceCatalog.shared.resolve(store.ids(.favorite))
         let tabs = SavedTabs(items: ["코스 \(courses.count)", "장소 \(places.count)"])
@@ -131,12 +125,13 @@ final class SavedViewController: PageViewController {
         tabs.selectedSegmentTintColor = pagePalette.card
         tabs.heightAnchor.constraint(equalToConstant: 48).isActive = true
         tabs.addAction(UIAction { [weak self, weak tabs] _ in
+            if self?.undo == nil { self?.clearToast() }
             self?.placesTab = tabs?.selectedSegmentIndex == 1
             self?.selectFilter(0)
         }, for: .valueChanged)
         var views: [UIView] = [heading("저장"), tabs, chips()]
         let sortStatus = UILabel()
-        sortStatus.text = byName ? "정렬: 이름순" : "정렬: 최근 저장순"
+        sortStatus.text = "정렬: \(sortTitle)"
         sortStatus.font = .preferredFont(forTextStyle: .caption1)
         sortStatus.adjustsFontForContentSizeCategory = true
         sortStatus.textColor = pagePalette.ink
@@ -385,7 +380,10 @@ final class SavedViewController: PageViewController {
         }
         for place in places {
             let status = OpeningHoursWarning.discoveryStatus(place.openingHours, at: now, stay: place.expectedVisitMinutes)
-            if status.warning { alerts.append(place.name + " · " + status.text) }
+            // 발견에서 미확인은 경고가 아니지만, 저장 코스에서 영업 중으로 단정할 수 없다.
+            if status.warning || status.text == OpeningHoursWarning.unverified.rawValue {
+                alerts.append(place.name + " · " + status.text)
+            }
         }
         return alerts.joined(separator: "\n")
     }
