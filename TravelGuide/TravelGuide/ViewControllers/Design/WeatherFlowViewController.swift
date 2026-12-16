@@ -92,11 +92,11 @@ final class WeatherEffectView: UIView {
 final class WeatherFlowViewController: ImmersiveFlowViewController {
     private enum Segue {
         static let planA = "plan-a"
-        static let planB = "plan-b"
         static let avoid = "WEA-VC-001-button-3-segue"
         static let enjoy = "places:비 오는 날 즐기기"
         static let rest = "places:비 오는 날 쉬기"
         static let themes = "WEA-VC-001-button-6-segue"
+        static let discover = "WEA-VC-001-discover"
     }
 
     private var weatherIndex: Int {
@@ -142,7 +142,7 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         applyWeather()
     }
 
-    override func primaryTapped() { go(preview.plan == "B" ? Segue.planB : Segue.planA) }
+    override func primaryTapped() { go(Segue.planA) }
 
     override func sheetStateChanged(_ expanded: Bool) {
         super.sheetStateChanged(expanded)
@@ -163,7 +163,7 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
             avoidRestRow(current),
             categoryRow(),
             candidateCard(category.name, ids: candidate),
-            sectionTitle("내 취향의 로컬 발견"),
+            sectionTitle("내 취향의 로컬 발견", linkTitle: "더 보기 ›", link: { [weak self] in self?.go(Segue.discover) }),
             JejuUI.stack(.horizontal, spacing: 8, ranked.prefix(2).map { place in
                 return spotCard(place, detail: place.locality) { [weak self] in self?.go(Segue.enjoy) }
             }).distributed(),
@@ -214,7 +214,7 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         config.attributedTitle = title
         let button = UIButton(configuration: config)
         button.contentHorizontalAlignment = .fill
-        button.addAction(UIAction { [weak self] _ in self?.go(Segue.planB) }, for: .touchUpInside)
+        button.addAction(UIAction { [weak self] _ in self?.primaryTapped() }, for: .touchUpInside)
         return button
     }
 

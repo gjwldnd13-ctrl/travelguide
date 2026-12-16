@@ -201,7 +201,7 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     fileprivate func open(_ destination: ViewController, route: Route, heading: String?) {
         guard let tabs = viewControllers as? [UINavigationController] else { return }
         let previous = selectedViewController as? UINavigationController
-        let returnsToCourse = route == .saved && previous?.topViewController is LocalCourseViewController
+        let returnsToCourse = route == .saved && previous?.topViewController is RouteFlowViewController
         if let usesWeather = route.usesWeather, usesWeather != showsWeather {
             switchRecommendationTabs(tabs, toWeather: usesWeather)
         }
