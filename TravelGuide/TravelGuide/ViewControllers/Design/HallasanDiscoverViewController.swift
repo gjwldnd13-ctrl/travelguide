@@ -214,11 +214,17 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     private func reservationBlock(_ course: HallaCourse) -> UIView {
         var views: [UIView] = [blockTitle("등반 예약")]
         if course.requiresReservation {
+            let access = PlaceCatalog.shared.byID["jeju-hallasan-\(course.id)"]?.trailAccess
             views.append(daySelector())
-            if let left = data.remaining(for: course, dayOffset: dayOffset, date: today), let quota = course.quota {
+            if let left = data.remaining(for: course, dayOffset: dayOffset, date: today), let quota = access?.dailyQuota ?? course.quota {
                 views.append(meter(left: left, total: quota,
                                    title: left > 0 ? "신청 가능 \(left.formatted())명 남음" : "이 날은 예약이 마감됐어요",
                                    detail: "\(dayLabel(dayOffset)) · 하루 정원 \(quota.formatted())명"))
+            }
+            if data.isDemo { views.append(note("위 잔여 인원은 시연용입니다. 실제 예약 가능 인원은 공식 현황에서 확인하세요.")) }
+            if let address = access?.statusURL, let url = URL(string: address),
+               url.scheme == "https", url.host == "visithalla.jeju.go.kr" {
+                views.append(linkButton("공식 예약현황 확인", destination: url))
             }
             views.append(linkButton("한라산 탐방 예약하기"))
             views.append(note("매월 첫 업무일 09:00에 다음 달 예약이 열려요.\n예약 후 취소 없이 탐방하지 않으면 1회 3개월, 2회 1년간 예약이 제한돼요.\n예약 완료 후 입력한 전화번호로 입·하산 QR코드가 와요."))
@@ -301,6 +307,18 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func parkingBlock(_ course: HallaCourse) -> UIView {
         var views: [UIView] = [blockTitle("주차장 정보")]
+        let catalog = PlaceCatalog.shared
+        let trailID = "jeju-hallasan-\(course.id)"
+        if let parkingID = catalog.byID[trailID]?.trailAccess?.parkingPlaceId,
+           let lot = catalog.byID[parkingID], lot.category == "parking", lot.trailPlaceId == trailID,
+           let total = lot.parkingCapacity {
+            let name = JejuUI.label(lot.name, size: 14, weight: .heavy, color: palette.ink, lines: 0)
+            let detail = JejuUI.label("총 \(total)대 · 실시간 빈자리 미제공\n\(lot.address)",
+                                      size: 12, color: palette.muted, lines: 0)
+            views.append(card(JejuUI.stack(.vertical, spacing: 4, [name, detail]), padding: 12))
+            if let fee = lot.parkingFee?.paidHoursNote { views.append(note(fee)) }
+            return block(views)
+        }
         for (index, lot) in course.lots.enumerated() {
             let left = data.parkingLeft(for: course, lotIndex: index, startHour: planner.startHour, date: today) ?? 0
             let share = lot.total > 0 ? Double(left) / Double(lot.total) : 0
@@ -478,7 +496,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return box
     }
 
-    private func linkButton(_ title: String) -> UIView {
+    private func linkButton(_ title: String, destination: URL? = nil) -> UIView {
         var config = UIButton.Configuration.plain()
         var text = AttributedString(title)
         text.font = .systemFont(ofSize: 14, weight: .heavy)
@@ -488,7 +506,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         let button = UIButton(configuration: config)
         button.contentHorizontalAlignment = .leading
         button.addAction(UIAction { [weak self] _ in
-            if let url = self?.reservationURL { UIApplication.shared.open(url) }
+            if let url = destination ?? self?.reservationURL { UIApplication.shared.open(url) }
         }, for: .touchUpInside)
         return button
     }
