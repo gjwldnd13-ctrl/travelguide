@@ -349,15 +349,25 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         var views: [UIView] = [blockTitle("주차장 정보")]
         let catalog = PlaceCatalog.shared
         let trailID = "jeju-hallasan-\(course.id)"
-        if let parkingID = catalog.byID[trailID]?.trailAccess?.parkingPlaceId,
-           let lot = catalog.byID[parkingID], lot.category == "parking", lot.trailPlaceId == trailID,
-           let total = lot.parkingCapacity {
-            let name = JejuUI.label(lot.name, size: 14, weight: .heavy, color: palette.ink, lines: 0)
-            let detail = JejuUI.label("총 \(total)대 · 실시간 빈자리 미제공\n\(lot.address)",
-                                      size: 12, color: palette.muted, lines: 0)
-            views.append(innerBox(JejuUI.stack(.vertical, spacing: 4, [name, detail]), padding: 12))
-            if let fee = lot.parkingFee?.paidHoursNote { views.append(note(fee)) }
-            return block(views)
+        if let parkingID = catalog.byID[trailID]?.trailAccess?.parkingPlaceId {
+            let lots = catalog.places.filter {
+                $0.trailPlaceId == trailID && $0.category == "parking" && $0.parkingCapacity != nil
+            }.sorted {
+                ($0.id == parkingID ? 0 : 1, $0.name) < ($1.id == parkingID ? 0 : 1, $1.name)
+            }
+            for lot in lots {
+                guard let total = lot.parkingCapacity else { continue }
+                let primary = lot.id == parkingID
+                let title = primary ? lot.name : "대체 · \(lot.name)"
+                let name = JejuUI.label(title, size: 14, weight: .heavy, color: palette.ink, lines: 0)
+                let fee = lot.parkingFee?.type == "free" ? " · 무료" : ""
+                let text = "총 \(total)대\(fee) · 실시간 빈자리 미제공\n\(lot.address)"
+                let detail = JejuUI.label(text, size: 12, color: palette.muted, lines: 0)
+                views.append(innerBox(JejuUI.stack(.vertical, spacing: 4, [name, detail]), padding: 12))
+                if let hours = lot.parkingFee?.paidHoursNote { views.append(note(hours)) }
+                if !primary, let location = lot.openingHours.note { views.append(note(location)) }
+            }
+            if !lots.isEmpty { return block(views) }
         }
         // 구버전 캐시에는 정상 코스 주차장 연결이 없어 시연용 면수를 표시하지 않는다.
         if course.requiresReservation {
