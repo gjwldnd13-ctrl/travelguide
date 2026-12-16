@@ -19,7 +19,8 @@ final class RainyDetailViewController: PageViewController {
     @IBOutlet private weak var visitDetails: UIStackView!
     @IBOutlet private weak var mapLinks: UIStackView!
     @IBOutlet private weak var feedback: UIStackView!
-    @IBOutlet private weak var courseAction: UIStackView!
+    weak var sourceCourse: WeatherCourseViewController?
+    private lazy var actions = PlaceActionBar(in: self, scroll: scrollView)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -51,7 +52,7 @@ final class RainyDetailViewController: PageViewController {
             reason.append(textLink("엉또폭포 CCTV 보기", url: cctv))
         }
         replaceContent(in: recommendation, with: [detailCard(JejuUI.stack(.vertical, spacing: 8, reason))])
-        replaceContent(in: visitDetails, with: [visitCard(for: place)])
+        replaceContent(in: visitDetails, with: [rainyVisitCard(for: place)])
 
         let query = place.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         let kakao = URL(string: "https://map.kakao.com/link/to/\(query),\(place.latitude),\(place.longitude)")
@@ -96,24 +97,21 @@ final class RainyDetailViewController: PageViewController {
         feedbackContent.setCustomSpacing(8, after: feedbackHeading)
         replaceContent(in: feedback, with: [detailCard(feedbackContent)])
 
-        let added = Itinerary.contains(place.id)
-        let course = largeButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true, symbol: nil) { [weak self] in
-            Itinerary.toggle(place.id)
-            if !added, Itinerary.contains(place.id) {
-                self?.go("WEA-VC-004-button-1-segue")
+        let route = sourceCourse ?? weatherCourse
+        let added = route?.ids.contains(place.id) ?? Itinerary.contains(place.id)
+        actions.update(id: place.id, added: added, canToggle: !(added && route?.ids.count == 1), course: { [weak self, weak route] in
+            guard let self else { return }
+            if let route {
+                route.togglePlace(place.id)
+                if self.sourceCourse != nil { self.goBack(); return }
             } else {
-                self?.reload()
+                Itinerary.toggle(place.id)
             }
-        }
-        replaceContent(in: courseAction, with: [course])
-    }
-
-    private func locationText(for place: Place) -> String {
-        let start = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .all).center
-        let origin = CLLocation(latitude: start.latitude, longitude: start.longitude)
-        let destination = CLLocation(latitude: place.latitude, longitude: place.longitude)
-        let kilometers = origin.distance(from: destination) / 1_000
-        return "\(place.locality) · 직선거리 약 \(kilometers.formatted(.number.precision(.fractionLength(1))))km"
+            self.reload()
+            if !added && (route?.ids.contains(place.id) ?? Itinerary.contains(place.id)) {
+                self.go("WEA-VC-004-button-1-segue")
+            }
+        }, favoriteChanged: { [weak self] in self?.reload() })
     }
 
     private func recommendationText(for place: Place) -> String {
@@ -135,7 +133,7 @@ final class RainyDetailViewController: PageViewController {
         }
     }
 
-    private func visitCard(for place: Place) -> UIView {
+    private func rainyVisitCard(for place: Place) -> UIView {
         let name = place.name.replacingOccurrences(of: " ", with: "")
         let guide = Self.visitGuides[name == "제주절물자연휴양림" ? "절물자연휴양림" : name]
         let weekdays = ["mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"]
@@ -228,11 +226,6 @@ final class RainyDetailViewController: PageViewController {
         button.accessibilityTraits.insert(.link)
         button.isEnabled = url != nil
         return button
-    }
-
-    private func replaceContent(in stack: UIStackView, with views: [UIView]) {
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        views.forEach { stack.addArrangedSubview($0) }
     }
 
     private struct VisitGuide {

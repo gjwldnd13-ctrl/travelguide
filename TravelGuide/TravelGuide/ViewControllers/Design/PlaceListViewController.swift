@@ -18,14 +18,13 @@ class PlaceListViewController: PageViewController {
     func entries(forSegment index: Int) -> [Place] { [] }
 
     func showDetail(_ place: Place) {
-        JejuSample.selectedPlace = place
-        go(detailSegue)
+        performSegue(withIdentifier: detailSegue, sender: place)
     }
 
     // MARK: 상태
 
     var segmentIndex = 0
-    private var photoSeed = 0
+    fileprivate var photoSeed = 0
     private var filterIndex = 0 {
         didSet {
             if oldValue != filterIndex { photoSeed = Int.random(in: 0...Int.max) }
@@ -338,30 +337,22 @@ class PlaceListViewController: PageViewController {
 
         let openDetail: () -> Void = { [weak self] in self?.showDetail(entry) }
         let discover = self is DiscoverListViewController
-        let why = actionButton("왜 추천해요?", filled: false) { [weak self] in
-            guard discover, let self,
-                  let sheet = self.storyboard?.instantiateViewController(withIdentifier: "recommendation")
-                    as? RecommendationViewController else { return openDetail() }
-            sheet.entry = entry
-            sheet.seed = self.photoSeed
-            sheet.owner = self.discovery
-            sheet.changed = { [weak self] in self?.updateList() }
-            sheet.modalPresentationStyle = .formSheet
-            sheet.preferredContentSize = CGSize(width: 490, height: 720)
-            self.present(sheet, animated: true)
-        }
-        let ids = discovery?.courseIDs ?? JourneyStore.shared.ids(.itinerary)
+        let why = JejuUI.placeButton("상세 보기", primary: false, action: openDetail)
+        let ids = discovery?.courseIDs ?? weatherCourse?.ids ?? JourneyStore.shared.ids(.itinerary)
         let added = ids.contains(entry.id)
-        let add = actionButton(added ? "✓ 코스에 담음" : "+ 코스에 담기", filled: true) { [weak self] in
+        let add = JejuUI.placeButton(added ? "코스에서 빼기" : "코스에 추가", primary: true) { [weak self] in
             if let discovery = self?.discovery {
                 discovery.changeCourse(entry.id)
+            } else if let route = self?.weatherCourse {
+                route.togglePlace(entry.id)
+                self?.updateList()
             } else {
                 JourneyStore.shared.toggle(.itinerary, id: entry.id)
                 self?.updateList()
             }
         }
-        add.isEnabled = !(discover && added && ids.count == 1)
-        let buttons = JejuUI.stack(.horizontal, spacing: 10, [why, add]).distributed()
+        add.isEnabled = !((discover || weatherCourse != nil) && added && ids.count == 1 && discovery?.allowsEmptyCourse != true)
+        let buttons = JejuUI.stack(.horizontal, spacing: 8, [add, why]).distributed()
 
         let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags])
         if discover { body.addArrangedSubview(DiscoveryHoursLabel(entry, muted: pagePalette.muted)) }
@@ -374,7 +365,6 @@ class PlaceListViewController: PageViewController {
         if discover { photoHeights.append(photoHeight) }
         [photo, badge, heart, body, credit].forEach(card.addSubview)
         if discover {
-            // 상세 화면 진입은 카드에서, 추천 사유는 별도 버튼에서 처리한다.
             let detail = UIButton(type: .custom)
             detail.accessibilityLabel = entry.name + " 상세 보기"
             detail.addAction(UIAction { _ in openDetail() }, for: .touchUpInside)
@@ -511,6 +501,8 @@ final class DiscoverListViewController: PlaceListViewController {
     @IBOutlet private weak var backdropShade: ScrimView!
     override var hidesJourneyBar: Bool { true }
     weak var editingRoute: RouteFlowViewController?
+    weak var editingHalla: HallasanCourseViewController?
+    fileprivate var allowsEmptyCourse: Bool { editingHalla != nil }
 
     @IBOutlet private weak var contextLabel: UILabel!
     @IBOutlet private weak var kicker: UILabel!
@@ -528,12 +520,18 @@ final class DiscoverListViewController: PlaceListViewController {
     }
 
     fileprivate var courseIDs: [String] {
-        activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
+        editingHalla?.extraIDs ?? activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
     }
 
     fileprivate func changeCourse(_ id: String, from sheet: RecommendationViewController? = nil) {
         let ids = courseIDs
         let remove = ids.contains(id)
+        if let editingHalla {
+            editingHalla.changeExtra(id, from: sheet ?? self) { [weak self, weak sheet] in
+                self?.courseChanged(remove: remove, sheet: sheet)
+            }
+            return
+        }
         let next = remove ? ids.filter { $0 != id } : ids + [id]
         guard !next.isEmpty else { return }
         if let route = activeCourse {
@@ -541,12 +539,16 @@ final class DiscoverListViewController: PlaceListViewController {
         } else {
             JejuSample.routeDraft = next
         }
+        courseChanged(remove: remove, sheet: sheet)
+    }
+
+    private func courseChanged(remove: Bool, sheet: RecommendationViewController?) {
         updateList()
         sheet?.reload()
         let button: UIButton = sheet?.courseNotice ?? courseNotice
         noticeTask?.cancel()
         courseNotice.isHidden = true
-        let message = remove ? "코스에서 뺐어요." : "코스에 담았어요."
+        let message = remove ? "코스에서 뺐어요." : "코스에 추가했어요."
         button.configuration?.baseBackgroundColor = pagePalette.ink
         button.configuration?.baseForegroundColor = .white
         button.configuration?.title = message + "   코스 보기 →"
@@ -563,8 +565,8 @@ final class DiscoverListViewController: PlaceListViewController {
     fileprivate func showCourse() {
         noticeTask?.cancel()
         courseNotice.isHidden = true
-        if let editingRoute {
-            navigationController?.popToViewController(editingRoute, animated: true)
+        if let editor = (editingRoute as UIViewController?) ?? editingHalla {
+            navigationController?.popToViewController(editor, animated: true)
         } else {
             go("DIS-VC-002-button-2-segue")
         }
@@ -572,6 +574,12 @@ final class DiscoverListViewController: PlaceListViewController {
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
+        if let detail = segue.destination as? RecommendationViewController, let place = sender as? Place {
+            detail.entry = place
+            detail.seed = photoSeed
+            detail.owner = self
+            detail.changed = { [weak self] in self?.updateList() }
+        }
         if let destination = segue.destination as? LocalCourseViewController {
             destination.replacePlaceIDs(with: courseIDs)
         }
@@ -670,10 +678,6 @@ final class RainyPlacesViewController: PlaceListViewController {
         index == 0 ? JejuSample.rainPlaces : JejuSample.indoorEntries
     }
 
-    override func showDetail(_ place: Place) {
-        performSegue(withIdentifier: detailSegue, sender: place)
-    }
-
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
         guard let detail = segue.destination as? RainyDetailViewController, let place = sender as? Place else { return }
@@ -695,8 +699,8 @@ class PlaceDetailViewController: PageViewController {
         let warning: OpeningHoursWarning?
     }
 
-    var primarySegue: String? { nil }
-    var closes: Bool { false }
+    private lazy var actions = PlaceActionBar(in: self, scroll: scrollView)
+    weak var discovery: DiscoverListViewController?
     var courseVisit: CourseVisit?
     var canRemoveCourseStop = false
     var removeCourseStop: (() -> Bool)?
@@ -745,32 +749,32 @@ class PlaceDetailViewController: PageViewController {
         }
         views.append(contentsOf: [bodyText(entry.summary), cardContainer(why), note])
 
-        let added = Itinerary.contains(entry.id)
-        let itineraryTitle = courseVisit == nil ? (added ? "✓ 코스에 담음" : "+ 코스에 담기")
-            : (added ? "일정에서 빼기" : "＋ 일정에 담기")
-        views.append(largeButton(itineraryTitle, filled: true, symbol: nil) { [weak self] in
-            Itinerary.toggle(entry.id)
-            if let segue = self?.primarySegue, !added { self?.go(segue) } else { self?.reload() }
-        })
-        if let removeCourseStop {
-            let button = largeButton("코스에서 빼기", filled: false, symbol: nil) { [weak self] in
-                if removeCourseStop() { self?.goBack() }
+        let ids = discovery?.courseIDs ?? JourneyStore.shared.ids(.itinerary)
+        let visiting = courseVisit != nil
+        let added = visiting || ids.contains(entry.id)
+        let canToggle = visiting ? canRemoveCourseStop : !(discovery?.allowsEmptyCourse == false && added && ids.count == 1)
+        actions.update(id: entry.id, added: added, canToggle: canToggle, course: { [weak self] in
+            guard let self else { return }
+            if visiting {
+                if self.removeCourseStop?() == true { self.goBack() }
+            } else if let discovery = self.discovery {
+                discovery.changeCourse(entry.id)
+                self.reload()
+            } else {
+                Itinerary.toggle(entry.id)
+                self.reload()
             }
-            button.isEnabled = canRemoveCourseStop
-            views.append(button)
-        }
-        views.append(largeButton("닫기", filled: false, symbol: nil) { [weak self] in self?.goBack() })
+        }, favoriteChanged: { [weak self] in self?.reload() })
         return views
     }
 }
 
-final class LocalDetailViewController: PlaceDetailViewController {
-    override var closes: Bool { true }
-}
+final class LocalDetailViewController: PlaceDetailViewController {}
 
 final class RecommendationViewController: PageViewController {
     var entry: Place?
-    var savedActions: (() -> [UIView])?
+    @IBOutlet private weak var actions: PlaceActionBar!
+    var addFromSaved: (() -> Void)?
     weak var owner: DiscoverListViewController?
     @IBOutlet fileprivate weak var courseNotice: UIButton!
     var seed = 0
@@ -782,62 +786,132 @@ final class RecommendationViewController: PageViewController {
             guard let self, let owner = self.owner else { return }
             self.dismiss(animated: true) { owner.showCourse() }
         }, for: .touchUpInside)
-        backButton?.configuration?.image = UIImage(systemName: "xmark")
-        backButton?.accessibilityLabel = "닫기"
+        preferredContentSize = CGSize(width: 490, height: 720)
+        if let entry {
+            PlacePhoto.show(entry, in: photo, seed: seed) { [weak self] in self?.photoCaption.isHidden = true }
+        }
     }
 
-    override func buildContent() -> [UIView] {
-        guard let place = entry else { return [] }
-        let photo = UIImageView()
-        photo.contentMode = .scaleAspectFill
-        photo.clipsToBounds = true
-        photo.layer.cornerRadius = 18
-        photo.heightAnchor.constraint(equalToConstant: 180).isActive = true
-        let caption = bodyText("장소 유형을 보여 주는 대표 이미지예요.", size: 13)
-        PlacePhoto.show(place, in: photo, seed: seed) { [weak caption] in caption?.isHidden = true }
+    @IBOutlet private weak var photo: UIImageView!
+    @IBOutlet private weak var photoCaption: UILabel!
+    @IBOutlet private weak var placeName: UILabel!
+    @IBOutlet private weak var locationLabel: UILabel!
+    @IBOutlet private weak var recommendation: UIStackView!
+    @IBOutlet private weak var reasonTitle: UILabel!
+    @IBOutlet private weak var reasonText: UILabel!
+    @IBOutlet private weak var visitDetails: UIStackView!
+    var facility: FacilityDetail?
+
+    override func reload() {
+        placeName.textColor = pagePalette.ink
+        photoCaption.textColor = pagePalette.muted
+        locationLabel.textColor = pagePalette.muted
+        if let facility {
+            let item = facility.item
+            let extra = HallaExtras.extra(for: item, isDemo: facility.isDemo)
+            photo.image = extra.image
+            photo.contentMode = .scaleAspectFit
+            photo.backgroundColor = HallaExtras.tileColor(for: item.type)
+            placeName.text = extra.title
+            locationLabel.text = "\(facility.course.trailhead)에서 약 \(item.distance)km"
+            let rows = [("카테고리", item.type), ("차량 이동", "약 \(item.driveMinutes)분"), ("이용 안내", item.note)]
+            showInfo(reason: HallaExtras.info[item.type] ?? item.note, card: visitCard(rows))
+            actions.update(id: facility.key, added: facility.current != nil, course: { [weak self] in
+                self?.choosePosition(for: facility)
+            }, favoriteChanged: { [weak self] in self?.changed?(); self?.reload() })
+            return
+        }
+        guard let place = entry else { return }
+        placeName.text = place.name
+        locationLabel.text = locationText(for: place)
         let selected = TravelPreference.selected
         let matching = TravelPreference.allCases.filter { selected.contains($0) && $0.matches(place) }.map(\.title)
         let reason = matching.isEmpty
             ? "\(place.locality)에서 찾을 수 있는 \(place.categoryName)입니다. 전체 목록에서 둘러볼 수 있어요."
             : "선택한 취향 ‘\(matching.joined(separator: ", "))’에 맞는 \(place.categoryName)입니다."
-        let facts = [place.filter, place.indoorLabel, place.visitLabel].joined(separator: "  ·  ")
-        if let savedActions {
-            var info: [UIView] = [heading(place.name, size: 26), photo, caption]
-            if !place.details.isEmpty && place.details != place.address { info.append(bodyText(place.details)) }
-            info += [bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted)]
-            if let note = place.openingHours.note, !note.isEmpty, !place.details.contains(note) {
-                info.append(bodyText(note, size: 14))
-            }
-            info.append(bodyText(place.address))
-            return info + savedActions()
-        }
-        let liked = JourneyStore.shared.ids(.favorite).contains(place.id)
+        let note = place.weatherNote?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        showInfo(reason: note.isEmpty ? reason : note, card: visitCard(for: place))
         let ids = owner?.courseIDs ?? []
         let added = ids.contains(place.id)
-        let actions = JejuUI.stack(.horizontal, spacing: 8, [
-            largeButton(liked ? "저장 취소" : "저장", filled: false, symbol: liked ? "heart.fill" : "heart") { [weak self] in
-                self?.toggle(.favorite)
-            },
-            largeButton(added ? "담기 취소" : "코스에 담기", filled: true, symbol: added ? "checkmark" : "plus") { [weak self] in
-                self?.toggle(.itinerary)
+        actions.update(id: place.id, added: added, canToggle: !(added && ids.count == 1 && owner?.allowsEmptyCourse != true), course: { [weak self] in
+            guard let self else { return }
+            if let addFromSaved = self.addFromSaved {
+                self.dismiss(animated: true, completion: addFromSaved)
+            } else {
+                self.owner?.changeCourse(place.id, from: self)
             }
-        ]).distributed()
-        (actions.arrangedSubviews.last as? UIButton)?.isEnabled = !(added && ids.count == 1)
-        return [heading(place.name, size: 26), photo, caption, bodyText(reason, size: 18),
-                bodyText(facts, size: 14), DiscoveryHoursLabel(place, muted: pagePalette.muted), bodyText(place.address), actions,
-                largeButton("닫기", filled: false, symbol: nil) { [weak self] in
-                    self?.dismiss(animated: true)
-                }]
+        }, favoriteChanged: { [weak self] in
+            self?.changed?()
+            self?.reload()
+        })
     }
 
-    private func toggle(_ kind: JourneyStore.Kind) {
-        guard let entry else { return }
-        if kind == .itinerary {
-            owner?.changeCourse(entry.id, from: self)
-            return
+    private func showInfo(reason: String, card: UIView) {
+        recommendation.backgroundColor = pagePalette.card
+        reasonTitle.textColor = pagePalette.ink
+        reasonText.textColor = pagePalette.muted
+        reasonText.text = reason
+        replaceContent(in: visitDetails, with: [card])
+    }
+}
+
+extension PageViewController {
+    func locationText(for place: Place) -> String {
+        let start = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .all).center
+        let origin = CLLocation(latitude: start.latitude, longitude: start.longitude)
+        let destination = CLLocation(latitude: place.latitude, longitude: place.longitude)
+        let kilometers = origin.distance(from: destination) / 1_000
+        return "\(place.locality) · 직선거리 약 \(kilometers.formatted(.number.precision(.fractionLength(1))))km"
+    }
+
+    func visitCard(for place: Place) -> UIView {
+        let weekdays = ["mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"]
+        var hours = place.openingHours.intervals.map { interval in
+            let days = Set(interval.weekdays) == Set(weekdays.keys) ? "매일"
+                : interval.weekdays.compactMap { weekdays[$0] }.joined(separator: "·")
+            return "\(days) \(interval.opensAt)–\(interval.closesAt)"
         }
-        JourneyStore.shared.toggle(kind, id: entry.id)
-        changed?()
-        reload()
+        if place.openingHours.status == "alwaysOpen" { hours = ["상시 개방"] }
+        if hours.isEmpty { hours = ["공식 안내 확인"] }
+        if let note = place.openingHours.note, !note.isEmpty { hours.append(note) }
+        let shortestWalk = place.usageTime?.minimumMinutes ?? place.usageTime?.ascentMinutes
+        let longestWalk = place.usageTime?.maximumMinutes
+        let walking = [shortestWalk, longestWalk == shortestWalk ? nil : longestWalk].compactMap { $0 }
+        let walkingTime = walking.isEmpty ? "공식 안내 확인" : walking.map(String.init).joined(separator: "~") + "분"
+        let parking = place.parkingCapacity.map { "\($0)면" } ?? "공식 안내 확인"
+        let fee = place.admissionFeeAdultWon.map { $0 == 0 ? "무료" : "성인 \($0.formatted())원" }
+        let values = [
+            ("주소", place.address), ("카테고리", place.categoryName),
+            ("운영시간", hours.joined(separator: "\n")),
+            ("걷기", walkingTime), ("요금", fee ?? "공식 안내 확인"), ("주차", parking),
+            ("준비물", place.preparationNote ?? "공식 안내 확인"),
+        ]
+        let url = [place.detailsSourceURL, place.sourceURL].compactMap { $0 }.compactMap { URL(string: $0) }
+            .first { ["https", "http"].contains($0.scheme ?? "") && $0.host != nil }
+        return visitCard(values, source: url)
+    }
+
+    func visitCard(_ values: [(String, String)], source: URL? = nil) -> UIView {
+        var rows: [UIView] = values.map { title, value in
+            let label = bodyText(title, size: 13)
+            label.widthAnchor.constraint(equalToConstant: 68).isActive = true
+            let row = JejuUI.stack(.horizontal, spacing: 10, [label, bodyText(value, size: 14)])
+            row.alignment = .top
+            return row
+        }
+        if let source {
+            let link = UIButton(configuration: .plain())
+            link.configuration?.title = "공식 장소 정보"
+            link.configuration?.contentInsets = .zero
+            link.contentHorizontalAlignment = .leading
+            link.addAction(UIAction { _ in UIApplication.shared.open(source) }, for: .touchUpInside)
+            rows.append(link)
+        }
+        return cardContainer(JejuUI.stack(.vertical, spacing: 9, rows))
+    }
+
+    func replaceContent(in stack: UIStackView, with views: [UIView]) {
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        views.forEach { stack.addArrangedSubview($0) }
     }
 }

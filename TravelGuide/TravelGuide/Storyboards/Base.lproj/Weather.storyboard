@@ -135,10 +135,10 @@
                                 </subviews>
                             </stackView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-sheet" customClass="FlowSheetView" customModule="TravelGuide" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="706" width="393" height="112"/>
+                                <rect key="frame" x="0.0" y="706" width="393" height="122"/>
                                 <subviews>
                                     <scrollView clipsSubviews="YES" contentMode="scaleToFill" ambiguous="YES" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-sheet-scroll">
-                                        <rect key="frame" x="0.0" y="30" width="393" height="700"/>
+                                        <rect key="frame" x="0.0" y="44" width="393" height="700"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="18" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-sheet-content">
                                                 <rect key="frame" x="20" y="4" width="353" height="0.0"/>
@@ -155,38 +155,46 @@
                                         <viewLayoutGuide key="frameLayoutGuide" id="WEA-VC-001-sheet-scroll-frame"/>
                                     </scrollView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-handle">
-                                        <rect key="frame" x="0.0" y="0.0" width="393" height="30"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="393" height="44"/>
                                         <accessibility key="accessibilityConfiguration" label="옵션 펼치기"/>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="30" id="WEA-VC-001-hd-h"/>
+                                            <constraint firstAttribute="height" constant="44" id="WEA-VC-001-hd-h"/>
                                         </constraints>
                                     </button>
-                                    <view userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-grabber">
-                                        <rect key="frame" x="177.66666666666666" y="13" width="38" height="4"/>
-                                        <color key="backgroundColor" red="0.43140000000000001" green="0.38429999999999997" blue="0.41959999999999997" alpha="0.40000000000000002" colorSpace="custom" customColorSpace="sRGB"/>
+                                    <stackView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" axis="vertical" distribution="fillEqually" spacing="-8" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-grabber">
+                                        <rect key="frame" x="187" y="7" width="19" height="30"/>
+                                        <subviews>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-hint-top">
+                                                <rect key="frame" x="0" y="3.6666666666666665" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.4" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-hint-bottom">
+                                                <rect key="frame" x="0" y="14.666666666666666" width="19" height="11.333333333333334"/>
+                                            </imageView>
+                                        </subviews>
                                         <constraints>
-                                            <constraint firstAttribute="height" constant="4" id="WEA-VC-001-gr-h"/>
-                                            <constraint firstAttribute="width" constant="38" id="WEA-VC-001-gr-w"/>
+                                            <constraint firstAttribute="width" constant="19" id="WEA-VC-001-gr-w"/>
+                                            <constraint firstAttribute="height" constant="30" id="WEA-VC-001-gr-h"/>
                                         </constraints>
-                                        <userDefinedRuntimeAttributes>
-                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
-                                                <integer key="value" value="2"/>
-                                            </userDefinedRuntimeAttribute>
-                                        </userDefinedRuntimeAttributes>
-                                    </view>
-                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-footer">
-                                        <rect key="frame" x="14" y="44" width="365" height="56"/>
+                                    </stackView>
+                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="leading" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-footer">
+                                        <rect key="frame" x="14" y="54" width="365" height="56"/>
                                         <constraints>
                                             <constraint firstAttribute="height" constant="56" id="WEA-VC-001-ft-h"/>
                                         </constraints>
-                                        <buttonConfiguration key="configuration" style="filled" image="arrow.right" imagePlacement="trailing" title="지금 날씨 맞춤 코스 보기" imagePadding="8" cornerStyle="large">
-                                            <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="17" weight="bold"/>
+                                        <buttonConfiguration key="configuration" style="filled" title="지금 날씨 맞춤 코스 보기" cornerStyle="large">
                                             <color key="baseForegroundColor" red="0.094100000000000003" green="0.1608" blue="0.24709999999999999" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                             <color key="baseBackgroundColor" red="0.66269999999999996" green="0.83140000000000003" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         </buttonConfiguration>
                                     </button>
+                                    <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="arrow.right" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-footer-icon">
+                                        <rect key="frame" x="344" y="72" width="20" height="20"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="20" id="WEA-VC-001-icon-w"/>
+                                            <constraint firstAttribute="height" constant="20" id="WEA-VC-001-icon-h"/>
+                                        </constraints>
+                                    </imageView>
                                     <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-tabnav">
-                                        <rect key="frame" x="10" y="108" width="373" height="0.0"/>
+                                        <rect key="frame" x="10" y="118" width="373" height="0.0"/>
                                         <constraints>
                                             <constraint firstAttribute="height" id="WEA-VC-001-tabnav-height"/>
                                         </constraints>
@@ -196,9 +204,11 @@
                                 <color key="backgroundColor" red="0.93330000000000002" green="0.95289999999999997" blue="0.98819999999999997" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
                                     <constraint firstItem="WEA-VC-001-tabnav" firstAttribute="top" secondItem="WEA-VC-001-footer" secondAttribute="bottom" constant="8" id="WEA-VC-001-s-f-b"/>
+                                    <constraint firstItem="WEA-VC-001-footer" firstAttribute="trailing" secondItem="WEA-VC-001-footer-icon" secondAttribute="trailing" constant="15" id="WEA-VC-001-icon-r"/>
+                                    <constraint firstItem="WEA-VC-001-footer-icon" firstAttribute="centerY" secondItem="WEA-VC-001-footer" secondAttribute="centerY" id="WEA-VC-001-icon-y"/>
                                     <constraint firstItem="WEA-VC-001-footer" firstAttribute="leading" secondItem="WEA-VC-001-sheet" secondAttribute="leading" constant="14" id="WEA-VC-001-s-f-l"/>
                                     <constraint firstAttribute="trailing" secondItem="WEA-VC-001-footer" secondAttribute="trailing" constant="14" id="WEA-VC-001-s-f-r"/>
-                                    <constraint firstItem="WEA-VC-001-grabber" firstAttribute="top" secondItem="WEA-VC-001-sheet" secondAttribute="top" constant="13" id="WEA-VC-001-s-g-t"/>
+                                    <constraint firstItem="WEA-VC-001-grabber" firstAttribute="centerY" secondItem="WEA-VC-001-handle" secondAttribute="centerY" id="WEA-VC-001-s-g-t"/>
                                     <constraint firstItem="WEA-VC-001-grabber" firstAttribute="centerX" secondItem="WEA-VC-001-sheet" secondAttribute="centerX" id="WEA-VC-001-s-g-x"/>
                                     <constraint firstItem="WEA-VC-001-handle" firstAttribute="leading" secondItem="WEA-VC-001-sheet" secondAttribute="leading" id="WEA-VC-001-s-h-l"/>
                                     <constraint firstAttribute="trailing" secondItem="WEA-VC-001-handle" secondAttribute="trailing" id="WEA-VC-001-s-h-r"/>
@@ -210,7 +220,7 @@
                                     <constraint firstItem="WEA-VC-001-sheet-safe" firstAttribute="bottom" secondItem="WEA-VC-001-tabnav" secondAttribute="bottom" constant="4" id="WEA-VC-001-s-tn-b"/>
                                     <constraint firstItem="WEA-VC-001-tabnav" firstAttribute="leading" secondItem="WEA-VC-001-sheet" secondAttribute="leading" constant="10" id="WEA-VC-001-s-tn-l"/>
                                     <constraint firstAttribute="trailing" secondItem="WEA-VC-001-tabnav" secondAttribute="trailing" constant="10" id="WEA-VC-001-s-tn-r"/>
-                                    <constraint firstAttribute="height" constant="112" id="WEA-VC-001-sheet-height"/>
+                                    <constraint firstAttribute="height" constant="122" id="WEA-VC-001-sheet-height"/>
                                 </constraints>
                                 <userDefinedRuntimeAttributes>
                                     <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
@@ -219,6 +229,7 @@
                                 </userDefinedRuntimeAttributes>
                                 <connections>
                                     <outlet property="content" destination="WEA-VC-001-sheet-content" id="WEA-VC-001-o-content"/>
+                                    <outlet property="footerIcon" destination="WEA-VC-001-footer-icon" id="WEA-VC-001-o-footer-icon"/>
                                     <outlet property="footerButton" destination="WEA-VC-001-footer" id="WEA-VC-001-o-footer"/>
                                     <outlet property="grabber" destination="WEA-VC-001-grabber" id="WEA-VC-001-o-grabber"/>
                                     <outlet property="handleButton" destination="WEA-VC-001-handle" id="WEA-VC-001-o-handle"/>
@@ -585,9 +596,6 @@
                                             <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-feedback">
                                                 <rect key="frame" x="0.0" y="3355" width="353" height="1000"/>
                                             </stackView>
-                                            <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-course-action">
-                                                <rect key="frame" x="0.0" y="4371" width="353" height="1000"/>
-                                            </stackView>
                                         </subviews>
                                     </stackView>
                                 </subviews>
@@ -616,7 +624,6 @@
                     <connections>
                         <outlet property="backButton" destination="WEA-VC-004-back" id="WEA-VC-004-o-backButton"/>
                         <outlet property="content" destination="WEA-VC-004-content" id="WEA-VC-004-o-content"/>
-                        <outlet property="courseAction" destination="WEA-VC-004-course-action" id="WEA-VC-004-o-course-action"/>
                         <outlet property="feedback" destination="WEA-VC-004-feedback" id="WEA-VC-004-o-feedback"/>
                         <outlet property="locationLabel" destination="WEA-VC-004-location" id="WEA-VC-004-o-location"/>
                         <outlet property="mapLinks" destination="WEA-VC-004-map-links" id="WEA-VC-004-o-map-links"/>
@@ -667,5 +674,6 @@
         <image name="arrow.clockwise" width="128" height="128"/>
         <image name="arrow.right" width="128" height="128"/>
         <image name="chevron.left" width="128" height="128"/>
+        <image name="chevron.up" width="128" height="76"/>
     </resources>
 </document>

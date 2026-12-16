@@ -329,6 +329,30 @@ enum Itinerary {
 
 /// 한라산과 일반 코스가 같은 저장 목록을 사용한다.
 enum SavedCourses {
+    enum Action {
+        case save, viewCourses, update
+
+        init(saved: Bool, modified: Bool) {
+            self = modified ? .update : saved ? .viewCourses : .save
+        }
+
+        var title: String {
+            switch self {
+            case .save: "코스 저장"
+            case .viewCourses: "저장한 코스 보기"
+            case .update: "수정 내용 저장"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .save: "heart"
+            case .viewCourses: "arrow.right"
+            case .update: "checkmark"
+            }
+        }
+    }
+
     static var all: [SavedCourse] { JourneyStore.shared.courses }
     static func match(_ course: SavedCourse) -> SavedCourse? {
         all.first { $0.matchesRoute(course) }
