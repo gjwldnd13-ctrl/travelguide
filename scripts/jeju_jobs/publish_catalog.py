@@ -12,7 +12,8 @@ BUCKET = PROJECT + '-public-catalog'
 OBJECT = 'places.json'
 FIELDS = '''id aliases aliasSourceURL petPolicy lastAdmissionTime recommendedWeatherConditions weatherNote weatherSourceURL admissionFeeAdultWon admissionSourceURL preparationNote imageURL categoryImageURLs name address phoneNumber category additionalCategories region area district village latitude longitude isIndoor moodTags expectedVisitMinutes openingHours parkingCapacity parkingCapacitySourceURL parkingCheckedAt parkingCapacityStandard parkingCapacityBasis parkingCapacityRecords parkingCapacityNeedsReview parkingFee roomCount roomCountSourceURL roomCountAsOfDate usageTime summitCheckpoint summitRoute reservationPolicy recommendedTimeSlots sourceRecordId sourceRecordIds sourceURL detailsSourceURL verifiedAt'''.split()
 NESTED = set('''status verifiedAt conditions allowedAnimals intervals note sourceURL weekdays opensAt closesAt sourceRecordId capacity type standardType freeMinutes basicMinutes basicFeeWon additionalAfterMinutes additionalMinutes additionalFeeWon dayPassWon monthlyPassWon dailyMaxWon paidHoursNote paidHoursSourceURL needsReview minimumMinutes maximumMinutes direction minutesToCheckpoint ascentMinutes oneWayMinutes roundTripMinutes oneWayDistanceMeters latestSummitDeparture winterMonths summerMonths winterTime summerTime timeZone name winterCutoff summerCutoff requiredSection url sections from to requiresReservation distanceMeters'''.split())
-
+FIELDS += 'trailAccess trailPlaceId coordinateSourceURL coordinateCredit'.split()
+NESTED.update('descentPoints dailyQuota statusURL quotaSourceURL parkingPlaceId southWallCutoff'.split())
 
 GROUPS = {
     'food': ('restaurant', 'cafe'),
@@ -80,6 +81,8 @@ def publish():
         doc = result['document']
         key = doc['name'].split('/')[-1]
         fields = {k: decode(v) for k, v in doc['fields'].items() if k in FIELDS}
+        if not fields.get('coordinateCredit'):
+            fields.pop('coordinateSourceURL', None)
         if key in seen or fields['id'] != key or not key.startswith('jeju-'):
             raise ValueError('Invalid ID')
         if not all(fields.get(k) for k in ('name','category','region','sourceURL','verifiedAt')):
