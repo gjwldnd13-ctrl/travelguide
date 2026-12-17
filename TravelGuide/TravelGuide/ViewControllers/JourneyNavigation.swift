@@ -155,7 +155,8 @@ final class JourneyTabBarController: UITabBarController, UINavigationControllerD
     /// 현재 탭과 지금 보이는 화면에 맞춰 바를 갱신한다.
     private func refreshBar(animated: Bool) {
         if #available(iOS 18.0, *), traitCollection.userInterfaceIdiom == .pad {
-            setTabBarHidden([Tab.discover.rawValue, Tab.saved.rawValue, Tab.my.rawValue].contains(selectedIndex), animated: false)
+            // 홈(메인 지도)은 iPhone과 같이 탭 바 없이 지도만 보여 준다.
+            setTabBarHidden([Tab.home.rawValue, Tab.discover.rawValue, Tab.saved.rawValue, Tab.my.rawValue].contains(selectedIndex), animated: false)
         }
         if selectedIndex != Tab.saved.rawValue { savedReturnTab = nil }
         if selectedIndex != Tab.discover.rawValue { discoverReturnCourse = nil }

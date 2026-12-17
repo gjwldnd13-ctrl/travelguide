@@ -11,14 +11,13 @@ final class HomeViewController: ViewController {
     @IBOutlet private weak var mapView: IslandMapView!
     @IBOutlet private weak var temperatureTitleLabel: UILabel!
     @IBOutlet private weak var temperatureValueLabel: UILabel!
-    @IBOutlet private weak var sourceLabel: UILabel!
     @IBOutlet private weak var savedButton: UIButton!
     @IBOutlet private weak var chipsCollectionView: UICollectionView!
     @IBOutlet private weak var sheetView: UIView!
     @IBOutlet private weak var regionLabel: UILabel!
     @IBOutlet private weak var statusLabel: UILabel!
     @IBOutlet private weak var courseButton: UIButton!
-    /// 세로 화면에서 날씨 카드를 지도 아래(기본)나 위(북부·한라산)에 붙이는 제약. 가로에서는 둘 다 쓰지 않는다.
+    /// 날씨 카드를 지도 아래(기본)나 위(세로로 긴 지도의 북부·한라산)에 붙이는 제약. iPhone 가로 배치에서는 둘 다 쓰지 않는다.
     @IBOutlet private weak var weatherBottomConstraint: NSLayoutConstraint!
     @IBOutlet private weak var weatherTopConstraint: NSLayoutConstraint!
 
@@ -51,8 +50,8 @@ final class HomeViewController: ViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // 가로에서는 지도를 크게 보여 주려고 시연 날씨 문구를 숨긴다(같은 값이 날씨 카드에 있다).
-        sourceLabel.isHidden = traitCollection.verticalSizeClass == .compact
+        // 화면이 돌면 지도 모양이 바뀌므로 날씨 카드 위치를 다시 정한다.
+        updateWeatherCardPosition()
         // 칩 폭은 목록 폭으로 계산하므로 화면이 돌면 다시 계산한다.
         let width = chipsCollectionView.bounds.width
         guard width != chipLayoutWidth else { return }
@@ -205,16 +204,11 @@ final class HomeViewController: ViewController {
 
         updateWeatherCard()
         regionLabel.text = region.areaTitle
-        sourceLabel.text = "시연 날씨 · \(Int(region.sampleTemperature.rounded()))°C"
         updateCourseButton(title: region.courseButtonTitle)
         updateStatus()
 
         mapView.setRegion(isOverview ? nil : region, animated: animated)
-        // 화면설계서 SC-02: 북부·한라산은 지도 아래쪽에 볼 것이 있어 날씨 카드를 위로 올린다.
-        let weatherOnTop = region == .north || region == .hallasan
-        // 쓰지 않는 쪽은 우선순위를 1로 내려 카드가 늘어나지 않게 한다.
-        weatherTopConstraint.priority = weatherOnTop ? UILayoutPriority(999) : UILayoutPriority(1)
-        weatherBottomConstraint.priority = weatherOnTop ? UILayoutPriority(1) : UILayoutPriority(999)
+        updateWeatherCardPosition()
         let changes = { [self] in
             cakeImageView.alpha = isOverview ? 1 : 0
             sunView.alpha = isOverview ? 1 : 0
@@ -226,6 +220,18 @@ final class HomeViewController: ViewController {
         } else {
             changes()
         }
+    }
+
+    /// 화면설계서 SC-02: 북부·한라산은 지도 아래쪽에 볼 것이 있어 날씨 카드를 위로 올린다.
+    /// 지도가 가로로 넓을 때(iPad 가로)는 위쪽 카드가 고른 권역의 핀을 가리므로 아래에 둔다.
+    private func updateWeatherCardPosition() {
+        let mapIsTall = mapView.bounds.height >= mapView.bounds.width
+        let weatherOnTop = mapIsTall && (currentRegion == .north || currentRegion == .hallasan)
+        let top = weatherOnTop ? UILayoutPriority(999) : UILayoutPriority(1)
+        guard weatherTopConstraint.priority != top else { return }
+        // 쓰지 않는 쪽은 우선순위를 1로 내려 카드가 늘어나지 않게 한다.
+        weatherTopConstraint.priority = top
+        weatherBottomConstraint.priority = weatherOnTop ? UILayoutPriority(1) : UILayoutPriority(999)
     }
 }
 

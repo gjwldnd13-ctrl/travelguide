@@ -123,12 +123,6 @@
                                     <constraint firstAttribute="height" constant="44" id="HOM-VC-001-c16"/>
                                 </constraints>
                             </view>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="시연 날씨 · 11°C" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-source">
-                                <rect key="frame" x="292.33333333333331" y="653.66666666666663" width="80.666666666666686" height="14.333333333333371"/>
-                                <fontDescription key="fontDescription" type="system" pointSize="12"/>
-                                <color key="textColor" red="0.11799999999999999" green="0.28999999999999998" blue="0.28999999999999998" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                                <nil key="highlightedColor"/>
-                            </label>
                             <collectionView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" dataMode="prototypes" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-chips">
                                 <rect key="frame" x="0.0" y="678" width="393" height="48"/>
                                 <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
@@ -210,9 +204,6 @@
                                     <constraint firstItem="HOM-VC-001-course" firstAttribute="trailing" secondItem="HOM-VC-001-sheet" secondAttribute="trailing" constant="-16" id="HOM-VC-001-c24"/>
                                     <constraint firstItem="HOM-VC-001-course" firstAttribute="top" secondItem="HOM-VC-001-sheet" secondAttribute="top" constant="12" id="HOM-VC-001-c25"/>
                                     <constraint firstItem="HOM-VC-001-course" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="HOM-VC-001-area" secondAttribute="trailing" constant="12" id="HOM-VC-001-c26"/>
-                                    <constraint firstAttribute="bottom" secondItem="HOM-VC-001-course" secondAttribute="bottom" constant="54" id="HOM-VC-001-c27">
-                                        <variation key="heightClass=compact" constant="27"/>
-                                    </constraint>
                                 </constraints>
                             </view>
                         </subviews>
@@ -229,15 +220,14 @@
                             <constraint firstItem="HOM-VC-001-sheet" firstAttribute="leading" secondItem="HOM-VC-001-safe" secondAttribute="leading" id="HOM-VC-001-c35"/>
                             <constraint firstItem="HOM-VC-001-safe" firstAttribute="trailing" secondItem="HOM-VC-001-sheet" secondAttribute="trailing" id="HOM-VC-001-c36"/>
                             <constraint firstAttribute="bottom" secondItem="HOM-VC-001-sheet" secondAttribute="bottom" id="HOM-VC-001-c37"/>
+                            <constraint firstItem="HOM-VC-001-safe" firstAttribute="bottom" secondItem="HOM-VC-001-course" secondAttribute="bottom" constant="12" id="HOM-VC-001-c27"/>
                             <constraint firstItem="HOM-VC-001-chips" firstAttribute="leading" secondItem="HOM-VC-001-safe" secondAttribute="leading" id="HOM-VC-001-c38"/>
                             <constraint firstItem="HOM-VC-001-safe" firstAttribute="trailing" secondItem="HOM-VC-001-chips" secondAttribute="trailing" id="HOM-VC-001-c39"/>
                             <constraint firstItem="HOM-VC-001-sheet" firstAttribute="top" secondItem="HOM-VC-001-chips" secondAttribute="bottom" constant="8" id="HOM-VC-001-c40"/>
-                            <constraint firstItem="HOM-VC-001-safe" firstAttribute="trailing" secondItem="HOM-VC-001-source" secondAttribute="trailing" constant="20" id="HOM-VC-001-c41"/>
-                            <constraint firstItem="HOM-VC-001-chips" firstAttribute="top" secondItem="HOM-VC-001-source" secondAttribute="bottom" constant="10" id="HOM-VC-001-c42"/>
+                            <constraint firstItem="HOM-VC-001-chips" firstAttribute="top" secondItem="HOM-VC-001-stage" secondAttribute="bottom" constant="8" id="HOM-VC-001-c42"/>
                             <constraint firstItem="HOM-VC-001-stage" firstAttribute="top" secondItem="HOM-VC-001-header" secondAttribute="bottom" constant="8" id="HOM-VC-001-c43"/>
                             <constraint firstItem="HOM-VC-001-stage" firstAttribute="leading" secondItem="HOM-VC-001-safe" secondAttribute="leading" id="HOM-VC-001-c44"/>
                             <constraint firstItem="HOM-VC-001-safe" firstAttribute="trailing" secondItem="HOM-VC-001-stage" secondAttribute="trailing" id="HOM-VC-001-c45"/>
-                            <constraint firstItem="HOM-VC-001-source" firstAttribute="top" secondItem="HOM-VC-001-stage" secondAttribute="bottom" constant="8" id="HOM-VC-001-c46"/>
                             <constraint firstItem="HOM-VC-001-map" firstAttribute="top" secondItem="HOM-VC-001-stage" secondAttribute="top" id="HOM-VC-001-c47"/>
                             <constraint firstItem="HOM-VC-001-map" firstAttribute="leading" secondItem="HOM-VC-001-stage" secondAttribute="leading" id="HOM-VC-001-c48"/>
                             <constraint firstItem="HOM-VC-001-map" firstAttribute="trailing" secondItem="HOM-VC-001-stage" secondAttribute="trailing" id="HOM-VC-001-c49"/>
@@ -308,7 +298,6 @@
                         <outlet property="statusLabel" destination="HOM-VC-001-status" id="HOM-VC-001-o13"/>
                         <outlet property="savedButton" destination="HOM-VC-001-saved" id="HOM-VC-001-o8"/>
                         <outlet property="sheetView" destination="HOM-VC-001-sheet" id="HOM-VC-001-o10"/>
-                        <outlet property="sourceLabel" destination="HOM-VC-001-source" id="HOM-VC-001-o6"/>
                         <outlet property="sunView" destination="HOM-VC-001-sun" id="HOM-VC-001-o1"/>
                         <outlet property="temperatureTitleLabel" destination="HOM-VC-001-temp-title" id="HOM-VC-001-o4"/>
                         <outlet property="temperatureValueLabel" destination="HOM-VC-001-temp-value" id="HOM-VC-001-o5"/>
