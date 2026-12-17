@@ -25,6 +25,7 @@ final class CourseDirections {
     private struct Result {
         let minutes: Int
         let path: MKPolyline?
+        var bus: ODsayBus?
         let fetched = Date()
     }
 
@@ -32,29 +33,40 @@ final class CourseDirections {
     private var legs: [Int: Leg] = [:]
     private var task: Task<Void, Never>?
     private var current: MKDirections?
+    private var busRequest: Task<ODsayBus?, Never>?
     var loading: Bool { task != nil }
     var minutes: [Int: Int] { legs.compactMapValues { cache[$0]?.minutes } }
+
+    func bus(at index: Int) -> ODsayBus? { legs[index].flatMap { cache[$0]?.bus } }
+    var usesODsay: Bool { legs.values.contains { cache[$0]?.bus != nil } }
 
     var summary: String {
         if legs.isEmpty { return "첫 장소에서 시작" }
         if loading { return "경로 조회 중 · 임시 추정" }
+        if usesODsay {
+            let complete = legs.values.allSatisfy { cache[$0]?.bus?.lines.isEmpty == false }
+            return complete ? "버스 노선 · 점선은 도보 추정" : "버스 · 점선은 직선 표시"
+        }
         if minutes.count < legs.count { return "점선 구간은 직선거리 추정" }
         if legs.values.first?.transport == "버스" { return "대중교통 시간 · 직선 표시" }
         return "지도 경로 기준"
     }
 
     var lines: [MKPolyline] {
-        legs.sorted { $0.key < $1.key }.map { _, leg in
-            if let path = cache[leg]?.path { return path }
+        legs.sorted { $0.key < $1.key }.flatMap { _, leg -> [MKPolyline] in
+            if let lines = cache[leg]?.bus?.lines, !lines.isEmpty { return lines }
+            if let path = cache[leg]?.path { return [path] }
             let line = MKPolyline(coordinates: [leg.from.location.coordinate, leg.to.location.coordinate], count: 2)
             line.subtitle = "직선"
-            return line
+            return [line]
         }
     }
 
     func cancel() {
         task?.cancel()
         task = nil
+        busRequest?.cancel()
+        busRequest = nil
         current?.cancel()
         current = nil
     }
@@ -80,10 +92,23 @@ final class CourseDirections {
             let timeout = Task { [weak self] in
                 do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
                 self?.current?.cancel()
+                self?.busRequest?.cancel()
             }
             defer { timeout.cancel() }
             for leg in pending where ContinuousClock.now < deadline {
                 guard !Task.isCancelled else { return }
+                if leg.transport == "버스" {
+                    let lookup = Task { await ODsayBus.route(from: leg.from, to: leg.to) }
+                    self?.busRequest = lookup
+                    let bus = await lookup.value
+                    guard !Task.isCancelled else { return }
+                    self?.busRequest = nil
+                    if let bus {
+                        self?.cache[leg] = Result(minutes: bus.minutes, path: nil, bus: bus)
+                        continue
+                    }
+                    if ContinuousClock.now >= deadline { break }
+                }
                 let directions = MKDirections(request: leg.request)
                 self?.current = directions
                 let result: Result?
@@ -109,5 +134,8 @@ final class CourseDirections {
         }
     }
 
-    deinit { task?.cancel() }
+    deinit {
+        task?.cancel()
+        busRequest?.cancel()
+    }
 }

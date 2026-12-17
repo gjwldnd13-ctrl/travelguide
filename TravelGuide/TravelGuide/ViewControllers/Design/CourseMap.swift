@@ -24,6 +24,11 @@ final class CourseStopPin: MKPointAnnotation {
 final class CourseMapDelegate: NSObject, MKMapViewDelegate {
     static let shared = CourseMapDelegate()
 
+    static func busColor(_ ride: Int) -> UIColor {
+        let colors: [UInt32] = [0x1463B8, 0xAC420A, 0x027660, 0x7736B5]
+        return UIColor(hex: colors[ride % colors.count])
+    }
+
     func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
         guard let pin = annotation as? CourseStopPin else { return nil }
         let view = MKAnnotationView(annotation: pin, reuseIdentifier: nil)
@@ -62,7 +67,7 @@ final class CourseMapDelegate: NSObject, MKMapViewDelegate {
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
         guard let polyline = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
         let renderer = MKPolylineRenderer(polyline: polyline)
-        renderer.strokeColor = .systemBlue
+        renderer.strokeColor = (polyline as? BusLine).map { Self.busColor($0.ride) } ?? .systemBlue
         renderer.lineWidth = 4
         if polyline.subtitle == "직선" { renderer.lineDashPattern = [6, 5] }
         return renderer
@@ -88,6 +93,7 @@ extension MKMapView {
             start.title = "출발지"
             addAnnotation(start)
         }
+        addAnnotations(lines.compactMap { ($0 as? BusLine)?.transfer })
         addOverlays(lines)
         recenterOnCourse(animated: places.count > 1)
     }
