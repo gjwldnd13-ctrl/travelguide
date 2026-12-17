@@ -137,7 +137,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         guard let planBar else { return }
         planBar.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for key in ["A", "B"] {
-            let button = OptionButton(title: "플랜 \(key)", palette: .cool, height: 38)
+            let button = OptionButton(title: "플랜 \(key)", palette: .cool, role: .plan, height: 38)
             button.isSelected = plan == key
             button.addAction(UIAction { [weak self] _ in self?.selectPlan(key) }, for: .touchUpInside)
             planBar.addArrangedSubview(button)
@@ -370,7 +370,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     private func planSegment() -> UIView {
         let buttons = ["A", "B"].map { key in
-            let button = OptionButton(title: "플랜 \(key)", palette: palette, height: 44)
+            let button = OptionButton(title: "플랜 \(key)", palette: palette, role: .plan, height: 44)
             button.isSelected = plan == key
             button.addAction(UIAction { [weak self] _ in self?.selectPlan(key) }, for: .touchUpInside)
             return button
@@ -446,14 +446,26 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         box.layer.cornerRadius = 12
         box.layer.borderWidth = 1
         box.layer.borderColor = palette.line.cgColor
-        let credit = directions.usesODsay ? "\npowered by www.ODsay.com" : ""
-        let label = JejuUI.label("\(transport) · 이동 약 \(travelMinutes)분\n\(directions.summary)\(credit)", size: 15, weight: .heavy, color: palette.ink, lines: 0)
-        box.addSubview(label)
+        let duration = JejuUI.label("\(transport) · 이동 약 \(travelMinutes)분", size: 15, weight: .heavy, color: palette.ink)
+        let summary = JejuUI.label(directions.summary, size: 13, weight: .semibold, color: UIColor(hex: 0x284FA3))
+        summary.textAlignment = .right
+        for label in [duration, summary] {
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.7
+        }
+        let row = JejuUI.stack(.horizontal, spacing: 8, [duration, summary])
+        row.alignment = .firstBaseline
+        row.distribution = .fillProportionally
+        let content = JejuUI.stack(.vertical, spacing: 4, [row])
+        if directions.usesODsay {
+            content.addArrangedSubview(JejuUI.label("powered by www.ODsay.com", size: 12, color: palette.muted))
+        }
+        box.addSubview(content)
         NSLayoutConstraint.activate([
-            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
-            label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
-            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
-            label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
+            content.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
+            content.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
+            content.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
+            content.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
         ])
         return box
     }

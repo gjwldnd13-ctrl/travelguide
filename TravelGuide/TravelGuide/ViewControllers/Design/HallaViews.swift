@@ -29,6 +29,23 @@ enum HallaUI {
         return box
     }
 
+    /// 목록에서는 출발 예정 시각을 기준으로 통제 시각까지의 여유를 표시한다.
+    static func courseStatus(_ planner: HallaPlanner, course: HallaCourse) -> (text: String, tone: Tone) {
+        let entry = planner.entry(for: course)
+        let gate = course.checkpointName.map { "\($0) 통과" } ?? "입산"
+        let deadline = "\(gate) 마감 \(entry.gate)"
+        if entry.early { return ("입산 시작 전 · \(course.access.opensAt)부터 입산", .closed) }
+        if entry.afterCutoff { return ("\(deadline) · 마감 후 도착 예정", .closed) }
+        if entry.lateDescent, let point = course.descent {
+            let cutoff = course.descentTime(point, in: course.season(on: planner.date))
+            return ("\(point.name) 하산 마감 \(cutoff) · 마감 후 도착 예정", .tight)
+        }
+        guard let left = entry.left else { return (deadline + " · 도착 시각 확인 필요", .tight) }
+        if left == 0 { return (deadline + " · 마감 시각 도착 예정", .tight) }
+        let margin = "\(deadline) · \(HallaPlanner.duration(left)) 여유"
+        return left <= 60 ? (margin, .tight) : ("✓ " + margin, .ok)
+    }
+
     /// 선택한 출발 시각을 카탈로그의 계절별 통제 시각과 비교한다.
     static func entryBanners(_ planner: HallaPlanner, course: HallaCourse) -> UIView {
         let entry = planner.entry(for: course)
@@ -57,37 +74,6 @@ enum HallaUI {
         }
         return JejuUI.stack(.vertical, spacing: 6, lines.map { banner($0.0, tone: $0.1) })
     }
-
-    /// 코스의 표시용 태그(코스 종류, 편도 거리, 왕복 시간, 예약 여부).
-    /// 목록 카드는 자리가 좁아서 코스 종류를 뺀다(`includesType: false`).
-    static func tags(for course: HallaCourse, includesType: Bool = true) -> UIView {
-        let reservation = course.requiresReservation ? "예약 필수" : "예약 불필요"
-        let items = (includesType ? [course.type] : []) + [reservation]
-        let tags = items.map { item -> PaddedLabel in
-            let tag = PaddedLabel(text: item, size: 12, weight: .heavy, color: UIColor(hex: 0x5A4E57),
-                                 background: UIColor(hex: 0xEFE8DF))
-            tag.allowShrink()
-            return tag
-        }
-        let spacer = UIView()
-        spacer.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
-        let row = JejuUI.stack(.horizontal, spacing: 6, tags + [spacer])
-        row.alignment = .center
-        let duration = JejuUI.label(course.durationSummary, size: 12, color: UIColor(hex: 0x5A4E57), lines: 0)
-        return JejuUI.stack(.vertical, spacing: 5, [row, duration])
-    }
-
-    static func sectionDifficulty(for course: HallaCourse, palette: FlowPalette) -> UIView? {
-        let names = ["A": "어려움", "B": "보통", "C": "쉬움"]
-        let rows = course.difficultySections.compactMap { section -> UIView? in
-            guard let name = names[section.difficulty] else { return nil }
-            return JejuUI.label("\(section.from) → \(section.to) · \(section.difficulty) \(name)",
-                                size: 13, color: palette.ink, lines: 0)
-        }
-        guard !rows.isEmpty else { return nil }
-        let title = JejuUI.label("공식 구간 난이도", size: 15, weight: .heavy, color: palette.ink)
-        return JejuUI.stack(.vertical, spacing: 5, [title] + rows)
-    }
 }
 
 extension HallaCourse {
@@ -97,73 +83,125 @@ extension HallaCourse {
     }
 }
 
-/// 코스 카드를 눌렀을 때 뜨는 미리보기. 지도와 설명을 보고 이 코스로 고를 수 있다.
+/// 코스 카드를 눌렀을 때 뜨는 미리보기. 코스를 선택하거나 현재 일정과 함께 저장한다.
 final class HallaCoursePreviewViewController: UIViewController {
     private let course: HallaCourse
     private let planner: HallaPlanner
     private let palette: FlowPalette
-    private let isChosen: Bool
     private let onChoose: () -> Void
 
-    init(course: HallaCourse, planner: HallaPlanner, palette: FlowPalette, isChosen: Bool, onChoose: @escaping () -> Void) {
+    private let record: SavedCourse
+    private let onSave: () -> Void
+    private var photoTask: Task<Void, Never>?
+
+    @IBOutlet private weak var panel: UIView!
+    @IBOutlet private weak var heading: UILabel!
+    @IBOutlet private weak var closeButton: UIButton!
+    @IBOutlet private weak var photo: UIImageView!
+    @IBOutlet private weak var facts: UILabel!
+    @IBOutlet private weak var reservation: UILabel!
+    @IBOutlet private weak var guide: UIStackView!
+    @IBOutlet private weak var guideText: UILabel!
+    @IBOutlet private weak var saveButton: UIButton!
+    @IBOutlet private weak var details: UIStackView!
+    @IBOutlet private weak var chooseButton: UIButton!
+
+    init?(coder: NSCoder, course: HallaCourse, planner: HallaPlanner, palette: FlowPalette,
+          record: SavedCourse, onSave: @escaping () -> Void, onChoose: @escaping () -> Void) {
         self.course = course
         self.planner = planner
         self.palette = palette
-        self.isChosen = isChosen
+        self.record = record
+        self.onSave = onSave
         self.onChoose = onChoose
-        super.init(nibName: nil, bundle: nil)
-        modalPresentationStyle = .pageSheet
-        sheetPresentationController?.detents = [.large()]
-        sheetPresentationController?.prefersGrabberVisible = true
+        super.init(coder: coder)
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    required init?(coder: NSCoder) { fatalError("Use the course preview initializer") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = palette.sheet
+        panel.backgroundColor = palette.sheet
+        panel.layer.cornerRadius = 24
+        heading.text = course.name
+        heading.textColor = palette.ink
+        closeButton.tintColor = palette.ink
+        closeButton.layer.cornerRadius = 22
+        closeButton.layer.borderWidth = 1
+        closeButton.layer.borderColor = palette.line.cgColor
+        closeButton.accessibilityLabel = "닫기"
+        closeButton.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
+        let feature = course.feature
+        photoTask = TravelBackground.showMood([feature.photo], in: photo, fallback: feature.fallback)
+        photo.accessibilityLabel = "한라산 등산 테마 예시 이미지"
+        photo.layer.cornerRadius = 16
+        facts.text = course.type + " · " + course.durationSummary
+        facts.textColor = palette.ink
+        reservation.text = course.requiresReservation ? "예약 필수" : "예약 불필요"
+        reservation.textColor = palette.accent
+        reservation.backgroundColor = UIColor(hex: 0xE6EBFF)
+        reservation.layer.cornerRadius = 9
+        reservation.clipsToBounds = true
+        details.insertArrangedSubview(HallaUI.entryBanners(planner, course: course),
+                                       at: details.arrangedSubviews.count - 1)
+        guide.backgroundColor = UIColor(hex: 0xEAECFF)
+        guide.layer.cornerRadius = 14
+        guideText.textColor = UIColor(hex: 0x41476B)
+        guideText.attributedText = courseGuide()
 
-        let title = JejuUI.label(course.name, size: 24, weight: .heavy, color: palette.ink, lines: 0)
-        let map = CourseMapView()
-        map.showStops(course.mapStops)
-        map.layer.cornerRadius = 18
-        map.clipsToBounds = true
-        map.heightAnchor.constraint(equalToConstant: 200).isActive = true
-        let credit = JejuUI.label(course.mapCredit, size: 12, color: palette.muted, lines: 0)
-        let summary = JejuUI.label(course.summary, size: 15, color: palette.ink, lines: 0)
-
-        var config = UIButton.Configuration.filled()
-        config.baseBackgroundColor = palette.cta
-        config.baseForegroundColor = palette.ctaText
-        config.cornerStyle = .large
-        config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 18, bottom: 14, trailing: 18)
-        var text = AttributedString(isChosen ? "선택된 코스" : "이 코스로 선택")
-        text.font = .systemFont(ofSize: 17, weight: .heavy)
-        config.attributedTitle = text
-        let choose = UIButton(configuration: config)
-        choose.isEnabled = !isChosen
-        choose.addAction(UIAction { [weak self] _ in
-            self?.dismiss(animated: true) { self?.onChoose() }
+        JejuUI.stylePlaceButton(chooseButton, title: "이 코스로 가기", primary: true, symbol: "arrow.right")
+        chooseButton.accessibilityHint = "이 탐방로를 현재 코스로 선택합니다."
+        updateSaveButton()
+        saveButton.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            SavedCourses.save(record, from: self) { [weak self] in
+                self?.updateSaveButton()
+                self?.onSave()
+                UIAccessibility.post(notification: .announcement, argument: "코스를 저장했어요")
+            }
         }, for: .touchUpInside)
+        chooseButton.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            dismiss(animated: true, completion: onChoose)
+        }, for: .touchUpInside)
+    }
 
-        var rows: [UIView] = [title, map, credit, summary, HallaUI.tags(for: course), HallaUI.entryBanners(planner, course: course)]
-        if let difficulty = HallaUI.sectionDifficulty(for: course, palette: palette) { rows.append(difficulty) }
-        rows.append(choose)
-        let stack = JejuUI.stack(.vertical, spacing: 12, rows)
-        let scroll = UIScrollView()
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.addSubview(stack)
-        view.addSubview(scroll)
-        NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.topAnchor, constant: 24),
-            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16),
-            stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -20),
-        ])
+    private func courseGuide() -> NSAttributedString {
+        let route = planner.stages(for: course).dropLast().map(\.name).joined(separator: " → ")
+        let season = course.season(on: planner.date)
+        let deadline = course.checkpointName.map { "\($0) 통과 마감" } ?? "입산 마감"
+        let booking = course.requiresReservation
+            ? "한라산탐방 예약시스템에서 미리 예약하고 당일 통제 여부를 확인해 주세요."
+            : "예약 없이 이용할 수 있어요. 출발 전 한라산탐방 예약시스템에서 당일 통제 여부를 확인해 주세요."
+        let rows = [
+            ("탐방 경로", route),
+            ("출발지", course.place.address),
+            ("\(season.name) 입산", "\(course.access.opensAt)부터 입산 · \(deadline) \(course.cutoff(in: season))"),
+            ("이용 안내", booking)
+        ]
+        let result = NSMutableAttributedString(string: "")
+        for (title, value) in rows {
+            if result.length > 0 { result.append(NSAttributedString(string: "\n")) }
+            result.append(NSAttributedString(string: title + "  ", attributes: [.font: UIFont.boldSystemFont(ofSize: 13)]))
+            result.append(NSAttributedString(string: value, attributes: [.font: UIFont.systemFont(ofSize: 13)]))
+        }
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 3
+        style.paragraphSpacing = 6
+        result.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: result.length))
+        return result
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        photoTask?.cancel()
+    }
+
+    private func updateSaveButton() {
+        let saved = SavedCourses.match(record) != nil
+        JejuUI.stylePlaceButton(saveButton, title: saved ? "저장됨" : "저장", primary: false, symbol: "heart.fill")
+        saveButton.configuration?.baseForegroundColor = UIColor(light: UIColor(hex: 0xB43C35), dark: UIColor(hex: 0xFF958D))
+        saveButton.isEnabled = !saved
     }
 }
 
@@ -186,59 +224,25 @@ enum HallaExtras {
         guard let entry = PlaceEntry.find(key) else { return nil }
         return HallaExtra(title: entry.title, label: entry.filter, image: entry.image)
     }
-
-    /// 숙박·식당·편의점은 사진이 없어서 종류별 아이콘 타일로 대신한다.
-    private static func spec(for type: String) -> (symbol: String, color: UInt32) {
-        switch type {
-        case "숙박": ("bed.double.fill", 0x5B7DB1)
-        case "식당": ("fork.knife", 0xD9774A)
-        default: ("cart.fill", 0x4E9A6B)
-        }
-    }
-
-    static func tileColor(for type: String) -> UIColor { UIColor(hex: spec(for: type).color) }
-
-    static func tile(for type: String) -> UIImage? {
-        let spec = spec(for: type)
-        let size = CGSize(width: 128, height: 104)
-        return UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(hex: spec.color).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-            let config = UIImage.SymbolConfiguration(pointSize: 44, weight: .bold)
-            guard let symbol = UIImage(systemName: spec.symbol, withConfiguration: config)?
-                .withTintColor(.white, renderingMode: .alwaysOriginal) else { return }
-            symbol.draw(at: CGPoint(x: (size.width - symbol.size.width) / 2, y: (size.height - symbol.size.height) / 2))
-        }
-    }
-
 }
 
-struct FacilityDetail {
+/// 한라산 추천 장소와 주변 시설에 공통으로 쓰는 산행 전후 편집 동작.
+struct HallaPlaceAction {
     enum Position { case before, after }
-    let course: HallaCourse
-    let item: HallaFacility
     let current: Position?
     let onChange: (Position?) -> Void
 }
 
 extension RecommendationViewController {
-    static func make(facility: FacilityDetail) -> RecommendationViewController {
-        let sheet: RecommendationViewController = UIStoryboard(name: "Discover", bundle: nil)
-            .instantiateViewController(identifier: "recommendation")
-        sheet.facility = facility
-        sheet.modalPresentationStyle = .formSheet
-        return sheet
-    }
-
-    func choosePosition(for facility: FacilityDetail) {
-        func finish(_ position: FacilityDetail.Position?) {
-            dismiss(animated: true) { facility.onChange(position) }
+    func choosePosition(for place: Place, action: HallaPlaceAction) {
+        func finish(_ position: HallaPlaceAction.Position?) {
+            dismiss(animated: true) { action.onChange(position) }
         }
-        if facility.current != nil {
+        if action.current != nil {
             finish(nil)
             return
         }
-        let choice = UIAlertController(title: "코스에 담기", message: facility.item.place.name, preferredStyle: .alert)
+        let choice = UIAlertController(title: "코스에 담기", message: place.name, preferredStyle: .alert)
         choice.addAction(UIAlertAction(title: "산행 전", style: .default) { _ in finish(.before) })
         choice.addAction(UIAlertAction(title: "하산 후", style: .default) { _ in finish(.after) })
         choice.addAction(UIAlertAction(title: "취소", style: .cancel))

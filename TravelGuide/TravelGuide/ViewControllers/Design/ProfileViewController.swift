@@ -8,9 +8,6 @@ final class ProfileViewController: PageViewController {
 
     override var pagePalette: PagePalette { .adaptive }
 
-    private var chipOn: UIColor { UIColor(light: UIColor(hex: 0x3049D8), dark: UIColor(hex: 0x4A63EA)) }
-    private var chipOff: UIColor { UIColor(light: UIColor(hex: 0xF2EBE3), dark: UIColor(hex: 0x2A3D49)) }
-
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
         guard segue.identifier == Self.onboardingSegue,
@@ -51,12 +48,11 @@ final class ProfileViewController: PageViewController {
         return line
     }
 
-    /// 눌러서 고르는 칩. 고른 칩은 파랑 바탕에 흰 글자.
+    /// 여행 조건을 설정하는 필터.
     private func chipButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> UIButton {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
-        config.baseBackgroundColor = selected ? chipOn : chipOff
-        config.baseForegroundColor = selected ? .white : pagePalette.ink
+        ControlColors.styleFilter(&config, selected: selected)
         config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
         var text = AttributedString(title)
         text.font = .systemFont(ofSize: 13, weight: .heavy)
@@ -71,8 +67,7 @@ final class ProfileViewController: PageViewController {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
         config.titleLineBreakMode = .byTruncatingTail
-        config.baseBackgroundColor = chipOff
-        config.baseForegroundColor = pagePalette.ink
+        ControlColors.styleFilter(&config, selected: false)
         config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
         var text = AttributedString(title)
         text.font = .systemFont(ofSize: 13, weight: .heavy)
@@ -153,7 +148,7 @@ final class ProfileViewController: PageViewController {
 
         let next = JejuUI.label("다음 취향 확인 · \(OnboardingStore.nextCheckText)", size: 13, weight: .heavy, color: pagePalette.accent, lines: 0)
         let nextBox = cardContainer(next, padding: 10, radius: 10)
-        nextBox.backgroundColor = UIColor(light: UIColor(hex: 0xFFE4EC), dark: UIColor(hex: 0x482838))
+        nextBox.backgroundColor = ControlColors.filter
         nextBox.layer.borderWidth = 0
         views.append(nextBox)
 

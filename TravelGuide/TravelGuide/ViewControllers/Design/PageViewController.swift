@@ -16,7 +16,7 @@ struct PagePalette {
     static let cream = PagePalette(
         background: UIColor(hex: 0xF6F0E6), card: UIColor(hex: 0xFCF7F0), ink: UIColor(hex: 0x231F2B),
         muted: UIColor(hex: 0x6E626B), line: UIColor(hex: 0xE5D9C8), accent: UIColor(hex: 0x3049D8),
-        highlight: UIColor(hex: 0xF2761E), cta: UIColor(hex: 0xB84A14))
+        highlight: UIColor(hex: 0xF2761E), cta: ControlColors.action)
 
     /// 화면설계서 v1.0의 색 체계. 라이트는 크림, 다크는 청록 네이비이고 앱 설정에 따라 바뀐다.
     static let adaptive = PagePalette(
@@ -27,13 +27,12 @@ struct PagePalette {
         line: UIColor(light: UIColor(hex: 0xE5D9C8), dark: UIColor(hex: 0x455861)),
         accent: UIColor(light: UIColor(hex: 0x3049D8), dark: UIColor(hex: 0x8B9DFF)),
         highlight: UIColor(light: UIColor(hex: 0xF2761E), dark: UIColor(hex: 0xFFAB6E)),
-        cta: UIColor(light: UIColor(hex: 0xFF9F66), dark: UIColor(hex: 0xFFAB6E)),
-        ctaInk: UIColor(light: UIColor(hex: 0x2B1A0D), dark: UIColor(hex: 0x2B1A0D)))
+        cta: ControlColors.action)
 
     static let sky = PagePalette(
         background: UIColor(hex: 0xE9F4F7), card: UIColor(hex: 0xFFFDF5), ink: UIColor(hex: 0x17323B),
         muted: UIColor(hex: 0x4F6470), line: UIColor(hex: 0xBFD3D9), accent: UIColor(hex: 0x3049D8),
-        highlight: UIColor(hex: 0xF2761E), cta: UIColor(hex: 0xB84A14))
+        highlight: UIColor(hex: 0xF2761E), cta: ControlColors.action)
 }
 
 /// 위에 머리글(뒤로 가기, 로고)이 있고 아래가 스크롤되는 일반 페이지의 뼈대.

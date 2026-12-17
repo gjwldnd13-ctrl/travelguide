@@ -1,10 +1,22 @@
 import UIKit
 
 extension Place {
+    // 같은 장소는 목록과 상세에서 같은 대표 사진을 쓴다.
+    func facilityArt(for category: String) -> String? {
+        let variant = id.utf8.reduce(0) { $0 + Int($1) } % 2 + 1
+        switch category {
+        case "lodging": return "Jeju-lodging-\(variant)"
+        case "restaurant": return "Jeju-food-\(variant)"
+        case "convenienceStore": return "Jeju-facility-1"
+        default: return nil
+        }
+    }
+
     /// 장소 사진을 불러오기 전이나 사진이 없을 때 표시할 분류별 이미지.
     var art: String {
+        if let facility = facilityArt(for: category) { return facility }
         switch category {
-        case "restaurant", "market": return "ArtFood"
+        case "market": return "ArtFood"
         case "cafe": return "ArtCafe"
         case "museum": return "ArtGallery"
         case "beach", "touristAttraction": return "ArtCoast"
@@ -66,10 +78,11 @@ enum PlacePhoto {
 
     @discardableResult
     static func show(_ place: Place, in view: UIImageView, seed: Int = 0,
-                     onActual: (() -> Void)? = nil) -> Task<Void, Never>? {
+                     category: String? = nil, onActual: (() -> Void)? = nil) -> Task<Void, Never>? {
         let actual = actualURL(place)
-        let candidates = [actual].compactMap { $0 } + themeURLs(place, seed: seed)
-        view.image = place.image
+        let bundled = place.facilityArt(for: category ?? place.category).flatMap { UIImage(named: $0) }
+        let candidates = [actual].compactMap { $0 } + (bundled == nil ? themeURLs(place, seed: seed) : [])
+        view.image = bundled ?? place.image
         view.accessibilityLabel = "분류 예시 이미지"
         guard !candidates.isEmpty else { return nil }
         return Task { [weak view] in

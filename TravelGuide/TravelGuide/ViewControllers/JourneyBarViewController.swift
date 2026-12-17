@@ -43,20 +43,20 @@ final class JourneyBarViewController: UIViewController {
     func update(selectedIndex: Int) {
         self.selectedIndex = selectedIndex
         guard isViewLoaded else { return }
-        let normal = sheetPalette?.ink ?? UIColor(hex: 0x6B636A)
-        let selected = sheetPalette?.ink ?? UIColor(hex: 0x3049D8)
-        let selectedBackground = sheetPalette?.selected ?? UIColor(hex: 0xEEF0FE)
+        let normal = sheetPalette?.muted ?? UIColor(hex: 0x6B636A)
+        let selected = ControlColors.action
+        let selectedBackground = ControlColors.navigation
         for button in tabButtons {
             let isCurrent = button.tag == selectedIndex
             var config = button.configuration ?? .plain()
-            config.image = UIImage(systemName: Self.symbols[button.tag])
+            config.image = UIImage(systemName: Self.symbols[button.tag] + (isCurrent ? ".fill" : ""))
             config.baseForegroundColor = isCurrent ? selected : normal
             config.background.backgroundColor = isCurrent ? selectedBackground : .clear
             config.background.cornerRadius = 9
-            config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 20, weight: .regular)
+            config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 20, weight: isCurrent ? .bold : .regular)
             config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
                 var attributes = attributes
-                attributes.font = .systemFont(ofSize: 11, weight: .heavy)
+                attributes.font = .systemFont(ofSize: 11, weight: isCurrent ? .heavy : .medium)
                 return attributes
             }
             button.configuration = config
