@@ -1,10 +1,17 @@
 import CoreLocation
 import UIKit
 
-/// 첫 실행과 마이에서 다시 여는 온보딩에만 세로 방향을 적용한다.
+/// 마이에서 다시 열어도 기기별 화면 방향을 유지한다.
 final class OnboardingNavigationController: UINavigationController {
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
-    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation { .portrait }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        traitCollection.userInterfaceIdiom == .pad ? .landscape : .portrait
+    }
+
+    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
+        guard traitCollection.userInterfaceIdiom == .pad else { return .portrait }
+        let orientation = presentingViewController?.viewIfLoaded?.window?.windowScene?.effectiveGeometry.interfaceOrientation
+        return orientation == .landscapeLeft ? .landscapeLeft : .landscapeRight
+    }
 }
 
 /// 첫 실행(또는 24시간 뒤)에 보여 주는 대화형 온보딩(화면설계서 SC-01).
