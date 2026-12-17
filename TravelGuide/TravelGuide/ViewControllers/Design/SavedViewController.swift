@@ -381,13 +381,41 @@ final class SavedViewController: PageViewController {
         }
     }
 
+    // 저장본과 산행 전후 장소까지 일치하는 편집본만 정리한다. 같은 코스의 복사본이 남아 있으면 유지한다.
+    private func clearMatchingHallaDraft(_ item: SavedCourse) -> HallaSaved? {
+        guard let hike = item.halla,
+              HallaSelection.pickedCourseID == hike.courseID,
+              HallaSelection.startHour == hike.startHour,
+              (item.departureMinutes ?? hike.startHour * 60) == hike.startHour * 60,
+              HallaSelection.before == hike.before, HallaSelection.after == hike.after,
+              !store.courses.contains(where: { $0.matchesRoute(item) }) else { return nil }
+
+        HallaSelection.before = []
+        HallaSelection.after = []
+        return hike
+    }
+
     private func delete(_ item: SavedCourse) {
         store.removeCourse(item)
+        guard store.errorMessage == nil, !store.courses.contains(where: { $0.key == item.key }) else {
+            notify("삭제하지 못했어요")
+            return
+        }
+        let cleared = clearMatchingHallaDraft(item)
         reload()
-        if store.errorMessage != nil { notify("삭제하지 못했어요"); return }
         notify("삭제했어요 ·") { [weak self] in
             guard let self else { return }
-            if !self.store.saveCourse(item, restoring: true) { self.notify("복원하지 못했어요") }
+            guard self.store.saveCourse(item, restoring: true) else {
+                self.notify("복원하지 못했어요")
+                return
+            }
+            // 되돌리기 전에 다른 산행을 선택하거나 장소를 새로 담았다면 덮어쓰지 않는다.
+            if let cleared, HallaSelection.pickedCourseID == cleared.courseID,
+               HallaSelection.startHour == cleared.startHour,
+               HallaSelection.before.isEmpty, HallaSelection.after.isEmpty {
+                HallaSelection.before = cleared.before
+                HallaSelection.after = cleared.after
+            }
             self.expanded = item.key
         }
     }
