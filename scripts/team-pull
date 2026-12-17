@@ -67,16 +67,18 @@ def baseline_conflicts(path, contents):
     for key, value in settings(path, contents):
         if key in {"TARGETED_DEVICE_FAMILY", "UIDeviceFamily"}:
             families = re.findall(r"\d+", value)
-            if re.fullmatch(r"[\d, ]+", value) and families != ["1"]:
-                conflicts[f"`{key} = {value}` — iPhone 전용 값은 `1`입니다."] += 1
+            if re.fullmatch(r"[\d, ]+", value) and families not in (["1"], ["1", "2"]):
+                conflicts[f"`{key} = {value}` — iPhone은 `1`, iPhone·iPad는 `1,2`입니다."] += 1
         name = key[len("INFOPLIST_KEY_"):] if key.startswith("INFOPLIST_KEY_") else key
         if name in {"UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations_iPhone", "UISupportedInterfaceOrientations~iphone"}:
             orientations = set(re.findall(r"UIInterfaceOrientation\w+", value))
-            allowed = {"UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"}
-            if orientations - allowed:
-                conflicts[f"`{key}` — 세로·가로 방향 외에 {', '.join(sorted(orientations - allowed))} 항목이 있습니다."] += 1
-            elif orientations and orientations != allowed:
-                conflicts[f"`{key}` — 세로·가로(왼쪽·오른쪽) 중 {', '.join(sorted(allowed - orientations))} 항목이 빠졌습니다."] += 1
+            if orientations - {"UIInterfaceOrientationPortrait"}:
+                conflicts[f"`{key}` — iPhone은 세로 전용인데 {', '.join(sorted(orientations - {'UIInterfaceOrientationPortrait'}))} 항목이 있습니다."] += 1
+        if name in {"UISupportedInterfaceOrientations_iPad", "UISupportedInterfaceOrientations~ipad"}:
+            orientations = set(re.findall(r"UIInterfaceOrientation\w+", value))
+            missing = {"UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"} - orientations
+            if missing:
+                conflicts[f"`{key}` — iPad는 세로·가로를 지원하는데 {', '.join(sorted(missing))} 항목이 빠졌습니다."] += 1
         if name == "UIUserInterfaceStyle" and value in {"Light", "Dark"}:
             conflicts[f"`{key} = {value}` — 시스템의 라이트·다크 전환을 고정합니다."] += 1
     return conflicts
