@@ -632,7 +632,7 @@ body[data-common-ui][data-atlas-theme] .shell:is([data-screen="mood"],[data-scre
 #setup .bubble.typing i{width:6px;height:6px;border-radius:50%;background:#9a919b;animation:chat-dot 1s ease-in-out infinite}
 #setup .bubble.typing i:nth-child(2){animation-delay:.15s}
 #setup .bubble.typing i:nth-child(3){animation-delay:.3s}
-#setup .chat-replies{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:4px;animation:chat-pop .25s ease both}
+#setup .chat-replies{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:4px;animation:chat-pop .25s ease both}
 #setup .chat-reply{min-height:46px;padding:0 18px;border:1px solid #2a2630;border-radius:14px;background:var(--cream);font-size:14px;font-weight:850}
 #setup .chat-reply:first-child{border-color:var(--blue);background:var(--blue);color:#fff}
 #setup .chat-reply:disabled{opacity:.5}
@@ -900,15 +900,13 @@ li.hl-after.dragging{position:relative;z-index:5;cursor:grabbing;background:var(
 .sv-card header{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center}
 .sv-thumb{width:64px;height:64px;border-radius:12px;object-fit:cover}
 .sv-main h2{margin:0;font-size:16px;letter-spacing:-.04em}
-.sv-main p{margin:3px 0 0;font-size:12px;color:var(--journey-muted)}
-.sv-main small{display:block;margin-top:2px;font-size:11.5px;color:var(--journey-muted)}
-.sv-badge{display:inline-block;padding:2px 8px;margin-right:4px;border-radius:99px;background:#e8ebff;color:#3049d8;font-size:11px;font-weight:900}
+.sv-main p{display:flex;align-items:center;word-break:keep-all;margin:4px 0 0;font-size:12px;color:var(--journey-muted)}
+.sv-badge{flex-shrink:0;display:inline-block;padding:2px 8px;margin-right:4px;border-radius:99px;background:#e8ebff;color:#3049d8;font-size:11px;font-weight:900}
 .sv-badge.w{background:#e3f1de;color:#2f5b29}.sv-badge.h{background:#ffebdd;color:#8f3c14}
 .sv-more{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--journey-muted);font-size:20px;font-weight:900}
 .sv-menu{display:grid;margin:0;padding:4px;list-style:none;border:1px solid var(--journey-line);border-radius:12px;background:var(--journey-option)}
 .sv-menu button{width:100%;min-height:40px;padding:0 12px;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;text-align:left}
 .sv-menu .danger{color:#c0261a}
-.sv-ok{margin:0;padding:8px 10px;border-radius:10px;background:#e3f1de;color:#2f5b29;font-size:12px;font-weight:850}
 .sv-card .route-alert{margin:0}
 .sv-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sv-btns button{min-height:44px;border:1px solid var(--journey-line);border-radius:12px;background:var(--journey-option);color:inherit;font:inherit;font-weight:900}
@@ -961,7 +959,6 @@ body[data-atlas-theme="dark"] .sv-chip[aria-pressed="true"]{background:#4a63ea;b
 body[data-atlas-theme="dark"] .sv-badge{background:#26325f;color:#c7d4ff}
 body[data-atlas-theme="dark"] .sv-badge.w{background:#1f3a2c;color:#9fe0b4}
 body[data-atlas-theme="dark"] .sv-badge.h{background:#4a3020;color:#ffc9a0}
-body[data-atlas-theme="dark"] .sv-ok{background:#1f3a2c;color:#9fe0b4}
 body[data-atlas-theme="dark"] :is(.sv-card,.my2) :is(.route-alert,.my2-warn){background:#4a2420;color:#ffb4a8}
 body[data-atlas-theme="dark"] .my2-loc{color:#9fe0b4}
 body[data-atlas-theme="dark"] .my2-next{background:#482838;color:#c7d4ff}
@@ -976,7 +973,6 @@ body[data-atlas-theme="dark"] .my2-danger{border-color:#ff8a7a66;color:#ffb4a8}
 .sv-place-main{grid-template-columns:64px 1fr}
 .sv-place-main img{width:64px;height:64px}
 .sv-place-main small{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.sv-btns a.sv-link{display:grid;place-items:center;min-height:44px;border:1px solid var(--journey-line);border-radius:12px;background:var(--journey-option);color:inherit;font:inherit;font-weight:900;text-decoration:none}
 .sv-btns.three{grid-template-columns:repeat(3,1fr)}
 .sv-btns.three button,.sv-btns.three a{font-size:12.5px}
 .my2-h{margin:8px 0 -2px;font-size:16px;font-weight:900;letter-spacing:-.04em}
@@ -992,7 +988,6 @@ body[data-atlas-theme="dark"] .my2-danger{border-color:#ff8a7a66;color:#ffb4a8}
 .my2-reset{width:100%;border:0;border-bottom:1px solid var(--journey-line);background:none;color:#c0261a;font:inherit}
 .my2-reset small{color:inherit;font-size:20px}
 body[data-atlas-theme="dark"] .my2-reset{color:#ffb4a8}
-body[data-atlas-theme="dark"] .sv-btns a.sv-link{background:#1d303c}
 .notice-undo{padding:0 0 0 8px;background:none;color:#ffb88a;text-decoration:underline}
 .sv-card header{grid-template-columns:1fr auto}
 .sv-head{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
@@ -1006,7 +1001,7 @@ body[data-atlas-theme="light"] .sv-card.open{box-shadow:0 0 0 2px #3049d822,0 10
 body[data-atlas-theme="light"] .sv-tabs{border:0;background:#e9dcc8;box-shadow:inset 0 1px 3px #5b3a1a26}
 body[data-atlas-theme="light"] .sv-tabs button{border:0}
 body[data-atlas-theme="light"] .sv-tabs button[aria-pressed="true"]{border:0;background:#fffdf8;box-shadow:0 2px 6px #5b3a1a2e}
-body[data-atlas-theme="light"] :is(.sv-btns button,.sv-btns a.sv-link){border:0;background:#efe6d8}
+body[data-atlas-theme="light"] .sv-btns button{border:0;background:#efe6d8}
 body[data-atlas-theme="light"] .sv-btns .sv-go{background:#ff9f66}
 body[data-atlas-theme="light"] .sv-menu{border:0;background:#f3eadc;box-shadow:0 4px 14px #5b3a1a1f}
 body[data-atlas-theme="light"] .sv-circle-img{border:0;box-shadow:0 6px 18px #5b3a1a2e}
@@ -1088,7 +1083,7 @@ body[data-atlas-theme="dark"] .journey-embed{
 .reference-panel .route-waypoints.route-edit-list li.wp-row.warn{border-color:#e5392b;box-shadow:inset 3px 0 0 #e5392b}
 .reference-panel .route-edit-list li.wp-row.warn .index{background:#e5392b;color:#fff;border-color:#e5392b}
 .reference-panel .route-edit-list li.wp-row.warn strong{color:#d0382a}
-.reference-panel .route-waypoints.route-edit-list li.wp-row[data-stop-id]{grid-template-columns:22px minmax(0,1fr) 28px 36px}
+.reference-panel .route-waypoints.route-edit-list li.wp-row[data-stop-id]{grid-template-columns:28px 22px minmax(0,1fr) 36px}
 .reference-panel .route-waypoints.route-edit-list button.wp-grip{display:grid;place-items:center;width:28px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;font-size:20px;line-height:1;opacity:.55;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .reference-panel .route-waypoints.route-edit-list button.wp-grip:hover,.reference-panel .route-waypoints.route-edit-list button.wp-grip:focus-visible{opacity:1;background:var(--ref-line)}
 .reference-panel .route-waypoints.route-edit-list button.wp-grip:disabled{opacity:.2;cursor:default}
@@ -1160,7 +1155,7 @@ dialog.dc-modal h2{margin:0;font-size:16px;letter-spacing:-.04em}
 .dc-modal-img{display:block;width:100%;height:190px;margin:12px 0;border-radius:16px;object-fit:cover}
 .dc-modal-text{margin:0 0 12px;font-size:13px;line-height:1.6;color:#4b4350}
 .dc-mini{margin:14px 0;padding:12px;border-radius:12px;background:#e8ebff;color:#3b4678;font-size:11px;line-height:1.5}
-.dc-modal-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.dc-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dc-modal-actions button{min-height:48px;border:1px solid #3049d8;border-radius:13px;background:#3049d8;color:#fff;font-size:13px;font-weight:850}
 .dc-modal-actions button.outline{background:#ece6df;border-color:#ece6df;color:#231f2b}
 .saved-sub{margin:24px 0 10px;font-size:1.25rem;font-weight:900;letter-spacing:-.05em}
@@ -1216,9 +1211,7 @@ body[data-atlas-theme="dark"] .av-page{--av-moss:#8b9dff;--av-sea:#1f2c3a;--av-l
 .av-card dt{color:var(--av-sub)}
 .av-card dd{margin:0;font-weight:600}
 .av-link{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--av-moss)}
-.av-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .av-go{display:flex;align-items:center;justify-content:center;text-decoration:none}
-.av-go.line{background:transparent;color:var(--av-ink);border:1.5px solid var(--av-ink)}
 .av-note{margin:0;text-align:center;font-size:12px;color:var(--av-sub)}
 .dc-empty{padding:30px 18px;border:1px dashed var(--journey-line);border-radius:18px;text-align:center;font-size:13px;line-height:1.6;color:var(--journey-muted)}
 .dc-micro{margin:17px 0 0;font-size:10.5px;color:var(--journey-muted)}
@@ -1320,7 +1313,7 @@ const I18N_ROWS = [
 ["여행코스 만들기","Create a travel course","旅行コースを作る"],["코스 저장","Save course","コースを保存"],["코스 저장됨","Course saved","コース保存済み"],["코스 옵션","Course options","コースオプション"],["코스 보기","View course","コースを見る"],["코스 보기 ›","View course ›","コースを見る ›"],
 ["저장한 코스","Saved courses","保存したコース"],["저장한 코스 보기","View saved courses","保存したコースを見る"],["저장 목록","Saved list","保存リスト"],["저장한 코스가 없어요.","You have no saved courses.","保存したコースはありません。"],
 ["코스를 저장했어요.","Course saved.","コースを保存しました。"],["이미 저장한 코스예요.","This course is already saved.","すでに保存したコースです。"],["코스에 담았어요.","Added to course.","コースに追加しました。"],["코스에서 뺐어요.","Removed from course.","コースから外しました。"],
-["코스에서 빼기","Remove from course","コースから外す"],["코스 밖 장소","Not in course","コース外の場所"],["＋ 장소 추가","＋ Add a place","＋ 場所を追加"],["장소 추가 닫기","Close add place","場所追加を閉じる"],["추가할 장소","Places to add","追加する場所"],
+["코스에서 빼기","Remove from course","コースから外す"],["코스 밖 장소","Not in course","コース外の場所"],["＋ 장소 추가","＋ Add a place","＋ 場所を追加"],["장소 추가 접기","Close add place","場所追加を閉じる"],["추가할 장소","Places to add","追加する場所"],
 ["내 취향의 로컬 발견 더 보기 ›","More local discoveries for you ›","あなた向けのローカル発見をもっと見る ›"],
 ["지도 중심으로","Center map","地図の中心へ"],["드래그와 확대가 가능한 코스 지도","Course map you can drag and zoom","ドラッグとズームができるコースマップ"],["시연 경로","Demo route","デモルート"],
 ["코스 화면에서 보기","View on course screen","コース画面で見る"],["펼치기","Expand","開く"],["옵션 접기","Collapse options","オプションを閉じる"],["옵션 펼치기","Expand options","オプションを開く"],
@@ -1348,9 +1341,8 @@ const I18N_ROWS = [
 ["※ 실제 식당명·영업시간을 확인한 장소가 아닌 UX 예시 데이터입니다.","※ These are UX sample data, not verified restaurant names or hours.","※ 実在の店名・営業時間を確認した場所ではないUXサンプルデータです。"],
 ["※ 공식 장소 정보를 바탕으로 한 예시 추천입니다. 출발 전 운영 여부를 확인해 주세요.","※ Sample recommendations based on official place info. Please check opening status before you go.","※ 公式の場所情報に基づくサンプル推薦です。出発前に営業状況をご確認ください。"],
 ["· 날씨 기반 예시 장소","· Weather-based sample places","· 天気に基づくサンプル場所"],["· 취향·상황 기반 예시 장소","· Taste & context-based sample places","· 好みと状況に基づくサンプル場所"],
-["왜 오늘 가면 좋을까?","Why go today?","なぜ今日行くとよい?"],["다녀와 보니 어땠어요?","How was it?","行ってみてどうでしたか?"],["다녀온 뒤 한 번 눌러 주세요.","Tap once after your visit.","行った後に一度押してください。"],["이 브라우저에 평가를 기록했어요.","Your rating is saved in this browser.","評価をこのブラウザに記録しました。"],
-["좋았어요","It was great","良かった"],["별로였어요","Not great","いまいち"],["물이 없었어요","There was no water","水がありませんでした"],
-["카카오맵 길찾기","Directions in KakaoMap","カカオマップで道案内"],["네이버지도 열기","Open NAVER Map","NAVERマップを開く"],["공식 장소 정보","Official place info","公式の場所情報"],["엉또폭포 CCTV 보기","View Eongttto Falls CCTV","オントポクポ CCTVを見る"],
+["왜 오늘 가면 좋을까?","Why go today?","なぜ今日行くとよい?"],
+["공식 장소 정보","Official place info","公式の場所情報"],["엉또폭포 CCTV 보기","View Eongttto Falls CCTV","オントポクポ CCTVを見る"],
 ["권역 예보만으로 폭포 물줄기를 확인할 수 없어요.","The regional forecast alone can't tell if the falls are flowing.","地域予報だけでは滝の水量は確認できません。"],
 ["주소","Address","住所"],["카테고리","Category","カテゴリー"],["운영시간","Hours","営業時間"],["걷기","Walking","徒歩"],["요금","Fee","料金"],["주차","Parking","駐車"],["준비물","What to bring","持ち物"],["운영","Open","営業"],["운영 시간","Opening hours","営業時間"],
 ["장소 분위기를 담은 예시 이미지","Sample image of the place's mood","場所の雰囲気を表すサンプル画像"],["장소 분위기를 표현한 이미지","Image showing the place's mood","場所の雰囲気を表す画像"],["장소 유형을 소개하는 참고 이미지","Reference image for this type of place","この種の場所を紹介する参考画像"],["분위기 이미지","Mood image","雰囲気の画像"],["콘셉트 이미지","Concept image","コンセプト画像"],
@@ -1531,7 +1523,7 @@ const I18N_TOKENS4 = [
 ["다른 코스 고르기","Pick another course","他のコースを選ぶ"],["출발 예정 시각","Planned start time","出発予定時刻"],["코스 옵션","Course options","コースオプション"],["코스 저장","Save course","コースを保存"],["저장한 코스 보기","View saved course","保存したコースを見る"],
 ["현재 위치","Current location","現在地"],
 ["한라산 · 제주 중앙 · 현재 위치","Hallasan · Central Jeju · Current location","漢拏山 · 済州中央 · 現在地"],["가장 가까운 탐방안내소 ·","Nearest visitor center ·","最寄りの探訪案内所 ·"],
-["하산 후 장소 추가 닫기","Close add-after-hike places","下山後の場所追加を閉じる"],["＋ 하산 후 저장한 장소 추가","＋ Add a saved place after the hike","＋ 下山後に保存した場所を追加"],["이 코스로 선택","Choose this course","このコースを選ぶ"],["선택된 코스","Selected course","選択中のコース"],
+["이 코스로 선택","Choose this course","このコースを選ぶ"],["선택된 코스","Selected course","選択中のコース"],
 ["이전 날짜","Previous dates","前の日付"],["다음 날짜","Next dates","次の日付"],["추가할 저장 장소","Saved places to add","追加する保存場所"],
 ["추가할 저장 장소가 없어요.","No saved places to add.","追加できる保存場所がありません。"],["발견","Discover","発見"],["에서 ♡를 눌러 맛집을 저장해 보세요.","and tap ♡ to save restaurants.","で♡を押して飲食店を保存してみましょう。"],
 ["등산로 입구 근처 숙박 및 편의시설","Lodging and amenities near the trailhead","登山口付近の宿泊・便利施設"],["숙박","Lodging","宿泊"],["식당","Restaurants","食堂"],["편의점","Convenience stores","コンビニ"],["시설 종류","Facility type","施設の種類"],
@@ -1572,7 +1564,7 @@ const I18N_TOKENS4 = [
 ["지난번 취향","Your last taste","前回の好み"],["지금 출발해도 운영 중이에요","Everything is open if you leave now","今出発しても営業中です"],["일부 장소를 찾을 수 없어요","Some places could not be found","一部の場所が見つかりません"],
 ["예약 인원, 주차 자리, 숙박·식당 정보는 시연용 예시 값이에요.","Reservation counts, parking spaces, lodging and restaurant info are demo values.","予約人数、駐車スペース、宿泊・食堂の情報はデモ用の例です。"],
 ["날씨:","Weather:","天気:"],["지명:","Place names:","地名:"],["한라산 입산 시각:","Hallasan entry times:","漢拏山の入山時刻:"],["한라산 탐방예약시스템","Hallasan Visit Reservation System","漢拏山探訪予約システム"],
-["아직 저장한 장소가 없어요","You have no saved places yet","まだ保存した場所がありません"],["길찾기","Directions","道案内"],["앱 버전","App version","アプリバージョン"],["지금 컨디션","Condition now","今のコンディション"],["남은 여행 시간","Time left","残り旅行時間"],["목표","Goal","目標"],["출발 시각","Start time","出発時刻"],["한라산 기본 설정","Hallasan defaults","漢拏山の基本設定"],["상세 정보 보기","See details","詳細を見る"],
+["아직 저장한 장소가 없어요","You have no saved places yet","まだ保存した場所がありません"],["앱 버전","App version","アプリバージョン"],["지금 컨디션","Condition now","今のコンディション"],["남은 여행 시간","Time left","残り旅行時間"],["목표","Goal","目標"],["출발 시각","Start time","出発時刻"],["한라산 기본 설정","Hallasan defaults","漢拏山の基本設定"],["상세 정보 보기","See details","詳細を見る"],
 ["취향 바꾸기","Change taste","好みを変更"],["선택 완료","Done","選択完了"],["내가 고른 취향","My chosen taste","選んだ好み"],
 ["수정 내용 저장","Save changes","変更内容を保存"],["저장한 코스를 수정했어요.","Updated your saved course.","保存したコースを更新しました。"],
 ["내 취향의 로컬 발견으로 이동","Go to Local picks for your taste","私の好みのローカル発見へ移動"],["취향에 맞는 장소를 둘러보고 ♡로 모아 보세요","Browse places for your taste and collect them with ♡","好みに合う場所を見て♡で集めましょう"],
@@ -2295,16 +2287,15 @@ function routeSchedule(item) {
 }
 function editableWaypoints(item) {
   const schedule=routeSchedule(item);
-  const rows=item.ids.map((id,index)=>`<li class="wp-row${placeStatus(id,schedule[index].arrive,schedule[index].stay).kind!=="ok"?" warn":""}" data-stop-id="${id}"><span class="index">${index+1}</span>
+  const rows=item.ids.map((id,index)=>`<li class="wp-row${placeStatus(id,schedule[index].arrive,schedule[index].stay).kind!=="ok"?" warn":""}" data-stop-id="${id}"><button type="button" class="wp-grip" data-grip-id="${id}" aria-label="${placeAt(id)} 순서 바꾸기 (위아래 방향키 또는 끌어서 이동)" ${item.ids.length===1?"disabled":""}><span aria-hidden="true">⠿</span></button><span class="index">${index+1}</span>
     <button type="button" class="wp-main" data-place="${id}"><img src="${art[places[id].photo]}" alt=""><span class="wp-text"><span class="wp-name"><strong>${placeAt(id)}</strong>${marks(id)}</span><small>${schedule[index].text}</small>${statusChip(placeStatus(id,schedule[index].arrive,schedule[index].stay))}</span></button>
-    <button type="button" class="wp-grip" data-grip-id="${id}" aria-label="${placeAt(id)} 순서 바꾸기 (위아래 방향키 또는 끌어서 이동)" ${item.ids.length===1?"disabled":""}><span aria-hidden="true">⠿</span></button>
     <button type="button" class="wp-del" data-action="stop-remove" data-stop-id="${id}" aria-label="${placeAt(id)} 삭제" ${item.ids.length===1?"disabled":""}>✕</button></li>`).join("");
   const candidates=Object.keys(places).filter(id=>!item.ids.includes(id));
   const picker=routeAddOpen ? `<ul class="wp-quick" aria-label="추가할 장소">${candidates.slice(0,5).map(id=>`<li><button type="button" data-action="stop-add" data-stop-id="${id}"><img src="${art[places[id].photo]}" alt=""><span class="wp-text"><span class="wp-name"><strong>${placeAt(id)}</strong>${marks(id)}</span><small>체류 ${stayMinutes(id)}분 · 출발지점에서 ${places[id].minutes}분</small>${statusChip(placeStatus(id,routeStart()+places[id].minutes,stayMinutes(id)))}</span><i aria-hidden="true">＋</i></button></li>`).join("")}</ul>
     <a class="wp-more" href="#discover">내 취향의 로컬 발견 더 보기 ›</a>` : "";
   return `<p class="wp-hint">⠿ 장소를 끌어서 순서를 바꿀 수 있어요. 터치는 길게 누른 뒤 끌어 주세요.</p>
     <ol class="route-waypoints route-edit-list">${rows}</ol>
-    <button type="button" class="wp-add" data-action="stop-add-toggle" aria-expanded="${routeAddOpen}">${routeAddOpen?"장소 추가 닫기":"＋ 장소 추가"}</button>${picker}`;
+    <button type="button" class="wp-add" data-action="stop-add-toggle" aria-expanded="${routeAddOpen}">${routeAddOpen?"장소 추가 접기":"＋ 장소 추가"}</button>${picker}`;
 }
 
 function routeAlert(item) {
@@ -2381,50 +2372,20 @@ function savedMetaLine(item) {
   if(item.mode==="hallasan"){ const c = hallaCourses.find(x => x.id === item.hallaId); return `${String(item.start).padStart(2,"0")}:00 출발${c ? ` · 편도 ${c.km}km` : ""}`; }
   return `${item.transport} · 이동 약 ${item.minutes}분 · ${item.ids.length}곳`;
 }
-function savedDateText(item) {
-  const parts = [];
-  if(item.savedAt){ const date = new Date(item.savedAt); parts.push(`${date.getMonth()+1}.${date.getDate()} 저장`); }
-  if(item.place) parts.push(escHtml(item.place));
-  return parts.join(" · ");
-}
 function savedThumb(item) {
   if(item.mode==="hallasan") return art[hallaThumbArt[item.hallaId] ?? "forest"];
   const id = item.ids.find(stop => places[stop]);
   return art[places[id]?.photo ?? "coast"];
 }
-function savedStatus(item) {
-  try{
-    if(item.mode==="hallasan"){
-      const c = hallaCourses.find(x => x.id === item.hallaId);
-      if(!c) return "";
-      const keep = hallaStart;
-      hallaStart = hallaNowStart();
-      const alert = hallaAlert(c), entry = hallaEntry(c);
-      hallaStart = keep;
-      return alert || `<p class="sv-ok">✓ 입산 마감 ${entry.gate} · ${hallaDuration(entry.left)} 남음</p>`;
-    }
-    const live = item.ids.filter(stop => places[stop]);
-    const lines = [];
-    if(live.length < item.ids.length) lines.push('<p class="route-alert">⚠ 일부 장소를 찾을 수 없어요</p>');
-    const keep = state.time;
-    state.time = nowSlot();
-    const alert = live.length ? routeAlert({ids:live, transport:item.transport, mode:item.mode}) : "";
-    state.time = keep;
-    if(alert) lines.push(alert);
-    const preview = weatherPreviews[state.weather];
-    if(item.mode==="weather" && item.plan==="A" && preview.plan==="B") lines.push(`<p class="route-alert">⚠ 지금은 ${preview.label}이라 플랜 B를 추천해요</p>`);
-    return lines.length ? lines.join("") : '<p class="sv-ok">✓ 지금 출발해도 운영 중이에요</p>';
-  }catch{ return ""; }
-}
 const savedId = item => item.id ?? item.key;
 const editingSaved = () => savedEditId ? routes.find(route => savedId(route) === savedEditId) : undefined;
 function savedCard(item, index, expanded) {
   const open = savedMenuOpen === index;
-  const bottom = expanded ? `<div class="sv-bottom">${savedStatus(item)}<div class="sv-btns"><button type="button" class="sv-go" data-action="saved-go" data-idx="${index}">이 코스로 출발</button><button type="button" data-open-saved="${index}">열기</button></div></div>` : "";
+  const bottom = expanded ? `<div class="sv-bottom"><div class="sv-btns"><button type="button" class="sv-go" data-action="saved-go" data-idx="${index}">이 코스로 출발</button><button type="button" data-open-saved="${index}">열기</button></div></div>` : "";
   return `<article class="sv-card ${expanded ? "open" : ""}"><header>
     <button type="button" class="sv-head" data-action="saved-expand" data-idx="${index}" aria-expanded="${expanded}" aria-label="${escHtml(savedName(item))} 상세 ${expanded ? "접기" : "펼치기"}">
       <img class="sv-thumb" src="${savedThumb(item)}" alt="">
-      <span class="sv-main"><h2>${escHtml(savedName(item))}</h2><p><span class="sv-badge ${item.mode==="hallasan"?"h":item.mode==="weather"?"w":""}">${savedBadgeText(item)}</span> ${savedMetaLine(item)}</p><small>${savedDateText(item)}</small></span>
+      <span class="sv-main"><h2>${escHtml(savedName(item))}</h2><p><span class="sv-badge ${item.mode==="hallasan"?"h":item.mode==="weather"?"w":""}">${savedBadgeText(item)}</span> ${savedMetaLine(item)}</p></span>
     </button>
     <button type="button" class="sv-more" data-action="saved-menu" data-idx="${index}" aria-expanded="${open}" aria-label="더보기">⋯</button>
   </header>
@@ -2440,8 +2401,7 @@ function savedPlaceRows() {
     if(savedPlaceFilter !== "all" && item.category !== savedPlaceFilter) continue;
     const theme = discoverThemes[item.category];
     const key = "dc:" + id;
-    const go = `<a class="sv-link" href="https://map.kakao.com/link/search/${encodeURIComponent(item.title)}" target="_blank" rel="noopener">길찾기</a>`;
-    const adds = `<div class="sv-btns"><button type="button" class="sv-go" data-action="dc-add" data-id="${id}">코스에 추가</button>${go}</div>`;
+    const adds = `<div class="sv-btns"><button type="button" class="sv-go" data-action="dc-add" data-id="${id}">코스에 추가</button><button type="button" data-action="saved-unfav" data-kind="dc" data-id="${id}">삭제</button></div>`;
     rows.push(`<li class="sv-place"><div class="sv-place-top"><button type="button" class="sv-place-main" data-action="dc-why" data-id="${id}"><img src="${art[discoverArt[item.image]]}" alt=""><span><strong>${item.title}</strong><small><span class="sv-badge ${badgeClass[item.category] ?? ""}">${theme.name}</span>${item.indoor ? "실내" : "야외"} · 체류 ${item.stay}분</small></span></button>
       <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="dc" data-id="${id}" aria-label="좋아요 해제">♥</button></div>${adds}</li>`);
   }
@@ -2991,7 +2951,7 @@ function renderDiscoverCard(item) {
     <div class="dc-body"><div class="dc-title"><strong>${item.title}</strong><span class="dc-tag ${item.indoor?"green":"orange"}">${item.indoor?"실내":"야외"}</span></div>
       <p>${item.desc}</p>
       <div class="dc-tags"><span class="dc-tag">◷ 체류 예시 ${item.stay}분</span><span class="dc-tag blue">로컬 큐레이션</span>${statusChip(placeStatus("ds-"+item.id,routeStart(),item.stay),"dc-tag dc-status-tag")}</div>
-      <div class="dc-actions"><button type="button" class="outline" data-action="dc-why" data-id="${item.id}">왜 추천해요? ›</button><button type="button" data-action="dc-add" data-id="${item.id}">${added?"✓ 코스에 담김":"＋ 코스에 담기"}</button></div></div>
+      <div class="dc-actions"><button type="button" class="outline" data-action="dc-why" data-id="${item.id}">왜 추천해요? ›</button><button type="button" data-action="dc-add" data-id="${item.id}">${added?"코스에서 빼기":"＋ 코스에 담기"}</button></div></div>
   </article>`;
 }
 
@@ -3023,7 +2983,7 @@ function openDiscoverDialog(id) {
     <p class="dc-modal-text">${item.story}</p>
     <div class="dc-tags"><span class="dc-tag blue">${theme.name}</span><span class="dc-tag ${item.indoor?"green":"orange"}">${item.indoor?"실내 우선":"야외 활동"}</span><span class="dc-tag">체류 예시 ${item.stay}분</span></div>
     <div class="dc-mini">안내: 이 화면의 장소명과 설명은 실제 등록 업소 정보가 아닌 기능 검토용 예시입니다.</div>
-    <div class="dc-modal-actions"><button type="button" data-action="dc-add" data-id="${id}">${added?"✓ 담기 취소":"＋ 코스에 담기"}</button><button type="button" class="outline" data-action="dc-fav" data-id="${id}">${saved?"♥":"♡"} ${saved?"저장 취소":"저장"}</button></div>`;
+    <div class="dc-modal-actions"><button type="button" data-action="dc-add" data-id="${id}">${added?"코스에서 빼기":"＋ 코스에 담기"}</button><button type="button" class="outline" data-action="dc-fav" data-id="${id}" aria-pressed="${saved}">${saved?"♥":"♡"} 저장</button></div>`;
   if(!dialog.open)dialog.showModal();
 }
 function refreshDiscover(id) {
@@ -3100,8 +3060,6 @@ rainSpots.forEach(spot=>{
   places["rs-"+spot.id]={name:spot.name,point:[clamp((spot.lng-126.15)/.85*100,8,92),clamp((33.56-spot.lat)/.36*100,12,88)],minutes:Math.max(8,Math.round(km*.9)),photo:spot.kind==="rest"?"gallery":"falls",time:`체류 ${spot.stay}분`,stay:spot.stay};
 });
 let rainSpotId = 0;
-const rainVotesKey = "jejuopseo-rain-votes";
-let rainVotes = read(rainVotesKey, {});
 const avoidRegions = {
   jeju:{name:"제주시",x:48,y:34,outline:"20% 34%, 25% 24%, 38% 12%, 47% 7%, 59% 4%, 91% 4%, 89% 8%, 84% 19%, 72% 24%, 69% 31%, 66% 39%, 61% 43%, 56% 39%, 51% 38%, 47% 42%, 43% 46%, 37% 50%, 33% 52%, 32% 47%, 29% 42%, 26% 39%, 24% 33%, 20% 34%"},
   seogwipo:{name:"서귀포",x:52,y:69,outline:"5% 85%, 10% 79%, 14% 75%, 23% 74%, 28% 71%, 32% 64%, 36% 60%, 42% 63%, 48% 59%, 54% 60%, 60% 61%, 65% 59%, 70% 57%, 74% 59%, 78% 63%, 84% 67%, 80% 72%, 74% 76%, 65% 83%, 58% 84%, 49% 87%, 42% 91%, 32% 94%, 20% 96%, 10% 98%, 4% 96%, 5% 85%"},
@@ -3235,9 +3193,6 @@ function toggleRainCourse(id) {
 function renderRainPlace() {
   const spot=rainSpots[rainSpotId] ?? rainSpots[0];
   const [open,close,last]=spot.hours;
-  const query=encodeURIComponent(spot.name);
-  const vote=rainVotes[spot.id];
-  const feedback=spot.id===0?["좋았어요","물이 없었어요"]:["좋았어요","별로였어요"];
   return `<section class="journey-page av-page">
     ${topBar()}
     <img class="av-photo" src="${rainPicture(spot)}" alt="장소 분위기를 표현한 이미지">
@@ -3250,9 +3205,6 @@ function renderRainPlace() {
       <dt>걷기</dt><dd>${spot.walk||"현장 확인"}</dd><dt>요금</dt><dd>${spot.fee}</dd>
       <dt>주차</dt><dd>${spot.park||"공식 안내 확인"}</dd><dt>준비물</dt><dd>${spot.note||"공식 안내 확인"}</dd></dl>
       <a class="av-link" href="${spot.source}" target="_blank" rel="noopener">공식 장소 정보</a></article>
-    <div class="av-actions"><a class="av-go" href="https://map.kakao.com/link/to/${query},${spot.lat},${spot.lng}" target="_blank" rel="noopener">카카오맵 길찾기</a><a class="av-go line" href="https://map.naver.com/p/search/${query}" target="_blank" rel="noopener">네이버지도 열기</a></div>
-    <article class="av-card"><h2>다녀와 보니 어땠어요?</h2><p class="av-sub">${vote?"이 브라우저에 평가를 기록했어요.":"다녀온 뒤 한 번 눌러 주세요."}</p>
-      <div class="av-seg">${feedback.map(label=>`<button type="button" data-action="rain-vote" data-key="${label}" aria-pressed="${vote===label}">${label}</button>`).join("")}</div></article>
   </section>`;
 }
 
@@ -3501,7 +3453,7 @@ function hallaSavedPlaces() {
   return [...food.map(id => "dc:" + id), ...rest.map(id => "dc:" + id), ...rainFavorites.map(id => "rain:" + id)].filter(key => hallaAfterItem(key));
 }
 function hallaExtraRows(list, pos, startIndex) {
-  return list.map((key, index) => { const item = hallaAfterItem(key, pos); return item ? `<li class="hl-after" data-stop-id="${key}"><span class="index">${startIndex + index}</span><img src="${item.img}" alt=""><span class="wp-text"><strong>${item.name}</strong><small>${item.note}</small></span><button type="button" class="hl-grip" aria-label="${item.name} 순서 바꾸기 (위아래 방향키 또는 끌어서 이동)"><span aria-hidden="true">⠿</span></button><button type="button" class="wp-del" data-action="hl-after-remove" data-key="${key}" aria-label="${item.name} 삭제">✕</button></li>` : ""; }).join("");
+  return list.map((key, index) => { const item = hallaAfterItem(key, pos); return item ? `<li class="hl-after" data-stop-id="${key}"><button type="button" class="hl-grip" aria-label="${item.name} 순서 바꾸기 (위아래 방향키 또는 끌어서 이동)"><span aria-hidden="true">⠿</span></button><span class="index">${startIndex + index}</span><img src="${item.img}" alt=""><span class="wp-text"><strong>${item.name}</strong><small>${item.note}</small></span><button type="button" class="wp-del" data-action="hl-after-remove" data-key="${key}" aria-label="${item.name} 삭제">✕</button></li>` : ""; }).join("");
 }
 function hallaAfterHtml(startIndex) {
   const rows = hallaExtraRows(hallaAfter, "after", startIndex);
@@ -3509,7 +3461,7 @@ function hallaAfterHtml(startIndex) {
   const picker = hallaAddOpen ? (candidates.length
     ? `<ul class="wp-quick" aria-label="추가할 저장 장소">${candidates.map(key => { const item = hallaAfterItem(key); return `<li><button type="button" data-action="hl-after-add" data-key="${key}"><img src="${item.img}" alt=""><span class="wp-text"><strong>${item.name}</strong><small>${item.note}</small></span></button></li>`; }).join("")}</ul>`
     : `<p class="hl-sub-note">추가할 저장 장소가 없어요. <a href="#discover">발견</a>에서 ♡를 눌러 맛집을 저장해 보세요.</p>`) : "";
-  return `${rows}<li class="hl-after-add"><button type="button" class="wp-add" data-action="hl-after-toggle" aria-expanded="${hallaAddOpen}">${hallaAddOpen ? "하산 후 장소 추가 닫기" : "＋ 하산 후 저장한 장소 추가"}</button>${picker}</li>`;
+  return `${rows}<li class="hl-after-add"><button type="button" class="wp-add" data-action="hl-after-toggle" aria-expanded="${hallaAddOpen}">${hallaAddOpen ? "장소 추가 접기" : "＋ 장소 추가"}</button>${picker}</li>`;
 }
 function openHallaPreview(id) {
   const c = hallaCourses.find(item => item.id === id);
@@ -4204,7 +4156,6 @@ app.addEventListener("click",event=>{
   }
   if(action==="rain-add"){toggleRainCourse(Number(button.dataset.key));return;}
   if(action==="rain-spot"){rainSpotId=Number(button.dataset.key);location.hash="place";return;}
-  if(action==="rain-vote"){rainVotes={...rainVotes,[rainSpotId]:button.dataset.key};persist(rainVotesKey,rainVotes);render({key:"key",value:button.dataset.key});return;}
   if(action==="dc-filter"){discoverFilter=button.dataset.key;render({key:"key",value:button.dataset.key});return;}
   if(action==="dc-fav"){toggleDiscoverFavorite(button.dataset.id);return;}
   if(action==="dc-why"){openDiscoverDialog(button.dataset.id);return;}

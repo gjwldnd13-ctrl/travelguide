@@ -590,12 +590,6 @@
                                             <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-visit-details">
                                                 <rect key="frame" x="0.0" y="1323" width="353" height="1000"/>
                                             </stackView>
-                                            <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" distribution="fillEqually" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-map-links">
-                                                <rect key="frame" x="0.0" y="2339" width="353" height="1000"/>
-                                            </stackView>
-                                            <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-feedback">
-                                                <rect key="frame" x="0.0" y="3355" width="353" height="1000"/>
-                                            </stackView>
                                         </subviews>
                                     </stackView>
                                 </subviews>
@@ -624,9 +618,7 @@
                     <connections>
                         <outlet property="backButton" destination="WEA-VC-004-back" id="WEA-VC-004-o-backButton"/>
                         <outlet property="content" destination="WEA-VC-004-content" id="WEA-VC-004-o-content"/>
-                        <outlet property="feedback" destination="WEA-VC-004-feedback" id="WEA-VC-004-o-feedback"/>
                         <outlet property="locationLabel" destination="WEA-VC-004-location" id="WEA-VC-004-o-location"/>
-                        <outlet property="mapLinks" destination="WEA-VC-004-map-links" id="WEA-VC-004-o-map-links"/>
                         <outlet property="photo" destination="WEA-VC-004-photo" id="WEA-VC-004-o-photo"/>
                         <outlet property="photoCaption" destination="WEA-VC-004-photo-caption" id="WEA-VC-004-o-photo-caption"/>
                         <outlet property="placeName" destination="WEA-VC-004-place-name" id="WEA-VC-004-o-place-name"/>

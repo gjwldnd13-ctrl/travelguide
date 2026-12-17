@@ -32,13 +32,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private var startMinutes: Int {
         restoredStartMinutes ?? (isWeather ? 15 * 60 + 30 : SavedCourse.minute(of: departureDate))
     }
-    private var savedPlanIDs: [String: [String]] = [:]
+    private var editedPlans: [Int: [String: [String]]] = [:]
     private lazy var addPlaces = CourseAddPlacesViewController.make(in: self)
     private var original: SavedCourse?
     private var editorExpanded: Bool?
     private var originalIDs: [String] = []
-    private var savedCategory: Int?
-    private var category: Int { savedCategory ?? JejuSample.categoryIndex }
+    private var category = JejuSample.categoryIndex
     private var usesLocalNavigation: Bool { self is LocalCourseViewController && itineraryIDs == nil }
     private lazy var headingAlert = JejuUI.label("", size: 13, weight: .bold, color: UIColor(hex: 0xA33822), lines: 2)
 
@@ -50,7 +49,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         origin = saved.origin
         plan = saved.weatherPlan
         if let index = saved.categoryIndex, JejuSample.weatherCategories.indices.contains(index) {
-            savedCategory = index
+            category = index
         }
         let now = Date()
         draftDeparture = now
@@ -144,11 +143,19 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     // MARK: 갱신
 
+    // 카테고리와 플랜별로 편집한 순서를 따로 유지한다.
+    private func switchPlan(to key: String, category nextCategory: Int) {
+        if let selectedPlaceIDs {
+            editedPlans[category, default: [:]][plan] = selectedPlaceIDs
+        }
+        category = nextCategory
+        plan = key
+        selectedPlaceIDs = editedPlans[category]?[plan]
+    }
+
     func selectPlan(_ key: String) {
         guard plan != key else { return }
-        if original != nil { savedPlanIDs[plan] = ids }
-        plan = key
-        selectedPlaceIDs = savedPlanIDs[key]
+        switchPlan(to: key, category: category)
         addPlaces.collapse()
         rebuildPlanBar()
         refresh()
@@ -158,7 +165,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         super.updateHeading(heading)
         guard isWeather else { return }
         let next = heading.hasSuffix("B") ? "B" : "A"
-        if next != plan { plan = next; selectedPlaceIDs = nil }
+        let nextCategory = original == nil ? JejuSample.categoryIndex : category
+        if next != plan || nextCategory != category {
+            switchPlan(to: next, category: nextCategory)
+        }
         if isViewLoaded {
             rebuildPlanBar()
             refresh()
@@ -231,17 +241,17 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func sheetStateChanged(_ expanded: Bool) {
         super.sheetStateChanged(expanded)
-        if !expanded, !isWeather { stopReorder.cancel() }
+        if !expanded { stopReorder.cancel() }
         recenterButton.alpha = expanded ? 0 : 1
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        if !isWeather || original != nil { stopReorder.cancel() }
+        stopReorder.cancel()
     }
 
     override func reloadSheet() {
-        if !isWeather || original != nil { stopReorder.cancel() }
+        stopReorder.cancel()
         super.reloadSheet()
     }
 
@@ -479,12 +489,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         remove.isEnabled = ids.count > 1
         remove.addAction(UIAction { [weak self] _ in self?.removeStop(place.id) }, for: .touchUpInside)
 
-        var columns: [UIView] = [badge, image, text]
-        if (!isWeather || original != nil), ids.count > 1 {
-            columns.append(reorderHandle(for: place, at: index))
+        let handle = ids.count > 1 ? reorderHandle(for: place, at: index) : nil
+        let content = JejuUI.stack(.horizontal, spacing: 10, [badge, image, text, remove])
+        if let handle {
+            content.insertArrangedSubview(handle, at: 0)
+            content.setCustomSpacing(0, after: handle)
         }
-        columns.append(remove)
-        let content = JejuUI.stack(.horizontal, spacing: 10, columns)
         content.alignment = .center
         content.isUserInteractionEnabled = true
         row.addSubview(content)
@@ -493,7 +503,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             remove.widthAnchor.constraint(equalToConstant: 36), remove.heightAnchor.constraint(equalToConstant: 44),
             content.topAnchor.constraint(equalTo: row.topAnchor, constant: 10),
             content.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -10),
-            content.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 10),
+            content.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: handle == nil ? 10 : 0),
             content.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -4),
         ])
         var accessibilityText = "\(index + 1)번 \(place.name), \(detail.text?.replacingOccurrences(of: "\n", with: " ") ?? "")"
@@ -511,16 +521,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     private func reorderHandle(for place: Place, at index: Int) -> UIView {
-        let handle = UIImageView(image: UIImage(systemName: "line.3.horizontal"))
-        handle.contentMode = .center
-        handle.tintColor = palette.ink
-        handle.isUserInteractionEnabled = true
-        handle.isAccessibilityElement = true
-        handle.accessibilityLabel = "\(place.name) 순서 변경"
-        handle.tag = index
-        handle.translatesAutoresizingMaskIntoConstraints = false
-        handle.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        handle.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        let handle = stopReorder.makeHandle(title: place.name, index: index, tint: palette.muted)
 
         let moves = [(index - 1, "한 순서 앞으로 이동"), (index + 1, "한 순서 뒤로 이동")]
         handle.accessibilityCustomActions = moves.compactMap { destination, title in
@@ -530,7 +531,6 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             }
         }
 
-        stopReorder.attach(to: handle)
         return handle
     }
 

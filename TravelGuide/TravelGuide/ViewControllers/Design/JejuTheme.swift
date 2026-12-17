@@ -229,6 +229,7 @@ final class PlaceActionBar: UIView {
         let title = added ? (canToggle ? "코스에서 빼기" : "추가됨") : "코스에 담기"
         let add = JejuUI.placeButton(title, primary: true, action: course)
         if !added { add.configuration = JejuUI.actionStyle(title, primary: true, symbol: "plus") }
+        add.configuration?.baseBackgroundColor = PagePalette.cream.accent
         add.isEnabled = canToggle
         let like = JejuUI.placeButton("저장", primary: false) {
             JourneyStore.shared.toggle(.favorite, id: id)
