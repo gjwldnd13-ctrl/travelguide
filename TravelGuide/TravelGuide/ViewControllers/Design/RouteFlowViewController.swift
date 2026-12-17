@@ -28,10 +28,13 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     var draftDeparture: Date?
     private lazy var openedAt = Date()
     private var restoredStartMinutes: Int?
-    private var departureDate: Date { draftDeparture ?? openedAt }
-    private var departureDay: Date { OpeningHoursWarning.jejuCalendar.startOfDay(for: departureDate) }
+    private var arrivalTimeUpdates: [String: (Int) -> Void] = [:]
+    fileprivate var followsDeviceClock: Bool { isWeather && restoredStartMinutes == nil }
+    private var departureDate: Date { followsDeviceClock ? .now : (draftDeparture ?? openedAt) }
+    private var departureCalendar: Calendar { isWeather ? .autoupdatingCurrent : OpeningHoursWarning.jejuCalendar }
+    private var departureDay: Date { departureCalendar.startOfDay(for: departureDate) }
     private var startMinutes: Int {
-        restoredStartMinutes ?? (isWeather ? 15 * 60 + 30 : SavedCourse.minute(of: departureDate))
+        restoredStartMinutes ?? SavedCourse.minute(of: departureDate, in: departureCalendar)
     }
     private var editedPlans: [Int: [String: [String]]] = [:]
     private lazy var addPlaces = CourseAddPlacesViewController.make(in: self)
@@ -52,9 +55,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         if let index = saved.categoryIndex, JejuSample.weatherCategories.indices.contains(index) {
             category = index
         }
-        let now = Date()
-        draftDeparture = now
-        restoredStartMinutes = departing ? SavedCourse.minute(of: now) : saved.departureMinutes
+        draftDeparture = .now
+        restoredStartMinutes = departing ? nil : saved.departureMinutes
         editorExpanded = !departing
     }
 
@@ -275,6 +277,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         JejuSample.schedule(ids: ids, transport: transport, start: startMinutes, origin: origin, legMinutes: directions.minutes)
     }
 
+    fileprivate func updateArrivalTimes() {
+        for stop in schedule.stops {
+            arrivalTimeUpdates[stop.place.id]?(stop.arrive)
+        }
+    }
+
     private func courseVisits(_ stops: [JejuSample.Stop], on day: Date) -> [PlaceDetailViewController.CourseVisit] {
         stops.map { .init(stop: $0, warning: operatingWarning(for: $0, on: day)) }
     }
@@ -292,6 +300,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     override func buildSheetContent() -> [UIView] {
+        arrivalTimeUpdates.removeAll(keepingCapacity: true)
         let schedule = self.schedule
         let day = departureDay
         let visits = courseVisits(schedule.stops, on: day)
@@ -494,8 +503,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         let estimate = directions.minutes[index] == nil && stop.travel > 0 ? " (직선 추정)" : ""
         let arrival = index == 0 && origin == nil ? "첫 장소" : "\(from)에서 이동 약 \(stop.travel)분\(estimate)"
         let stay = place.courseVisitMinutes == nil ? "체류 예시" : "예상 체류"
-        let detail = JejuUI.label("\(arrival) · \(stay) \(stop.stay)분\n(도착예상시간 \(JejuSample.clockText(stop.arrive)) ~ \(JejuSample.clockText(stop.arrive + stop.stay)))",
-                                  size: 12, color: palette.muted, lines: 0)
+        let detail = JejuUI.label("", size: 12, color: palette.muted, lines: 0)
         let text = JejuUI.stack(.vertical, spacing: 3, [nameRow, detail])
         if let warning {
             let color = warning == .unverified ? palette.muted : UIColor(hex: 0x8F3C14)
@@ -539,10 +547,18 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             content.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: handle == nil ? 10 : 0),
             content.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -4),
         ])
-        var accessibilityText = "\(index + 1)번 \(place.name), \(detail.text?.replacingOccurrences(of: "\n", with: " ") ?? "")"
-        if let warning { accessibilityText += ", \(warning.text)" }
-        if let bus { accessibilityText += ", " + bus.steps.map(\.text).joined(separator: ", ") }
-        row.accessibilityLabel = accessibilityText
+        let stayMinutes = stop.stay
+        let summary = "\(arrival) · \(stay) \(stayMinutes)분"
+        let accessibilityPrefix = "\(index + 1)번 \(place.name), \(summary)"
+        let warningSuffix = warning.map { ", \($0.text)" } ?? ""
+        let busSuffix = bus?.steps.map { ", \($0.text)" }.joined() ?? ""
+        let updateArrivalTime: (Int) -> Void = { [weak row, weak detail] start in
+            let timing = "(도착예상시간 \(JejuSample.clockText(start)) ~ \(JejuSample.clockText(start + stayMinutes)))"
+            detail?.text = "\(summary)\n\(timing)"
+            row?.accessibilityLabel = "\(accessibilityPrefix) \(timing)\(warningSuffix)\(busSuffix)"
+        }
+        updateArrivalTime(stop.arrive)
+        if followsDeviceClock { arrivalTimeUpdates[place.id] = updateArrivalTime }
         return row
     }
 
@@ -779,6 +795,47 @@ final class WeatherCourseViewController: RouteFlowViewController {
     override var isWeather: Bool { true }
     override var showsSheetTabBar: Bool { false }
     override var detailSegue: String { "COU-VC-002-button-3-segue" }
+    private var departureClockTimer: Timer?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        for name in [UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange,
+                     UIApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(departureClockDidChange),
+                                                   name: name, object: nil)
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if followsDeviceClock { syncDepartureClock() }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        departureClockTimer?.invalidate()
+        departureClockTimer = nil
+    }
+
+    @objc private nonisolated func departureClockDidChange() {
+        Task { @MainActor [weak self] in
+            guard let self, self.departureClockTimer != nil else { return }
+            self.syncDepartureClock()
+        }
+    }
+
+    private func syncDepartureClock() {
+        departureClockTimer?.invalidate()
+        let now = Date()
+        let nextMinute = Calendar.autoupdatingCurrent.dateInterval(of: .minute, for: now)?.end
+            ?? now.addingTimeInterval(60)
+        let timer = Timer(fire: nextMinute, interval: 0, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.syncDepartureClock() }
+        }
+        departureClockTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+        updateArrivalTimes()
+    }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
