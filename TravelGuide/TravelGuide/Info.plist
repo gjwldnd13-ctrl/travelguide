@@ -4,6 +4,8 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>지금 있는 곳에서 가장 가까운 제주 권역을 골라 여행 코스를 만들 때 위치를 사용합니다.</string>
+	<key>UIRequiresFullScreen~ipad</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
