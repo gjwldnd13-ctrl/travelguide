@@ -54,13 +54,13 @@ struct SavedCourse: Codable, Equatable {
 extension SavedCourse {
     /// 저장 목록과 마이 화면에 보여 주는 경로 요약.
     var routeSummary: String {
-        guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
+        guard let halla, let course = CatalogHallaData().course(halla.courseID) else {
             return PlaceCatalog.shared.resolve(ids).map(\.name).joined(separator: " → ")
         }
         func names(_ ids: [String]) -> String { ids.compactMap { HallaExtras.resolve($0)?.title }.joined(separator: " → ") }
         var lines: [String] = []
         if !halla.before.isEmpty { lines.append("산행 전 · \(names(halla.before))") }
-        lines.append("\(course.trailhead) → \(course.gateName) → \(course.downName)")
+        lines.append(course.routeLabels.joined(separator: " → "))
         if !halla.after.isEmpty { lines.append("하산 후 · \(names(halla.after))") }
         return lines.joined(separator: "\n")
     }
@@ -71,10 +71,10 @@ extension SavedCourse {
     }
 
     var courseDetails: String {
-        guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
+        guard let halla, let course = CatalogHallaData().course(halla.courseID) else {
             return "\(transport) · 이동 약 \(travelMinutes ?? JejuSample.totalMinutes(ids: ids, transport: transport))분 · \(ids.count)곳"
         }
-        return "\(String(format: "%02d", halla.startHour)):00 출발 · 편도 \(course.km)km · 왕복 약 \(HallaPlanner.duration(course.totalMinutes))"
+        return "\(String(format: "%02d", halla.startHour)):00 출발 · \(course.durationSummary)"
     }
 }
 

@@ -82,18 +82,18 @@
                                 </buttonConfiguration>
                             </button>
                             <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-brand">
-                                <rect key="frame" x="152.66666666666666" y="77" width="87.666666666666657" height="24"/>
+                                <rect key="frame" x="143" y="74" width="107.33333333333331" height="30"/>
                                 <subviews>
                                     <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
                                         <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
                                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="30" id="WEA-VC-001-bm-w"/>
                                             <constraint firstAttribute="height" constant="30" id="WEA-VC-001-bm-h"/>
+                                            <constraint firstAttribute="width" constant="30" id="WEA-VC-001-bm-w"/>
                                         </constraints>
                                     </view>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" numberOfLines="1" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-brand-label">
-                                        <rect key="frame" x="0.0" y="0.0" width="100" height="20"/>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-brand-label">
+                                        <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
                                         <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
                                         <color key="textColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
@@ -118,7 +118,7 @@
                                 </subviews>
                             </stackView>
                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-info">
-                                <rect key="frame" x="26" y="637.66666666666663" width="341" height="50.333333333333371"/>
+                                <rect key="frame" x="26" y="627.66666666666663" width="341" height="50.333333333333371"/>
                                 <subviews>
                                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="14°C · 비와 강풍" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-reading">
                                         <rect key="frame" x="0.0" y="0.0" width="341" height="31.333333333333332"/>
@@ -135,7 +135,7 @@
                                 </subviews>
                             </stackView>
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-sheet" customClass="FlowSheetView" customModule="TravelGuide" customModuleProvider="target">
-                                <rect key="frame" x="0.0" y="706" width="393" height="122"/>
+                                <rect key="frame" x="0.0" y="696" width="393" height="122"/>
                                 <subviews>
                                     <scrollView clipsSubviews="YES" contentMode="scaleToFill" ambiguous="YES" alwaysBounceVertical="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-sheet-scroll">
                                         <rect key="frame" x="0.0" y="44" width="393" height="700"/>
@@ -165,15 +165,15 @@
                                         <rect key="frame" x="187" y="7" width="19" height="30"/>
                                         <subviews>
                                             <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-hint-top">
-                                                <rect key="frame" x="0" y="3.6666666666666665" width="19" height="11.333333333333334"/>
+                                                <rect key="frame" x="0.0" y="4.3333333333333295" width="19" height="9.6666666666666679"/>
                                             </imageView>
-                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.4" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-hint-bottom">
-                                                <rect key="frame" x="0" y="14.666666666666666" width="19" height="11.333333333333334"/>
+                                            <imageView opaque="NO" userInteractionEnabled="NO" alpha="0.40000000000000002" contentMode="scaleAspectFit" image="chevron.up" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-hint-bottom">
+                                                <rect key="frame" x="0.0" y="15.333333333333329" width="19" height="9.6666666666666714"/>
                                             </imageView>
                                         </subviews>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="19" id="WEA-VC-001-gr-w"/>
                                             <constraint firstAttribute="height" constant="30" id="WEA-VC-001-gr-h"/>
+                                            <constraint firstAttribute="width" constant="19" id="WEA-VC-001-gr-w"/>
                                         </constraints>
                                     </stackView>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="leading" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-footer">
@@ -187,10 +187,10 @@
                                         </buttonConfiguration>
                                     </button>
                                     <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="arrow.right" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-footer-icon">
-                                        <rect key="frame" x="344" y="72" width="20" height="20"/>
+                                        <rect key="frame" x="344" y="74.666666666666671" width="20" height="15"/>
                                         <constraints>
-                                            <constraint firstAttribute="width" constant="20" id="WEA-VC-001-icon-w"/>
                                             <constraint firstAttribute="height" constant="20" id="WEA-VC-001-icon-h"/>
+                                            <constraint firstAttribute="width" constant="20" id="WEA-VC-001-icon-w"/>
                                         </constraints>
                                     </imageView>
                                     <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-001-tabnav">
@@ -203,9 +203,9 @@
                                 <viewLayoutGuide key="safeArea" id="WEA-VC-001-sheet-safe"/>
                                 <color key="backgroundColor" red="0.93330000000000002" green="0.95289999999999997" blue="0.98819999999999997" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                 <constraints>
-                                    <constraint firstItem="WEA-VC-001-tabnav" firstAttribute="top" secondItem="WEA-VC-001-footer" secondAttribute="bottom" constant="8" id="WEA-VC-001-s-f-b"/>
                                     <constraint firstItem="WEA-VC-001-footer" firstAttribute="trailing" secondItem="WEA-VC-001-footer-icon" secondAttribute="trailing" constant="15" id="WEA-VC-001-icon-r"/>
                                     <constraint firstItem="WEA-VC-001-footer-icon" firstAttribute="centerY" secondItem="WEA-VC-001-footer" secondAttribute="centerY" id="WEA-VC-001-icon-y"/>
+                                    <constraint firstItem="WEA-VC-001-tabnav" firstAttribute="top" secondItem="WEA-VC-001-footer" secondAttribute="bottom" constant="8" id="WEA-VC-001-s-f-b"/>
                                     <constraint firstItem="WEA-VC-001-footer" firstAttribute="leading" secondItem="WEA-VC-001-sheet" secondAttribute="leading" constant="14" id="WEA-VC-001-s-f-l"/>
                                     <constraint firstAttribute="trailing" secondItem="WEA-VC-001-footer" secondAttribute="trailing" constant="14" id="WEA-VC-001-s-f-r"/>
                                     <constraint firstItem="WEA-VC-001-grabber" firstAttribute="centerY" secondItem="WEA-VC-001-handle" secondAttribute="centerY" id="WEA-VC-001-s-g-t"/>
@@ -229,8 +229,8 @@
                                 </userDefinedRuntimeAttributes>
                                 <connections>
                                     <outlet property="content" destination="WEA-VC-001-sheet-content" id="WEA-VC-001-o-content"/>
-                                    <outlet property="footerIcon" destination="WEA-VC-001-footer-icon" id="WEA-VC-001-o-footer-icon"/>
                                     <outlet property="footerButton" destination="WEA-VC-001-footer" id="WEA-VC-001-o-footer"/>
+                                    <outlet property="footerIcon" destination="WEA-VC-001-footer-icon" id="WEA-VC-001-o-footer-icon"/>
                                     <outlet property="grabber" destination="WEA-VC-001-grabber" id="WEA-VC-001-o-grabber"/>
                                     <outlet property="handleButton" destination="WEA-VC-001-handle" id="WEA-VC-001-o-handle"/>
                                     <outlet property="scrollView" destination="WEA-VC-001-sheet-scroll" id="WEA-VC-001-o-scroll"/>
@@ -303,7 +303,7 @@
                                 <rect key="frame" x="0.0" y="65" width="393" height="48"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-002-brand">
-                                        <rect key="frame" x="152.66666666666666" y="12" width="87.666666666666657" height="24"/>
+                                        <rect key="frame" x="143" y="9" width="107.33333333333331" height="30"/>
                                         <subviews>
                                             <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-002-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
                                                 <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
@@ -314,9 +314,9 @@
                                                 </constraints>
                                             </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-002-brand-label">
-                                                <rect key="frame" x="31.999999999999996" y="2.3333333333333286" width="55.666666666666657" height="19.333333333333332"/>
+                                                <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
                                                 <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
-                                                <color key="textColor" red="0.10" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <color key="textColor" red="0.10000000000000001" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -400,7 +400,7 @@
                                 <rect key="frame" x="0.0" y="65" width="393" height="48"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-003-brand">
-                                        <rect key="frame" x="152.66666666666666" y="12" width="87.666666666666657" height="24"/>
+                                        <rect key="frame" x="143" y="9" width="107.33333333333331" height="30"/>
                                         <subviews>
                                             <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-003-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
                                                 <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
@@ -411,9 +411,9 @@
                                                 </constraints>
                                             </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-003-brand-label">
-                                                <rect key="frame" x="31.999999999999996" y="2.3333333333333286" width="55.666666666666657" height="19.333333333333332"/>
+                                                <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
                                                 <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
-                                                <color key="textColor" red="0.10" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <color key="textColor" red="0.10000000000000001" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -497,7 +497,7 @@
                                 <rect key="frame" x="0.0" y="65" width="393" height="48"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-brand">
-                                        <rect key="frame" x="152.66666666666666" y="12" width="87.666666666666657" height="24"/>
+                                        <rect key="frame" x="143" y="9" width="107.33333333333331" height="30"/>
                                         <subviews>
                                             <view contentMode="redraw" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-brand-mark" customClass="BrandMarkView" customModule="TravelGuide" customModuleProvider="target">
                                                 <rect key="frame" x="0.0" y="0.0" width="30" height="30"/>
@@ -508,9 +508,9 @@
                                                 </constraints>
                                             </view>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-brand-label">
-                                                <rect key="frame" x="31.999999999999996" y="2.3333333333333286" width="55.666666666666657" height="19.333333333333332"/>
+                                                <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
                                                 <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
-                                                <color key="textColor" red="0.10" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <color key="textColor" red="0.10000000000000001" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -546,7 +546,7 @@
                                 <rect key="frame" x="0.0" y="107" width="393" height="711"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-content">
-                                        <rect key="frame" x="20" y="12" width="353" height="5371"/>
+                                        <rect key="frame" x="20" y="12" width="353" height="4355"/>
                                         <subviews>
                                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-photo-group">
                                                 <rect key="frame" x="0.0" y="0.0" width="353" height="220.33333333333334"/>
@@ -664,8 +664,8 @@
     <resources>
         <image name="ArtCoast" width="1280" height="854"/>
         <image name="arrow.clockwise" width="128" height="128"/>
-        <image name="arrow.right" width="128" height="128"/>
+        <image name="arrow.right" catalog="system" width="128" height="99"/>
         <image name="chevron.left" width="128" height="128"/>
-        <image name="chevron.up" width="128" height="76"/>
+        <image name="chevron.up" catalog="system" width="128" height="75"/>
     </resources>
 </document>

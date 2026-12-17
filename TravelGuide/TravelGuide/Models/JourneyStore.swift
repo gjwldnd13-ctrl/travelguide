@@ -40,15 +40,12 @@ final class JourneyStore {
 
     func ids(_ kind: Kind) -> [String] {
         items[kind, default: []].compactMap { $0.value(forKey: "itemID") as? String }
-            .filter { id in
-                if kind == .favorite && id.hasPrefix("fac:") { return HallaExtras.facility(for: id) != nil }
-                return PlaceCatalog.shared.byID[id] != nil
-            }
+            .filter { PlaceCatalog.shared.byID[$0] != nil }
     }
 
     private func isAvailable(_ course: SavedCourse) -> Bool {
         if let halla = course.halla {
-            return DemoHallaData().courses.contains { $0.id == halla.courseID }
+            return CatalogHallaData().course(halla.courseID) != nil
         }
         return !course.ids.isEmpty && course.ids.allSatisfy { PlaceCatalog.shared.byID[$0] != nil }
     }

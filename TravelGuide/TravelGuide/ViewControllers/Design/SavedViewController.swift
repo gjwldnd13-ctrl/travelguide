@@ -149,12 +149,8 @@ final class SavedViewController: PageViewController {
         if placesTab {
             let theme = filter == 0 ? nil : TravelPreference.allCases[filter - 1]
             var rows = places.reversed().compactMap { id -> (name: String, card: UIView)? in
-                if let place = PlaceCatalog.shared.byID[id], theme?.matches(place) ?? true {
-                    return (place.name, placeCard(place))
-                }
-                guard id.hasPrefix("fac:"), let facility = HallaExtras.facility(for: id),
-                      theme == nil || (theme == .food && facility.item.type == "식당") else { return nil }
-                return (facility.item.name, facilityCard(id, course: facility.course, item: facility.item))
+                guard let place = PlaceCatalog.shared.byID[id], theme?.matches(place) ?? true else { return nil }
+                return (place.name, placeCard(place))
             }
             if byName { rows.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
             if rows.isEmpty { views.append(empty(filtered: !places.isEmpty)) }
@@ -329,7 +325,7 @@ final class SavedViewController: PageViewController {
     }
 
     private func courseCard(_ item: SavedCourse) -> UIView {
-        let halla = item.halla.flatMap { saved in DemoHallaData().courses.first { $0.id == saved.courseID } }
+        let halla = item.halla.flatMap { saved in CatalogHallaData().course(saved.courseID) }
         let image = photo(halla?.art ?? "ArtCoast")
         if let first = PlaceCatalog.shared.resolve(item.ids).first { PlacePhoto.show(first, in: image) }
         let more = icon("ellipsis", label: item.title + " 편집")
@@ -427,30 +423,6 @@ final class SavedViewController: PageViewController {
         return favoriteCard(place.id, image: image, name: place.name, info: info,
                             show: { [weak self] in self?.showPlace(place) },
                             add: { [weak self] in self?.addPlace(place) })
-    }
-
-    private func facilityCard(_ id: String, course: HallaCourse, item: HallaFacility) -> UIView {
-        let image = photo("ArtCoast")
-        let extra = HallaExtras.extra(for: item, isDemo: true)
-        image.image = extra.image
-        let info = [badge(item.type, warm: item.type == "식당"), bodyText(course.trailhead, size: 13)]
-        let show = { [weak self] in
-            guard let self else { return }
-            let current: FacilityDetail.Position? = HallaSelection.before.contains(id) ? .before
-                : HallaSelection.after.contains(id) ? .after : nil
-            let facility = FacilityDetail(key: id, course: course, item: item, isDemo: true,
-                                                   current: current) { [weak self] choice in
-                HallaSelection.before.removeAll { $0 == id }
-                HallaSelection.after.removeAll { $0 == id }
-                if choice == .before { HallaSelection.before.append(id) }
-                if choice == .after { HallaSelection.after.append(id) }
-                self?.notify(choice == nil ? "코스에서 뺐어요" : "코스에 추가했어요")
-            }
-            let sheet = RecommendationViewController.make(facility: facility)
-            sheet.changed = { [weak self] in self?.reload() }
-            self.present(sheet, animated: true)
-        }
-        return favoriteCard(id, image: image, name: extra.title, info: info, show: show, add: show)
     }
 
     private func favoriteCard(_ id: String, image: UIImageView, name: String, info: [UIView],

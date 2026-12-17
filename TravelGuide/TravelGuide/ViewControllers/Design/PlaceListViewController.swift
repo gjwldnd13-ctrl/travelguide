@@ -515,6 +515,10 @@ final class DiscoverListViewController: PlaceListViewController {
 
     @IBOutlet private weak var courseNotice: UIButton!
     private var noticeTask: Task<Void, Never>?
+    var moodIDs: [String]?
+    var moodTransport: String?
+    var moodOrigin: SavedCourse.Origin?
+    var onMoodChange: (([String]) -> Void)?
     private lazy var suggestedIDs = JejuSample.proposal(active: false, hours: 4)
 
     // 저장 목록에서 따로 연 일정은 바꾸지 않는다.
@@ -526,7 +530,9 @@ final class DiscoverListViewController: PlaceListViewController {
     }
 
     fileprivate var courseIDs: [String] {
-        editingHalla?.extraIDs ?? activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
+        if let editingHalla { return editingHalla.extraIDs }
+        if let moodIDs { return moodIDs }
+        return activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
     }
 
     fileprivate func changeCourse(_ id: String, from sheet: RecommendationViewController? = nil) {
@@ -540,7 +546,10 @@ final class DiscoverListViewController: PlaceListViewController {
         }
         let next = remove ? ids.filter { $0 != id } : ids + [id]
         guard !next.isEmpty else { return }
-        if let route = activeCourse {
+        if moodIDs != nil {
+            moodIDs = next
+            onMoodChange?(next)
+        } else if let route = activeCourse {
             route.replacePlaceIDs(with: next)
         } else {
             JejuSample.routeDraft = next
@@ -587,6 +596,15 @@ final class DiscoverListViewController: PlaceListViewController {
             detail.changed = { [weak self] in self?.updateList() }
         }
         if let destination = segue.destination as? LocalCourseViewController {
+            if let moodTransport {
+                destination.transport = moodTransport
+                destination.origin = moodOrigin
+                destination.draftDeparture = Date()
+            } else if let route = activeCourse {
+                destination.transport = route.transport
+                destination.origin = route.origin
+                destination.draftDeparture = route.draftDeparture
+            }
             destination.replacePlaceIDs(with: courseIDs)
         }
     }
@@ -814,15 +832,15 @@ final class RecommendationViewController: PageViewController {
         locationLabel.textColor = pagePalette.muted
         if let facility {
             let item = facility.item
-            let extra = HallaExtras.extra(for: item, isDemo: facility.isDemo)
-            photo.image = extra.image
+            let place = item.place
+            photo.image = HallaExtras.tile(for: item.type)
             photo.contentMode = .scaleAspectFit
             photo.backgroundColor = HallaExtras.tileColor(for: item.type)
-            placeName.text = extra.title
-            locationLabel.text = "\(facility.course.trailhead)에서 약 \(item.distance)km"
-            let rows = [("카테고리", item.type), ("차량 이동", "약 \(item.driveMinutes)분"), ("이용 안내", item.note)]
-            showInfo(reason: HallaExtras.info[item.type] ?? item.note, card: visitCard(rows))
-            actions.update(id: facility.key, added: facility.current != nil, course: { [weak self] in
+            photoCaption.isHidden = true
+            placeName.text = place.name
+            locationLabel.text = "\(facility.course.trailhead) 기준 · \(item.distanceLabel)"
+            showInfo(reason: "탐방로 주변의 \(item.type)입니다.", card: visitCard(for: place))
+            actions.update(id: place.id, added: facility.current != nil, course: { [weak self] in
                 self?.choosePosition(for: facility)
             }, favoriteChanged: { [weak self] in self?.changed?(); self?.reload() })
             return
