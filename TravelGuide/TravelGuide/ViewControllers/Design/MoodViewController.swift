@@ -23,7 +23,7 @@ final class MoodViewController: ImmersiveFlowViewController {
         OnboardingStore.transport == "대중교통" ? "버스" : OnboardingStore.transport
     }
     private var origin: SavedCourse.Origin {
-        let coordinate = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .west).center
+        let coordinate = TripStartStore.resolved.coordinate
         return .init(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
     // 같은 여행 조건에서 발견 목록을 오갈 때만 직접 편집한 순서를 유지한다.
@@ -180,7 +180,8 @@ final class MoodViewController: ImmersiveFlowViewController {
         config.baseForegroundColor = palette.ink
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 12, bottom: 7, trailing: 12)
-        let location = TripStartStore.current?.source == .gps ? "현재 위치" : (TripStartStore.current?.region ?? TripStartStore.lastRegion ?? .west).placeName
+        let start = TripStartStore.resolved
+        let location = start.source == .gps ? "현재 위치" : start.region.placeName
         var title = AttributedString("⌖ \(location) ›")
         title.font = .systemFont(ofSize: 13, weight: .heavy)
         config.attributedTitle = title

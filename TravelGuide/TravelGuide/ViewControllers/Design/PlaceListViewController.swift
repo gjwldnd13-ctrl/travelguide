@@ -881,7 +881,7 @@ final class RecommendationViewController: PageViewController {
 
 extension PageViewController {
     func locationText(for place: Place) -> String {
-        let start = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .all).center
+        let start = TripStartStore.resolved.coordinate
         let origin = CLLocation(latitude: start.latitude, longitude: start.longitude)
         let destination = CLLocation(latitude: place.latitude, longitude: place.longitude)
         let kilometers = origin.distance(from: destination) / 1_000

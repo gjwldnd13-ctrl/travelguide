@@ -64,13 +64,14 @@ final class CourseMapDelegate: NSObject, MKMapViewDelegate {
         let renderer = MKPolylineRenderer(polyline: polyline)
         renderer.strokeColor = .systemBlue
         renderer.lineWidth = 4
+        if polyline.subtitle == "직선" { renderer.lineDashPattern = [6, 5] }
         return renderer
     }
 }
 
 extension MKMapView {
-    /// 경유지를 기본 핀으로 표시하고 순서대로 선을 잇는다.
-    func showCourse(_ places: [Place], stopPins: [MKPointAnnotation]? = nil) {
+    /// 두 코스 지도에 같은 구간별 경로를 표시한다.
+    func showCourse(_ places: [Place], origin: SavedCourse.Origin?, lines: [MKPolyline], stopPins: [MKPointAnnotation]? = nil) {
         delegate = CourseMapDelegate.shared
         removeAnnotations(annotations)
         removeOverlays(overlays)
@@ -81,9 +82,13 @@ extension MKMapView {
             return pin
         }
         addAnnotations(pins)
-        if places.count > 1 {
-            addOverlay(MKPolyline(coordinates: places.map(\.coordinate), count: places.count))
+        if let origin {
+            let start = MKPointAnnotation()
+            start.coordinate = origin.location.coordinate
+            start.title = "출발지"
+            addAnnotation(start)
         }
+        addOverlays(lines)
         recenterOnCourse(animated: places.count > 1)
     }
 
@@ -108,14 +113,18 @@ extension MKMapView {
     /// 경로 전체가 화면에 들어오도록 지도 영역을 맞춘다.
     func recenterOnCourse(animated: Bool = true) {
         guard bounds.width > 0, bounds.height > 0 else { return }
-        guard let polyline = overlays.compactMap({ $0 as? MKPolyline }).first else {
+        var rect = overlays.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
+        guard !rect.isNull else {
             if let pin = annotations.first(where: { $0 is MKPointAnnotation }) {
                 setRegion(MKCoordinateRegion(center: pin.coordinate, latitudinalMeters: 1000, longitudinalMeters: 1000), animated: animated)
             }
             return
         }
+        for pin in annotations where pin is MKPointAnnotation {
+            rect = rect.union(MKMapRect(origin: MKMapPoint(pin.coordinate), size: MKMapSize(width: 1, height: 1)))
+        }
         let inset: CGFloat = annotations.contains { $0 is CourseStopPin } ? 76 : 60
-        setVisibleMapRect(polyline.boundingMapRect, edgePadding: UIEdgeInsets(top: 60, left: inset, bottom: 50, right: inset), animated: animated)
+        setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 60, left: inset, bottom: 50, right: inset), animated: animated)
     }
 }
 

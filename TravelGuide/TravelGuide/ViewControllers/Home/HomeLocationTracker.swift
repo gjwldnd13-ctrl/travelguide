@@ -40,12 +40,12 @@ final class HomeLocationTracker: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// 코스 추천은 GPS 위치 기준이고, GPS가 없을 때만 고른 권역의 중심 좌표를 쓴다.
+    /// GPS가 없을 때만 고른 권역의 기본 출발지를 쓴다.
     func tripStart(selected: TravelRegion) -> TripStart {
         if let coordinate {
             return TripStart(region: selected, coordinate: coordinate, source: .gps)
         }
-        return TripStart(region: selected, coordinate: selected.center, source: .manual)
+        return .manual(in: selected)
     }
 
     private func handleAuthorization(_ status: CLAuthorizationStatus) {
