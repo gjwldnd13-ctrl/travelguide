@@ -3,17 +3,18 @@ import UIKit
 // MARK: - 권역 데이터
 
 /// 홈 화면의 권역. `overview`는 제주 전역(케이크 화면)이다.
+/// case 순서가 권역 버튼 순서다(화면설계서 SC-02: 제주전역·서부·북부·동부·남부·한라산).
 /// 좌표와 외곽선은 시안(jeju-region-map.html)의 값을 그대로 옮겼다. 모두 지도 이미지 기준 비율(0...1)이다.
 enum JejuRegion: Int, CaseIterable {
-    case overview, east, north, west, south, hallasan
+    case overview, west, north, east, south, hallasan
 
     var chipTitle: String {
         switch self {
-        case .overview: "제주 전역"
-        case .east: "동부권"
-        case .north: "북부권"
-        case .west: "서부권"
-        case .south: "남부권"
+        case .overview: "제주전역"
+        case .west: "서부"
+        case .north: "북부"
+        case .east: "동부"
+        case .south: "남부"
         case .hallasan: "한라산"
         }
     }
@@ -21,11 +22,11 @@ enum JejuRegion: Int, CaseIterable {
     var areaTitle: String {
         switch self {
         case .overview: "제주 전역"
-        case .east: "동쪽 · 성산"
-        case .north: "북쪽 · 제주시"
-        case .west: "서쪽 · 애월"
-        case .south: "남쪽 · 서귀포"
-        case .hallasan: "중앙 · 한라산"
+        case .west: "서부 · 애월/한림"
+        case .north: "북부 · 제주시/공항"
+        case .east: "동부 · 성산/구좌"
+        case .south: "남부 · 서귀포/중문"
+        case .hallasan: "한라산"
         }
     }
 
@@ -305,12 +306,12 @@ private final class RegionPinButton: UIButton {
             config.baseForegroundColor = UIColor(red: 0.17, green: 0.17, blue: 0.14, alpha: 1)
             config.cornerStyle = .capsule
             config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10)
-            config.attributedTitle = AttributedString(self.region.chipTitle, attributes: AttributeContainer([
+            config.attributedTitle = AttributedString(self.region.pinTitle, attributes: AttributeContainer([
                 .font: UIFont.systemFont(ofSize: 13, weight: .bold)
             ]))
             button.configuration = config
         }
-        accessibilityLabel = region.chipTitle
+        accessibilityLabel = region.pinTitle
         sizeToFit()
     }
 

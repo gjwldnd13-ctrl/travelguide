@@ -181,7 +181,7 @@
                                         <color key="textColor" red="0.10000000000000001" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                         <nil key="highlightedColor"/>
                                     </label>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="현재 위치 확인 중…" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-status">
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" horizontalCompressionResistancePriority="250" text="현재 위치 확인 중…" numberOfLines="2" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="HOM-VC-001-status">
                                         <rect key="frame" x="24" y="44" width="110" height="14.5"/>
                                         <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="12"/>
                                         <color key="textColor" red="0.11799999999999999" green="0.28999999999999998" blue="0.28999999999999998" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
@@ -251,7 +251,8 @@
                                 <variation key="heightClass=compact" constant="64"/>
                             </constraint>
                             <constraint firstItem="HOM-VC-001-temp" firstAttribute="centerX" secondItem="HOM-VC-001-stage" secondAttribute="centerX" id="HOM-VC-001-c58"/>
-                            <constraint firstItem="HOM-VC-001-temp" firstAttribute="bottom" secondItem="HOM-VC-001-stage" secondAttribute="bottom" constant="-6" id="HOM-VC-001-c59"/>
+                            <constraint firstItem="HOM-VC-001-temp" firstAttribute="bottom" secondItem="HOM-VC-001-stage" secondAttribute="bottom" constant="-6" priority="999" id="HOM-VC-001-c59"/>
+                            <constraint firstItem="HOM-VC-001-temp" firstAttribute="top" secondItem="HOM-VC-001-stage" secondAttribute="top" constant="6" priority="1" id="HOM-VC-001-c72"/>
                                 <constraint firstItem="HOM-VC-001-stage" firstAttribute="top" secondItem="HOM-VC-001-view" secondAttribute="top" id="HOM-VC-001-c63"/>
                                 <constraint firstItem="HOM-VC-001-sheet" firstAttribute="top" secondItem="HOM-VC-001-stage" secondAttribute="bottom" id="HOM-VC-001-c64"/>
                                 <constraint firstItem="HOM-VC-001-chips" firstAttribute="leading" secondItem="HOM-VC-001-sheet" secondAttribute="leading" constant="176" id="HOM-VC-001-c65"/>
@@ -284,6 +285,7 @@
                                     <exclude reference="HOM-VC-001-c43"/>
                                     <exclude reference="HOM-VC-001-c58"/>
                                     <exclude reference="HOM-VC-001-c59"/>
+                                    <exclude reference="HOM-VC-001-c72"/>
                                     <include reference="HOM-VC-001-c63"/>
                                     <include reference="HOM-VC-001-c64"/>
                                     <include reference="HOM-VC-001-c65"/>
@@ -310,6 +312,8 @@
                         <outlet property="sunView" destination="HOM-VC-001-sun" id="HOM-VC-001-o1"/>
                         <outlet property="temperatureTitleLabel" destination="HOM-VC-001-temp-title" id="HOM-VC-001-o4"/>
                         <outlet property="temperatureValueLabel" destination="HOM-VC-001-temp-value" id="HOM-VC-001-o5"/>
+                        <outlet property="weatherBottomConstraint" destination="HOM-VC-001-c59" id="HOM-VC-001-o14"/>
+                        <outlet property="weatherTopConstraint" destination="HOM-VC-001-c72" id="HOM-VC-001-o15"/>
                         <segue destination="HOM-RF-003" kind="show" identifier="HOM-VC-001-hallasan-segue" id="HOM-VC-001-hallasan-segue"/>
                     </connections>
                 </viewController>

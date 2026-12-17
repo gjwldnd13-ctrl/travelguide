@@ -93,11 +93,19 @@ enum TravelRegion: String, CaseIterable, Codable {
     /// 한라산 중심에서 `hallasanRadius` 안이면 한라산, 그 밖이면 동·서·남·북 중 중심이 가장 가까운 곳이다.
     static func nearest(to coordinate: CLLocationCoordinate2D) -> TravelRegion? {
         guard isInJeju(coordinate) else { return nil }
-        let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-        func distance(to region: TravelRegion) -> CLLocationDistance {
-            here.distance(from: CLLocation(latitude: region.center.latitude, longitude: region.center.longitude))
-        }
-        if distance(to: .hallasan) <= hallasanRadius { return .hallasan }
-        return areas.filter { $0 != .hallasan }.min { distance(to: $0) < distance(to: $1) }
+        if distance(from: coordinate, to: .hallasan) <= hallasanRadius { return .hallasan }
+        return nearestArea(to: coordinate)
+    }
+
+    /// 동·서·남·북 중 중심이 가장 가까운 권역. 제주 밖 좌표도 받는다(제주 밖이면 가장 가까운 권역으로 보여 준다).
+    static func nearestArea(to coordinate: CLLocationCoordinate2D) -> TravelRegion {
+        areas.filter { $0 != .hallasan }.min {
+            distance(from: coordinate, to: $0) < distance(from: coordinate, to: $1)
+        } ?? .west
+    }
+
+    private static func distance(from coordinate: CLLocationCoordinate2D, to region: TravelRegion) -> CLLocationDistance {
+        CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            .distance(from: CLLocation(latitude: region.center.latitude, longitude: region.center.longitude))
     }
 }

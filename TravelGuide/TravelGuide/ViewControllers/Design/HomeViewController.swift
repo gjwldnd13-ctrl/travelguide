@@ -18,6 +18,9 @@ final class HomeViewController: ViewController {
     @IBOutlet private weak var regionLabel: UILabel!
     @IBOutlet private weak var statusLabel: UILabel!
     @IBOutlet private weak var courseButton: UIButton!
+    /// 세로 화면에서 날씨 카드를 지도 아래(기본)나 위(북부·한라산)에 붙이는 제약. 가로에서는 둘 다 쓰지 않는다.
+    @IBOutlet private weak var weatherBottomConstraint: NSLayoutConstraint!
+    @IBOutlet private weak var weatherTopConstraint: NSLayoutConstraint!
 
     private let regions = JejuRegion.allCases
     private var currentRegion = JejuRegion.overview
@@ -86,6 +89,7 @@ final class HomeViewController: ViewController {
         hintLabel.font = .systemFont(ofSize: 11)
         hintLabel.textColor = temperatureTitleLabel.textColor
         hintLabel.textAlignment = .center
+        hintLabel.setContentHuggingPriority(.defaultHigh, for: .vertical)
         stack.addArrangedSubview(hintLabel)
         card.isUserInteractionEnabled = true
         card.isAccessibilityElement = true
@@ -206,9 +210,15 @@ final class HomeViewController: ViewController {
         updateStatus()
 
         mapView.setRegion(isOverview ? nil : region, animated: animated)
+        // 화면설계서 SC-02: 북부·한라산은 지도 아래쪽에 볼 것이 있어 날씨 카드를 위로 올린다.
+        let weatherOnTop = region == .north || region == .hallasan
+        // 쓰지 않는 쪽은 우선순위를 1로 내려 카드가 늘어나지 않게 한다.
+        weatherTopConstraint.priority = weatherOnTop ? UILayoutPriority(999) : UILayoutPriority(1)
+        weatherBottomConstraint.priority = weatherOnTop ? UILayoutPriority(1) : UILayoutPriority(999)
         let changes = { [self] in
             cakeImageView.alpha = isOverview ? 1 : 0
             sunView.alpha = isOverview ? 1 : 0
+            view.layoutIfNeeded()
         }
         if animated && !UIAccessibility.isReduceMotionEnabled {
             UIView.animate(withDuration: 0.35, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction],
