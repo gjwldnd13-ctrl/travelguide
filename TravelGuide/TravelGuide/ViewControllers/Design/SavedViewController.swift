@@ -313,11 +313,15 @@ final class SavedViewController: PageViewController {
         return stack
     }
 
-    private func badge(_ title: String, warm: Bool) -> UIView {
+    private func badge(_ title: String, warm: Bool, details: String? = nil) -> UIView {
         let tag = PaddedLabel(text: title, size: 12, weight: .bold,
                               color: UIColor(hex: warm ? 0x8F3C14 : 0x265B42),
                               background: UIColor(hex: warm ? 0xFFE5CF : 0xDBEFDF))
-        return JejuUI.stack(.horizontal, spacing: 4, [tag, UIView()])
+        let info = details.map { bodyText($0, size: 12) }
+        info?.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let row = JejuUI.stack(.horizontal, spacing: 6, [tag, info ?? UIView()])
+        row.alignment = .center
+        return row
     }
 
     private func courseCard(_ item: SavedCourse) -> UIView {
@@ -332,26 +336,14 @@ final class SavedViewController: PageViewController {
             UIAction(title: "삭제", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.delete(item) }
         ])
         let mode = item.halla != nil ? "한라산" : item.mode == "weather" ? "날씨 · 플랜 " + item.weatherPlan : "로컬 무드"
-        var lines: [UIView] = [badge(mode, warm: item.mode != "weather"), bodyText(item.factsLine, size: 13)]
-        if let date = item.savedAt {
-            let parts = OpeningHoursWarning.jejuCalendar.dateComponents([.month,.day], from: date)
-            let day = "\(parts.month ?? 0).\(parts.day ?? 0) 저장"
-            lines.append(bodyText([day, item.savedArea].compactMap { $0 }.joined(separator: " · "), size: 12))
-        }
-        let top = row(image, title: item.title, lines: lines, accessory: more) { [weak self] in
+        let category = badge(mode, warm: item.mode != "weather", details: item.courseDetails)
+        let top = row(image, title: item.title, lines: [category], accessory: more) { [weak self] in
             self?.expanded = item.key
             self?.reload()
         }
         var components = [top]
         let open = expanded == item.key
         if open {
-            let status = statusText(item, halla: halla)
-            if !status.text.isEmpty {
-                let color = UIColor(hex: status.hasWarning ? 0x9E3423 : 0x236441)
-                let warning = cardContainer(JejuUI.label(status.text, size: 13, weight: .bold, color: color, lines: 0), padding: 10, radius: 12)
-                warning.backgroundColor = UIColor(hex: status.hasWarning ? 0xFFE6DF : 0xE3F1E7)
-                components.append(warning)
-            }
             let depart = action("이 코스로 출발") { [weak self] in self?.open(item, departing: true) }
             let edit = action("열기") { [weak self] in self?.open(item, departing: false) }
             depart.isEnabled = halla != nil || !item.availableIDs.isEmpty
@@ -361,36 +353,6 @@ final class SavedViewController: PageViewController {
         let card = cardContainer(JejuUI.stack(.vertical, spacing: 12, components), padding: 13, radius: 20)
         card.layer.borderColor = (open ? pagePalette.accent.withAlphaComponent(0.45) : pagePalette.line).cgColor
         return card
-    }
-
-    private func statusText(_ item: SavedCourse, halla: HallaCourse?) -> (text: String, hasWarning: Bool) {
-        let now = Date()
-        if let halla {
-            let planner = HallaPlanner(data: CatalogHallaData(), goal: .summit, startHour: SavedCourse.minute(of: now) / 60,
-                                       startMinute: SavedCourse.minute(of: now) % 60, date: now)
-            let entry = planner.entry(for: halla)
-            let label = halla.checkpointName.map { "\($0) 통과 마감" } ?? "입산 마감"
-            let text = "\(label) \(entry.gate)" + (entry.afterCutoff ? " · 지금 출발하면 마감 이후 도착" : "")
-            return (text, !entry.ok)
-        }
-        let schedule = JejuSample.schedule(ids: item.ids, transport: item.transport,
-                                           start: SavedCourse.minute(of: now), origin: item.origin)
-        var alerts: [String] = []
-        if item.halla != nil || schedule.stops.count != item.ids.count { alerts.append("일부 장소를 찾을 수 없어요") }
-        if item.mode == "weather", item.weatherPlan == "A" {
-            let preview = JejuSample.weatherPreviews[JejuSample.weatherIndex]
-            if preview.plan == "B" { alerts.append("시연 날씨 · \(preview.label) 예보로 플랜 B 추천") }
-        }
-        // 앞 장소의 체류와 이동을 누적한 도착 시각으로 다음 날 영업 여부까지 확인한다.
-        let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: now)
-        var hasWarning = !alerts.isEmpty
-        let visits = schedule.stops.map { stop in
-            let warning = stop.openingWarning(on: day, includeClosingSoon: true)
-            if warning != nil { hasWarning = true }
-            return "\(stop.place.name) · \(JejuSample.clockText(stop.arrive)) 도착 예정 · \(warning?.text ?? "운영 중")"
-        }
-        if !visits.isEmpty { alerts += ["지금 출발 기준"] + visits }
-        return (alerts.joined(separator: "\n"), hasWarning)
     }
 
     private func rename(_ item: SavedCourse) {
@@ -419,13 +381,41 @@ final class SavedViewController: PageViewController {
         }
     }
 
+    // 저장본과 산행 전후 장소까지 일치하는 편집본만 정리한다. 같은 코스의 복사본이 남아 있으면 유지한다.
+    private func clearMatchingHallaDraft(_ item: SavedCourse) -> HallaSaved? {
+        guard let hike = item.halla,
+              HallaSelection.pickedCourseID == hike.courseID,
+              HallaSelection.startHour == hike.startHour,
+              (item.departureMinutes ?? hike.startHour * 60) == hike.startHour * 60,
+              HallaSelection.before == hike.before, HallaSelection.after == hike.after,
+              !store.courses.contains(where: { $0.matchesRoute(item) }) else { return nil }
+
+        HallaSelection.before = []
+        HallaSelection.after = []
+        return hike
+    }
+
     private func delete(_ item: SavedCourse) {
         store.removeCourse(item)
+        guard store.errorMessage == nil, !store.courses.contains(where: { $0.key == item.key }) else {
+            notify("삭제하지 못했어요")
+            return
+        }
+        let cleared = clearMatchingHallaDraft(item)
         reload()
-        if store.errorMessage != nil { notify("삭제하지 못했어요"); return }
         notify("삭제했어요 ·") { [weak self] in
             guard let self else { return }
-            if !self.store.saveCourse(item, restoring: true) { self.notify("복원하지 못했어요") }
+            guard self.store.saveCourse(item, restoring: true) else {
+                self.notify("복원하지 못했어요")
+                return
+            }
+            // 되돌리기 전에 다른 산행을 선택하거나 장소를 새로 담았다면 덮어쓰지 않는다.
+            if let cleared, HallaSelection.pickedCourseID == cleared.courseID,
+               HallaSelection.startHour == cleared.startHour,
+               HallaSelection.before.isEmpty, HallaSelection.after.isEmpty {
+                HallaSelection.before = cleared.before
+                HallaSelection.after = cleared.after
+            }
             self.expanded = item.key
         }
     }

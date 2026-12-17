@@ -11,7 +11,7 @@
         <!--Navigation Controller-->
         <scene sceneID="ONB-NV-001-scene">
             <objects>
-                <navigationController storyboardIdentifier="onboardingNavigation" id="ONB-NV-001" sceneMemberID="viewController">
+                <navigationController storyboardIdentifier="onboardingNavigation" id="ONB-NV-001" customClass="OnboardingNavigationController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
                     <navigationBar key="navigationBar" hidden="YES" contentMode="scaleToFill" id="ONB-NV-001-bar">
                         <rect key="frame" x="0.0" y="59" width="393" height="54"/>
                         <autoresizingMask key="autoresizingMask"/>

@@ -23,11 +23,27 @@ final class MoodViewController: ImmersiveFlowViewController {
         OnboardingStore.transport == "대중교통" ? "버스" : OnboardingStore.transport
     }
     private var origin: SavedCourse.Origin {
-        let coordinate = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .west).center
+        let coordinate = TripStartStore.resolved.coordinate
         return .init(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
+    // 같은 여행 조건에서 발견 목록을 오갈 때만 직접 편집한 순서를 유지한다.
+    private struct Conditions: Equatable {
+        let active: Bool
+        let hours: Int
+        let transport: String
+        let origin: SavedCourse.Origin
+        let preferences: Set<TravelPreference>
+    }
+    private var conditions: Conditions {
+        Conditions(active: isActivePace, hours: hours, transport: transport,
+                   origin: origin, preferences: TravelPreference.selected)
+    }
+    private var editedCourse: (conditions: Conditions, ids: [String])?
+
     private func proposedPlaceIDs(at departure: Date) -> [String] {
-        JejuSample.proposal(active: isActivePace, hours: hours, transport: transport,
+        if let editedCourse, editedCourse.conditions == conditions { return editedCourse.ids }
+        editedCourse = nil
+        return JejuSample.proposal(active: isActivePace, hours: hours, transport: transport,
                             preferences: TravelPreference.selected, origin: origin, departingAt: departure)
     }
 
@@ -42,6 +58,7 @@ final class MoodViewController: ImmersiveFlowViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        setSheetExpanded(false, animated: false)
         applyFeature(animated: false)
         reloadSheet()
     }
@@ -109,6 +126,16 @@ final class MoodViewController: ImmersiveFlowViewController {
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
+        if let list = segue.destination as? DiscoverListViewController {
+            let current = conditions
+            list.moodIDs = proposedPlaceIDs(at: Date())
+            list.onMoodChange = { [weak self] ids in
+                self?.editedCourse = (current, ids)
+            }
+            list.moodOrigin = current.origin
+            list.moodTransport = current.transport
+            return
+        }
         guard segue.identifier == Segue.course,
               let course = segue.destination as? LocalCourseViewController,
               let draft = sender as? (ids: [String], departure: Date) else { return }
@@ -153,7 +180,8 @@ final class MoodViewController: ImmersiveFlowViewController {
         config.baseForegroundColor = palette.ink
         config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 12, bottom: 7, trailing: 12)
-        let location = TripStartStore.current?.source == .gps ? "현재 위치" : (TripStartStore.current?.region ?? TripStartStore.lastRegion ?? .west).placeName
+        let start = TripStartStore.resolved
+        let location = start.source == .gps ? "현재 위치" : start.region.placeName
         var title = AttributedString("⌖ \(location) ›")
         title.font = .systemFont(ofSize: 13, weight: .heavy)
         config.attributedTitle = title

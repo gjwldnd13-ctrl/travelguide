@@ -7,9 +7,6 @@ final class RainyDetailViewController: PageViewController {
     override var pagePalette: PagePalette { .adaptive }
 
     private let cardFill = UIColor(light: UIColor(hex: 0xFCF7F0), dark: UIColor(hex: 0x22333E))
-    private let feedbackFill = UIColor(light: UIColor(hex: 0xF2EBE3), dark: UIColor(hex: 0x2A3D49))
-    private let mapFill = UIColor(light: UIColor(hex: 0x2B59D1), dark: UIColor(hex: 0x8B9DFF))
-    private let mapInk = UIColor(light: .white, dark: UIColor(hex: 0x17232C))
 
     @IBOutlet private weak var photo: UIImageView!
     @IBOutlet private weak var photoCaption: UILabel!
@@ -17,8 +14,6 @@ final class RainyDetailViewController: PageViewController {
     @IBOutlet private weak var locationLabel: UILabel!
     @IBOutlet private weak var recommendation: UIStackView!
     @IBOutlet private weak var visitDetails: UIStackView!
-    @IBOutlet private weak var mapLinks: UIStackView!
-    @IBOutlet private weak var feedback: UIStackView!
     weak var sourceCourse: WeatherCourseViewController?
     private lazy var actions = PlaceActionBar(in: self, scroll: scrollView)
 
@@ -53,49 +48,6 @@ final class RainyDetailViewController: PageViewController {
         }
         replaceContent(in: recommendation, with: [detailCard(JejuUI.stack(.vertical, spacing: 8, reason))])
         replaceContent(in: visitDetails, with: [rainyVisitCard(for: place)])
-
-        let query = place.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        let kakao = URL(string: "https://map.kakao.com/link/to/\(query),\(place.latitude),\(place.longitude)")
-        let naver = URL(string: "https://map.naver.com/p/search/\(query)")
-        replaceContent(in: mapLinks, with: [
-            mapButton("카카오맵 길찾기", url: kakao, filled: true),
-            mapButton("네이버지도 열기", url: naver, filled: false),
-        ])
-
-        let key = "weather.placeFeedback.\(place.id)"
-        let selected = UserDefaults.standard.string(forKey: key)
-        let choices = ["좋았어요", place.name == "엉또폭포" ? "물이 없었어요" : "별로였어요"]
-        let buttons = choices.map { choice in
-            let isSelected = choice == selected
-            var config = UIButton.Configuration.plain()
-            var title = AttributedString(choice)
-            title.font = .systemFont(ofSize: 14, weight: .bold)
-            config.attributedTitle = title
-            config.baseForegroundColor = isSelected ? mapInk : pagePalette.ink
-            config.background.backgroundColor = isSelected ? mapFill : .clear
-            config.background.cornerRadius = 10
-            config.cornerStyle = .fixed
-            config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)
-            let button = UIButton(configuration: config)
-            button.translatesAutoresizingMaskIntoConstraints = false
-            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-            button.addAction(UIAction { [weak self] _ in
-                UserDefaults.standard.set(choice, forKey: key)
-                self?.reload()
-            }, for: .touchUpInside)
-            if isSelected { button.accessibilityTraits.insert(.selected) }
-            return button
-        }
-        let segment = JejuUI.stack(.horizontal, spacing: 6, buttons).distributed()
-        segment.isLayoutMarginsRelativeArrangement = true
-        segment.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4)
-        segment.backgroundColor = feedbackFill
-        segment.layer.cornerRadius = 14
-        let prompt = selected == nil ? "다녀온 뒤 한 번 눌러 주세요." : "이 기기에 평가를 기록했어요."
-        let feedbackHeading = heading("다녀와 보니 어땠어요?", size: 16)
-        let feedbackContent = JejuUI.stack(.vertical, spacing: 4, [feedbackHeading, bodyText(prompt, size: 13), segment])
-        feedbackContent.setCustomSpacing(8, after: feedbackHeading)
-        replaceContent(in: feedback, with: [detailCard(feedbackContent)])
 
         let route = sourceCourse ?? weatherCourse
         let added = route?.ids.contains(place.id) ?? Itinerary.contains(place.id)
@@ -206,25 +158,6 @@ final class RainyDetailViewController: PageViewController {
         button.addAction(UIAction { _ in
             if let url { UIApplication.shared.open(url) }
         }, for: .touchUpInside)
-        return button
-    }
-
-    private func mapButton(_ title: String, url: URL?, filled: Bool) -> UIButton {
-        let button = largeButton(title, filled: filled, symbol: nil) {
-            if let url { UIApplication.shared.open(url) }
-        }
-        var config = button.configuration ?? .plain()
-        config.cornerStyle = .fixed
-        config.background.cornerRadius = 14
-        config.baseBackgroundColor = filled ? mapFill : .clear
-        config.baseForegroundColor = filled ? mapInk : pagePalette.ink
-        config.background.strokeColor = filled ? .clear : pagePalette.ink
-        config.background.strokeWidth = filled ? 0 : 1.5
-        config.titleLineBreakMode = .byWordWrapping
-        button.layer.borderWidth = 0
-        button.configuration = config
-        button.accessibilityTraits.insert(.link)
-        button.isEnabled = url != nil
         return button
     }
 

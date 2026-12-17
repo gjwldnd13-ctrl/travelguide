@@ -41,6 +41,11 @@ def settings(path, contents):
                     yield key, str(value)
         return
 
+    if Path(path).suffix == ".xcproj":
+        # Xcode의 따옴표와 후행 쉼표가 있는 프로젝트 설정.
+        yield from re.findall(r'^\s*"([A-Za-z0-9_]+)"\s*:\s*"([^"\r\n]*)"', text(contents), re.MULTILINE)
+        return
+
     pattern = r"^\s*([A-Za-z0-9_]+)(?:\[[^\]\r\n]+\])?\s*=\s*([^;\r\n]+)"
     for match in re.finditer(pattern, text(contents), re.MULTILINE):
         key, value = match.groups()
@@ -56,20 +61,36 @@ def baseline_conflicts(path, contents):
         pattern = r"^\s*(?:@\w+\s+)*import\s+(?:\w+\s+)?SwiftData\b"
         for _ in re.finditer(pattern, text(contents), re.MULTILINE):
             conflicts["SwiftData 가져오기가 추가되었습니다. 영속 데이터 기준은 Core Data입니다."] += 1
-    if suffix not in {".pbxproj", ".xcconfig", ".plist"}:
+    if suffix not in {".pbxproj", ".xcproj", ".xcconfig", ".plist"}:
         return conflicts
+    required = set()
+    if Path(path).name == "project.xcproj":
+        required.update({"TARGETED_DEVICE_FAMILY", "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone",
+                         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad"})
+    elif str(path) == "TravelGuide/TravelGuide/Info.plist":
+        required.add("UIRequiresFullScreen~ipad")
     for key, value in settings(path, contents):
+        required.discard(key)
+        if key == "UIRequiresFullScreen~ipad" and value.lower() not in {"true", "yes", "1"}:
+            conflicts["iPad 가로 화면을 위한 전체 화면 호환 설정이 해제되었습니다."] += 1
         if key in {"TARGETED_DEVICE_FAMILY", "UIDeviceFamily"}:
-            families = re.findall(r"\d+", value)
-            if re.fullmatch(r"[\d, ]+", value) and families != ["1"]:
-                conflicts[f"`{key} = {value}` — iPhone 전용 값은 `1`입니다."] += 1
-        name = key[len("INFOPLIST_KEY_"):] if key.startswith("INFOPLIST_KEY_") else key
-        if name in {"UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations_iPhone", "UISupportedInterfaceOrientations~iphone"}:
-            orientations = set(re.findall(r"UIInterfaceOrientation\w+", value))
-            if orientations - {"UIInterfaceOrientationPortrait"}:
-                conflicts[f"`{key}` — 기본 세로 방향 외에 {', '.join(sorted(orientations - {'UIInterfaceOrientationPortrait'}))} 항목이 있습니다."] += 1
+            if set(re.findall(r"\d+", value)) != {"1", "2"}:
+                conflicts[f"`{key} = {value}` — iPhone과 iPad 모두 지원해야 합니다(1,2)."] += 1
+        name = key.removeprefix("INFOPLIST_KEY_")
+        if name in {"UISupportedInterfaceOrientations_iPad", "UISupportedInterfaceOrientations~ipad"}:
+            expected = {"UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"}
+            rule = "iPad는 가로 왼쪽·오른쪽만 지원합니다."
+        elif name in {"UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations_iPhone", "UISupportedInterfaceOrientations~iphone"}:
+            expected = {"UIInterfaceOrientationPortrait"}
+            rule = "iPhone은 세로만 지원합니다."
+        else:
+            expected = None
+        if expected is not None and set(re.findall(r"UIInterfaceOrientation\w+", value)) != expected:
+            conflicts[f"`{key} = {value}` — {rule}"] += 1
         if name == "UIUserInterfaceStyle" and value in {"Light", "Dark"}:
             conflicts[f"`{key} = {value}` — 시스템의 라이트·다크 전환을 고정합니다."] += 1
+    for key in sorted(required):
+        conflicts[f"`{key}` 설정이 빠졌습니다."] += 1
     return conflicts
 
 

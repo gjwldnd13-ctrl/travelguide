@@ -51,8 +51,20 @@ enum TravelRegion: String, CaseIterable, Codable {
         }
     }
 
-    /// 권역 중심 좌표(대략값). GPS가 없을 때만 이 좌표가 출발 좌표가 된다.
-    var center: CLLocationCoordinate2D {
+    /// GPS가 없을 때 쓰는 도로 위 출발지. 제주 전역은 공항 앞, 한라산은 성판악 주차장 진입로다.
+    var defaultDeparture: CLLocationCoordinate2D {
+        switch self {
+        case .all: CLLocationCoordinate2D(latitude: 33.5066005, longitude: 126.4930999)
+        case .west: CLLocationCoordinate2D(latitude: 33.4596487, longitude: 126.3301131)
+        case .north: CLLocationCoordinate2D(latitude: 33.4998678, longitude: 126.5297512)
+        case .east: CLLocationCoordinate2D(latitude: 33.4595408, longitude: 126.9198748)
+        case .south: CLLocationCoordinate2D(latitude: 33.2499901, longitude: 126.5599620)
+        case .hallasan: CLLocationCoordinate2D(latitude: 33.3848032, longitude: 126.6200464)
+        }
+    }
+
+    /// GPS 위치가 어느 권역에 속하는지 판정할 때 쓰는 중심 좌표.
+    private var center: CLLocationCoordinate2D {
         switch self {
         case .all: CLLocationCoordinate2D(latitude: 33.38, longitude: 126.55)
         case .west: CLLocationCoordinate2D(latitude: 33.46, longitude: 126.33)

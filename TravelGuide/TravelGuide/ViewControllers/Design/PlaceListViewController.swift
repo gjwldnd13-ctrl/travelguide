@@ -337,10 +337,11 @@ class PlaceListViewController: PageViewController {
 
         let openDetail: () -> Void = { [weak self] in self?.showDetail(entry) }
         let discover = self is DiscoverListViewController
-        let why = JejuUI.placeButton("상세 보기", primary: false, action: openDetail)
+        let why = JejuUI.placeButton(discover ? "왜 추천해요? ›" : "상세 보기", primary: false, action: openDetail)
+        let addTitle = discover ? "＋ 코스에 담기" : "코스에 추가"
         let ids = discovery?.courseIDs ?? weatherCourse?.ids ?? JourneyStore.shared.ids(.itinerary)
         let added = ids.contains(entry.id)
-        let add = JejuUI.placeButton(added ? "코스에서 빼기" : "코스에 추가", primary: true) { [weak self] in
+        let add = JejuUI.placeButton(added ? "코스에서 빼기" : addTitle, primary: true) { [weak self] in
             if let discovery = self?.discovery {
                 discovery.changeCourse(entry.id)
             } else if let route = self?.weatherCourse {
@@ -351,8 +352,13 @@ class PlaceListViewController: PageViewController {
                 self?.updateList()
             }
         }
+        if discover {
+            why.configuration?.baseForegroundColor = PagePalette.adaptive.accent
+            why.configuration?.background.strokeColor = PagePalette.adaptive.accent
+            add.configuration?.baseBackgroundColor = PagePalette.cream.accent
+        }
         add.isEnabled = !((discover || weatherCourse != nil) && added && ids.count == 1 && discovery?.allowsEmptyCourse != true)
-        let buttons = JejuUI.stack(.horizontal, spacing: 8, [add, why]).distributed()
+        let buttons = JejuUI.stack(.horizontal, spacing: 8, discover ? [why, add] : [add, why]).distributed()
 
         let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags])
         if discover { body.addArrangedSubview(DiscoveryHoursLabel(entry, muted: pagePalette.muted)) }
@@ -366,7 +372,7 @@ class PlaceListViewController: PageViewController {
         [photo, badge, heart, body, credit].forEach(card.addSubview)
         if discover {
             let detail = UIButton(type: .custom)
-            detail.accessibilityLabel = entry.name + " 상세 보기"
+            detail.accessibilityLabel = entry.name + " 왜 추천해요?"
             detail.addAction(UIAction { _ in openDetail() }, for: .touchUpInside)
             detail.translatesAutoresizingMaskIntoConstraints = false
             card.addSubview(detail)
@@ -509,6 +515,10 @@ final class DiscoverListViewController: PlaceListViewController {
 
     @IBOutlet private weak var courseNotice: UIButton!
     private var noticeTask: Task<Void, Never>?
+    var moodIDs: [String]?
+    var moodTransport: String?
+    var moodOrigin: SavedCourse.Origin?
+    var onMoodChange: (([String]) -> Void)?
     private lazy var suggestedIDs = JejuSample.proposal(active: false, hours: 4)
 
     // 저장 목록에서 따로 연 일정은 바꾸지 않는다.
@@ -520,7 +530,9 @@ final class DiscoverListViewController: PlaceListViewController {
     }
 
     fileprivate var courseIDs: [String] {
-        editingHalla?.extraIDs ?? activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
+        if let editingHalla { return editingHalla.extraIDs }
+        if let moodIDs { return moodIDs }
+        return activeCourse?.ids ?? JejuSample.routeDraft ?? suggestedIDs
     }
 
     fileprivate func changeCourse(_ id: String, from sheet: RecommendationViewController? = nil) {
@@ -534,7 +546,10 @@ final class DiscoverListViewController: PlaceListViewController {
         }
         let next = remove ? ids.filter { $0 != id } : ids + [id]
         guard !next.isEmpty else { return }
-        if let route = activeCourse {
+        if moodIDs != nil {
+            moodIDs = next
+            onMoodChange?(next)
+        } else if let route = activeCourse {
             route.replacePlaceIDs(with: next)
         } else {
             JejuSample.routeDraft = next
@@ -581,6 +596,15 @@ final class DiscoverListViewController: PlaceListViewController {
             detail.changed = { [weak self] in self?.updateList() }
         }
         if let destination = segue.destination as? LocalCourseViewController {
+            if let moodTransport {
+                destination.transport = moodTransport
+                destination.origin = moodOrigin
+                destination.draftDeparture = Date()
+            } else if let route = activeCourse {
+                destination.transport = route.transport
+                destination.origin = route.origin
+                destination.draftDeparture = route.draftDeparture
+            }
             destination.replacePlaceIDs(with: courseIDs)
         }
     }
@@ -857,7 +881,7 @@ final class RecommendationViewController: PageViewController {
 
 extension PageViewController {
     func locationText(for place: Place) -> String {
-        let start = TripStartStore.current?.coordinate ?? (TripStartStore.lastRegion ?? .all).center
+        let start = TripStartStore.resolved.coordinate
         let origin = CLLocation(latitude: start.latitude, longitude: start.longitude)
         let destination = CLLocation(latitude: place.latitude, longitude: place.longitude)
         let kilometers = origin.distance(from: destination) / 1_000
