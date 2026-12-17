@@ -370,8 +370,9 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             let isAlternative = course.access.parkingPlaceId.map { $0 != lot.id } ?? false
             let name = blockTitle(isAlternative ? "대체 · \(lot.name)" : lot.name)
             let capacity = lot.parkingCapacity.map { "총 \($0.formatted())면" } ?? "면수 공식 안내 확인"
-            let detail = note("\(capacity) · \(parkingFeeText(lot.parkingFee))\n\(lot.address)")
-            var row = [name, detail]
+            let address = note(lot.address)
+            let detail = note("\(capacity) · \(parkingFeeText(lot.parkingFee))")
+            var row = [name, address, detail]
             if isAlternative, let location = lot.openingHours.note { row.append(note(location)) }
             views.append(innerBox(JejuUI.stack(.vertical, spacing: 4, row)))
         }

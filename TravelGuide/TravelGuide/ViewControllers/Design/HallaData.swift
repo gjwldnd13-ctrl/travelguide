@@ -176,9 +176,15 @@ struct CatalogHallaData: HallaDataSource {
         var lots = [String: Place]()
         for catalog in [PlaceCatalog.bundled, PlaceCatalog.shared] {
             for place in catalog.places where place.category == "parking" &&
-                (place.trailPlaceId == course.place.id || place.id == course.access.parkingPlaceId) {
+                place.trailPlaceId == course.place.id {
                 lots[place.id] = place
             }
+        }
+        // 공동 주차장은 역방향 trailPlaceId가 다른 탐방로를 가리켜도 ID로 조회합니다.
+        // 서버에 없는 경우에만 번들 데이터를 사용하며, 면수·요금 유무로 제외하지 않습니다.
+        if let parkingID = course.access.parkingPlaceId,
+           let primary = PlaceCatalog.shared.byID[parkingID] ?? PlaceCatalog.bundled.byID[parkingID] {
+            lots[primary.id] = primary
         }
         return lots.values.sorted {
             ($0.id == course.access.parkingPlaceId ? 0 : 1, $0.name, $0.id) <
