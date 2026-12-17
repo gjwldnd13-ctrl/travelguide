@@ -437,7 +437,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         box.layer.cornerRadius = 12
         box.layer.borderWidth = 1
         box.layer.borderColor = palette.line.cgColor
-        let label = JejuUI.label("\(transport) · 이동 약 \(travelMinutes)분\n\(directions.summary)", size: 15, weight: .heavy, color: palette.ink, lines: 0)
+        let credit = directions.usesODsay ? "\npowered by www.ODsay.com" : ""
+        let label = JejuUI.label("\(transport) · 이동 약 \(travelMinutes)분\n\(directions.summary)\(credit)", size: 15, weight: .heavy, color: palette.ink, lines: 0)
         box.addSubview(label)
         NSLayoutConstraint.activate([
             label.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
@@ -509,12 +510,25 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         remove.addAction(UIAction { [weak self] _ in self?.removeStop(place.id) }, for: .touchUpInside)
 
         let handle = ids.count > 1 ? reorderHandle(for: place, at: index) : nil
-        let content = JejuUI.stack(.horizontal, spacing: 10, [badge, image, text, remove])
+        var content = JejuUI.stack(.horizontal, spacing: 10, [badge, image, text, remove])
         if let handle {
             content.insertArrangedSubview(handle, at: 0)
             content.setCustomSpacing(0, after: handle)
         }
         content.alignment = .center
+        let bus = directions.bus(at: index)
+        if let bus {
+            let steps = bus.steps.map { step in
+                JejuUI.label(step.text, size: 13, weight: step.ride == nil ? .medium : .heavy,
+                             color: step.ride.map { CourseMapDelegate.busColor($0) } ?? palette.ink, lines: 0)
+            }
+            let guide = JejuUI.stack(.vertical, spacing: 5, steps)
+            guide.isLayoutMarginsRelativeArrangement = true
+            guide.directionalLayoutMargins = .init(top: 8, leading: 14, bottom: 8, trailing: 10)
+            guide.backgroundColor = palette.card
+            guide.layer.cornerRadius = 10
+            content = JejuUI.stack(.vertical, spacing: 10, [content, guide])
+        }
         content.isUserInteractionEnabled = true
         row.addSubview(content)
         NSLayoutConstraint.activate([
@@ -527,6 +541,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         ])
         var accessibilityText = "\(index + 1)번 \(place.name), \(detail.text?.replacingOccurrences(of: "\n", with: " ") ?? "")"
         if let warning { accessibilityText += ", \(warning.text)" }
+        if let bus { accessibilityText += ", " + bus.steps.map(\.text).joined(separator: ", ") }
         row.accessibilityLabel = accessibilityText
         return row
     }
