@@ -8,13 +8,14 @@ struct TripStart: Equatable {
     enum Source: String {
         /// 출발 좌표가 GPS 현재 위치다. `region`은 지도에서 고른 권역(날씨 표시용)이라 위치와 다를 수 있다.
         case gps
-        /// GPS가 없어(권한 거부·위치 실패·제주 밖) 고른 권역의 기본 출발지를 썼다.
+        /// GPS가 없어(권한 거부·위치 실패·제주 밖) 권역의 기본 출발지를 썼다.
         case manual
     }
 
-    /// 지도에서 고른 권역(지도·날씨 표시용). 고르지 않았으면 제주전역(`.all`)이다.
+    /// GPS가 있으면 지도에서 고른 권역(지도·날씨 표시용, 고르지 않았으면 제주전역 `.all`).
+    /// GPS가 없으면 출발 좌표를 정한 권역(고른 권역, 제주전역이면 기본 권역 서부나 제주 밖에서 가장 가까운 권역).
     let region: TravelRegion
-    /// 출발 좌표. GPS가 있으면 실제 현재 위치, 없으면 고른 권역의 기본 출발지.
+    /// 출발 좌표. GPS가 있으면 실제 현재 위치, 없으면 `region`의 기본 출발지.
     let coordinate: CLLocationCoordinate2D
     let source: Source
 

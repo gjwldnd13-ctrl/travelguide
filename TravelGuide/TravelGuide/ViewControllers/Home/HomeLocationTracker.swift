@@ -16,6 +16,8 @@ final class HomeLocationTracker: NSObject, CLLocationManagerDelegate {
     private(set) var state: State = .locating
     /// 제주 안에서 찾은 현재 위치. 권한이 없거나 제주 밖이면 nil.
     private(set) var coordinate: CLLocationCoordinate2D?
+    /// 제주 밖에서 찾은 위치에서 가장 가까운 권역. 제주 밖일 때만 값이 있다.
+    private var nearestFromOutside: TravelRegion?
     /// 상태가 바뀔 때마다 부른다.
     var onChange: (() -> Void)?
 
@@ -34,18 +36,25 @@ final class HomeLocationTracker: NSObject, CLLocationManagerDelegate {
         case .locating: "현재 위치 확인 중…"
         case .found(let region) where region == selected: "지금 여기 · GPS"
         case .found(let region): "지금 \(region.placeName) · GPS"
-        case .denied: "위치 권한 꺼짐 · 권역을 골라 주세요"
-        case .failed: "위치를 찾지 못함 · 권역을 골라 주세요"
-        case .outsideJeju: "지금 제주 밖 · 권역을 골라 주세요"
+        case .denied, .failed: "제주 현지 위치 기반"
+        case .outsideJeju: "제주 밖에서는 예시 위치로 보여 드려요"
         }
     }
 
-    /// GPS가 없을 때만 고른 권역의 기본 출발지를 쓴다.
+    /// 코스 추천은 GPS 위치 기준이고, GPS가 없을 때만 권역의 기본 출발지를 쓴다.
+    /// 권역을 골랐으면 그 권역, 제주전역이면 제주 밖은 가장 가까운 권역, 권한 거부·위치 실패는 기본 권역이다.
     func tripStart(selected: TravelRegion) -> TripStart {
         if let coordinate {
             return TripStart(region: selected, coordinate: coordinate, source: .gps)
         }
-        return .manual(in: selected)
+        let region = selected != .all ? selected : (nearestFromOutside ?? Self.defaultRegion)
+        return .manual(in: region)
+    }
+
+    /// GPS가 없을 때의 기본 권역. 온보딩에서 정한 권역(예: "서부 · 애월/한림")이 있으면 그것, 없으면 서부.
+    static var defaultRegion: TravelRegion {
+        let saved = OnboardingStore.region
+        return TravelRegion.areas.first { $0 != .hallasan && saved.contains($0.buttonTitle) } ?? .west
     }
 
     private func handleAuthorization(_ status: CLAuthorizationStatus) {
@@ -73,9 +82,11 @@ final class HomeLocationTracker: NSObject, CLLocationManagerDelegate {
         isRequesting = false
         if let region = TravelRegion.nearest(to: location) {
             coordinate = location
+            nearestFromOutside = nil
             state = .found(region)
         } else {
             coordinate = nil
+            nearestFromOutside = TravelRegion.nearestArea(to: location)
             state = .outsideJeju
         }
         onChange?()
@@ -115,4 +126,7 @@ extension JejuRegion {
         case .hallasan: .hallasan
         }
     }
+
+    /// 지도 핀 이름(화면설계서 SC-02: 애월/한림, 제주시/공항, 성산/구좌, 서귀포/중문, 한라산).
+    var pinTitle: String { travelRegion.placeName }
 }
