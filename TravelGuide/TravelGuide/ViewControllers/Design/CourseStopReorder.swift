@@ -17,6 +17,7 @@ final class CourseStopReorder: NSObject {
     private unowned let sheet: FlowSheetView
     private let onMove: (Int, Int) -> Void
     private var drag: Drag?
+    var isDragging: Bool { drag != nil }
     private var displayLink: CADisplayLink?
 
     init(sheet: FlowSheetView, onMove: @escaping (Int, Int) -> Void) {
@@ -24,11 +25,33 @@ final class CourseStopReorder: NSObject {
         self.onMove = onMove
     }
 
-    func attach(to handle: UIView) {
+    private static let grip = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 16)).image { context in
+        for y in [0, 6, 12] {
+            for x in [0, 6] {
+                context.cgContext.fillEllipse(in: CGRect(x: x, y: y, width: 4, height: 4))
+            }
+        }
+    }.withRenderingMode(.alwaysTemplate)
+
+    func makeHandle(title: String, index: Int, tint: UIColor) -> UIImageView {
+        let handle = UIImageView(image: Self.grip)
+        handle.contentMode = .center
+        handle.tintColor = tint
+        handle.isUserInteractionEnabled = true
+        handle.isAccessibilityElement = true
+        handle.accessibilityLabel = "\(title) 순서 변경"
+        handle.tag = index
+        handle.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            handle.widthAnchor.constraint(equalToConstant: 44),
+            handle.heightAnchor.constraint(equalToConstant: 44),
+        ])
+
         let gesture = UILongPressGestureRecognizer(target: self, action: #selector(handleDrag(_:)))
         gesture.minimumPressDuration = 0
         handle.addGestureRecognizer(gesture)
         sheet.scrollView.panGestureRecognizer.require(toFail: gesture)
+        return handle
     }
 
     @objc private func handleDrag(_ gesture: UILongPressGestureRecognizer) {

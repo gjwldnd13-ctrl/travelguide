@@ -41,14 +41,14 @@ final class HomeLocationTracker: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// 코스 추천은 GPS 위치 기준이고, GPS가 없을 때만 권역의 중심 좌표를 쓴다.
+    /// 코스 추천은 GPS 위치 기준이고, GPS가 없을 때만 권역의 기본 출발지를 쓴다.
     /// 권역을 골랐으면 그 권역, 제주전역이면 제주 밖은 가장 가까운 권역, 권한 거부·위치 실패는 기본 권역이다.
     func tripStart(selected: TravelRegion) -> TripStart {
         if let coordinate {
             return TripStart(region: selected, coordinate: coordinate, source: .gps)
         }
         let region = selected != .all ? selected : (nearestFromOutside ?? Self.defaultRegion)
-        return TripStart(region: region, coordinate: region.center, source: .manual)
+        return .manual(in: region)
     }
 
     /// GPS가 없을 때의 기본 권역. 온보딩에서 정한 권역(예: "서부 · 애월/한림")이 있으면 그것, 없으면 서부.

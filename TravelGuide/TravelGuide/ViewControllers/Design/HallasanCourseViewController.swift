@@ -330,7 +330,8 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
         }, for: .touchUpInside)
 
         let handle = reorderHandle(for: entry.title, id: id, index: number - 1, isBefore: isBefore)
-        let content = JejuUI.stack(.horizontal, spacing: 6, [badge, image, JejuUI.stack(.vertical, spacing: 3, [name, note]), handle, remove])
+        let content = JejuUI.stack(.horizontal, spacing: 6, [handle, badge, image, JejuUI.stack(.vertical, spacing: 3, [name, note]), remove])
+        content.setCustomSpacing(0, after: handle)
         content.alignment = .center
         row.addSubview(content)
         NSLayoutConstraint.activate([
@@ -339,7 +340,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
             remove.widthAnchor.constraint(equalToConstant: 36), remove.heightAnchor.constraint(equalToConstant: 44),
             content.topAnchor.constraint(equalTo: row.topAnchor, constant: 10),
             content.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -10),
-            content.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 10),
+            content.leadingAnchor.constraint(equalTo: row.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -4),
         ])
         return row
@@ -347,16 +348,7 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
 
     /// 순서를 바꾸는 손잡이. 끌어서 옮기고, 손으로 끌기 어려우면 접근성 동작으로 산행 전·하산 후로 옮긴다.
     private func reorderHandle(for title: String, id: String, index: Int, isBefore: Bool) -> UIView {
-        let handle = UIImageView(image: UIImage(systemName: "line.3.horizontal"))
-        handle.contentMode = .center
-        handle.tintColor = palette.muted
-        handle.isUserInteractionEnabled = true
-        handle.isAccessibilityElement = true
-        handle.accessibilityLabel = "\(title) 순서 변경"
-        handle.tag = index
-        handle.translatesAutoresizingMaskIntoConstraints = false
-        handle.widthAnchor.constraint(equalToConstant: 36).isActive = true
-        handle.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        let handle = stopReorder.makeHandle(title: title, index: index, tint: palette.muted)
 
         let stageCount = course.map { planner.stages(for: $0).count } ?? 0
         let beforeCount = beforeIDs.filter { HallaExtras.resolve($0) != nil }.count
@@ -367,7 +359,6 @@ final class HallasanCourseViewController: ImmersiveFlowViewController {
                 self?.moveExtra(origin: index, destination: target) ?? false
             },
         ]
-        stopReorder.attach(to: handle)
         return handle
     }
 

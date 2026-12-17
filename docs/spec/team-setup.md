@@ -7,7 +7,7 @@
 | 항목 | 공통 기준 |
 | --- | --- |
 | UI | UIKit, Storyboard, Auto Layout |
-| 기기 및 방향 | iPhone은 세로 화면, iPad는 세로·가로 화면 |
+| 기기 및 방향 | iPhone은 세로 전용, iPad는 가로 전용(왼쪽·오른쪽). 온보딩부터 모든 화면에 동일하게 적용합니다. |
 | 테마 | 라이트·다크 모드 모두 지원. 컬러·이미지 에셋, 지도, 컨트롤의 가독성 확인 |
 | 위치·지도 | CoreLocation, MapKit |
 | 영속 데이터 | POI, 코스, 기록 엔티티는 Core Data. SwiftData 사용 금지 |
@@ -15,6 +15,12 @@
 | 캐시 | 파일 저장이 적합한 캐시나 커스텀 데이터에 바이너리 파일 사용 |
 | Xcode와 iOS | 공통 Xcode 버전, iOS 배포 대상, 시연용 시뮬레이터는 팀에서 결정 후 여기에 기록 |
 | 서명 | 팀 식별자와 번들 ID는 팀에서 결정 후 여기에 기록 |
+
+### 화면 방향 확인
+
+- `TravelGuide/TravelGuide.xcodeproj/project.xcproj`에서 기기 대상은 `1,2`로 유지합니다. iPhone은 Portrait만, iPad는 Landscape Left와 Landscape Right를 선택합니다.
+- iPad에서 창 모드로 열릴 때도 가로 방향을 요청할 수 있도록 `TravelGuide/TravelGuide/Info.plist`의 `UIRequiresFullScreen~ipad`를 사용합니다. 이 호환 설정은 [Apple의 지원 중단 안내](https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key)에 따라 SDK를 바꿀 때 다시 확인합니다.
+- 첫 실행, 마이에서 온보딩 다시 열기, 지도·코스 전환 시 iPhone은 세로를 유지하고 iPad는 양쪽 가로에서 버튼과 텍스트가 잘리지 않는지 확인합니다.
 
 ## 협업과 파일 위치
 
@@ -50,4 +56,4 @@
 ./scripts/team-pull --check <직전-커밋> <직후-커밋>
 ```
 
-자동 비교는 새로 나타난 SwiftData 사용 흔적, 기기 대상 설정 및 화면 방향 설정(iPhone 세로, iPad 세로·가로) 충돌을 찾습니다. 변경 파일과 작성자도 표시하므로, Storyboard 연결, Auto Layout, 다크 모드, 저장소 분리, 문서 위치 등은 해당 파일과 시뮬레이터에서 확인할 수 있습니다. 보고서 생성은 pull을 차단하거나 작업 파일을 고치지 않습니다.
+자동 비교는 새로 나타난 SwiftData 사용 흔적, 기기 대상(1,2) 및 iPhone 세로·iPad 가로 설정의 누락과 충돌을 찾습니다. 변경 파일과 작성자도 표시하므로, Storyboard 연결, Auto Layout, 다크 모드, 저장소 분리, 문서 위치 등은 해당 파일과 시뮬레이터에서 확인할 수 있습니다. 보고서 생성은 pull을 차단하거나 작업 파일을 고치지 않습니다.

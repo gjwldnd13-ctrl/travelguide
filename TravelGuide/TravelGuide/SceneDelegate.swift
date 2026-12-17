@@ -34,6 +34,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         // Called when the scene has moved from an inactive state to an active state.
+        // iPad가 세로 창으로 복원되면 지도와 온보딩 모두 가로 방향을 요청한다.
+        if let windowScene = scene as? UIWindowScene,
+           windowScene.traitCollection.userInterfaceIdiom == .pad,
+           !windowScene.effectiveGeometry.interfaceOrientation.isLandscape {
+            windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape))
+        }
         Task { await PlaceCatalog.refresh() }
     }
 
