@@ -337,10 +337,11 @@ class PlaceListViewController: PageViewController {
 
         let openDetail: () -> Void = { [weak self] in self?.showDetail(entry) }
         let discover = self is DiscoverListViewController
-        let why = JejuUI.placeButton("상세 보기", primary: false, action: openDetail)
+        let why = JejuUI.placeButton(discover ? "왜 추천해요? ›" : "상세 보기", primary: false, action: openDetail)
+        let addTitle = discover ? "＋ 코스에 담기" : "코스에 추가"
         let ids = discovery?.courseIDs ?? weatherCourse?.ids ?? JourneyStore.shared.ids(.itinerary)
         let added = ids.contains(entry.id)
-        let add = JejuUI.placeButton(added ? "코스에서 빼기" : "코스에 추가", primary: true) { [weak self] in
+        let add = JejuUI.placeButton(added ? "코스에서 빼기" : addTitle, primary: true) { [weak self] in
             if let discovery = self?.discovery {
                 discovery.changeCourse(entry.id)
             } else if let route = self?.weatherCourse {
@@ -351,8 +352,13 @@ class PlaceListViewController: PageViewController {
                 self?.updateList()
             }
         }
+        if discover {
+            why.configuration?.baseForegroundColor = PagePalette.adaptive.accent
+            why.configuration?.background.strokeColor = PagePalette.adaptive.accent
+            add.configuration?.baseBackgroundColor = PagePalette.cream.accent
+        }
         add.isEnabled = !((discover || weatherCourse != nil) && added && ids.count == 1 && discovery?.allowsEmptyCourse != true)
-        let buttons = JejuUI.stack(.horizontal, spacing: 8, [add, why]).distributed()
+        let buttons = JejuUI.stack(.horizontal, spacing: 8, discover ? [why, add] : [add, why]).distributed()
 
         let body = JejuUI.stack(.vertical, spacing: 10, [titleRow, summary, tags])
         if discover { body.addArrangedSubview(DiscoveryHoursLabel(entry, muted: pagePalette.muted)) }
@@ -366,7 +372,7 @@ class PlaceListViewController: PageViewController {
         [photo, badge, heart, body, credit].forEach(card.addSubview)
         if discover {
             let detail = UIButton(type: .custom)
-            detail.accessibilityLabel = entry.name + " 상세 보기"
+            detail.accessibilityLabel = entry.name + " 왜 추천해요?"
             detail.addAction(UIAction { _ in openDetail() }, for: .touchUpInside)
             detail.translatesAutoresizingMaskIntoConstraints = false
             card.addSubview(detail)

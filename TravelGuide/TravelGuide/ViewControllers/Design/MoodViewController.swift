@@ -42,6 +42,7 @@ final class MoodViewController: ImmersiveFlowViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        setSheetExpanded(false, animated: false)
         applyFeature(animated: false)
         reloadSheet()
     }

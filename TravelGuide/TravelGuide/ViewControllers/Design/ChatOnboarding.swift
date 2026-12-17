@@ -1,6 +1,12 @@
 import CoreLocation
 import UIKit
 
+/// 첫 실행과 마이에서 다시 여는 온보딩에만 세로 방향을 적용한다.
+final class OnboardingNavigationController: UINavigationController {
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
+    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation { .portrait }
+}
+
 /// 첫 실행(또는 24시간 뒤)에 보여 주는 대화형 온보딩(화면설계서 SC-01).
 /// 날씨 인사 뒤 질문 두 개(오늘 하고 싶은 것, 이동수단)에 답하면 지도로 간다.
 final class ChatOnboardingViewController: UIViewController, CLLocationManagerDelegate {
@@ -379,6 +385,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         label.text = text
         label.numberOfLines = 0
         label.font = .systemFont(ofSize: lead ? 18 : 14, weight: lead || mine ? .heavy : .regular)
+        label.textAlignment = mine ? .right : .natural
         label.textColor = mine ? .white : Look.ink
         label.translatesAutoresizingMaskIntoConstraints = false
         let bubble = UIView()
@@ -418,6 +425,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
             config.background.strokeColor = index == 0 ? Look.blue : Look.ink
             config.background.strokeWidth = 1
             config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 18, bottom: 12, trailing: 18)
+            config.titleAlignment = .trailing
             var text = AttributedString(language.text(reply.title))
             text.font = .systemFont(ofSize: 14, weight: .heavy)
             config.attributedTitle = text

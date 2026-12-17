@@ -67,10 +67,14 @@ extension SavedCourse {
 
     /// 요약 아래 한 줄. 한라산은 출발 시각과 거리, 그 밖의 코스는 이동수단과 이동 시간.
     var factsLine: String {
+        halla == nil ? courseDetails : "한라산 · " + courseDetails
+    }
+
+    var courseDetails: String {
         guard let halla, let course = DemoHallaData().courses.first(where: { $0.id == halla.courseID }) else {
             return "\(transport) · 이동 약 \(travelMinutes ?? JejuSample.totalMinutes(ids: ids, transport: transport))분 · \(ids.count)곳"
         }
-        return "한라산 · \(String(format: "%02d", halla.startHour)):00 출발 · 편도 \(course.km)km · 왕복 약 \(HallaPlanner.duration(course.totalMinutes))"
+        return "\(String(format: "%02d", halla.startHour)):00 출발 · 편도 \(course.km)km · 왕복 약 \(HallaPlanner.duration(course.totalMinutes))"
     }
 }
 
