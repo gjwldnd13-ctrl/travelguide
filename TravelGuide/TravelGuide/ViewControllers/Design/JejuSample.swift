@@ -45,8 +45,7 @@ struct SavedCourse: Codable, Equatable {
 
     static var currentMinute: Int { minute(of: .now) }
 
-    static func minute(of date: Date) -> Int {
-        let calendar = OpeningHoursWarning.jejuCalendar
+    static func minute(of date: Date, in calendar: Calendar = OpeningHoursWarning.jejuCalendar) -> Int {
         return calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 }
@@ -171,7 +170,7 @@ enum JejuSample {
     static func proposal(active: Bool, hours: Int, transport: String = "자동차",
                          preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil,
                          departingAt: Date? = nil) -> [String] {
-        let start = departingAt.map(SavedCourse.minute(of:)) ?? 0
+        let start = departingAt.map { SavedCourse.minute(of: $0) } ?? 0
         let day = departingAt.map(OpeningHoursWarning.jejuCalendar.startOfDay(for:))
         let deadline = start + hours * 60
         func canVisit(_ stop: Stop) -> Bool {
