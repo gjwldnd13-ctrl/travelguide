@@ -200,7 +200,7 @@ final class MoodViewController: ImmersiveFlowViewController {
         box.layer.borderColor = palette.line.cgColor
 
         let paceButtons = [("🌿 여유롭게", false), ("⚡ 활동적으로", true)].map { title, active in
-            let button = OptionButton(title: title, palette: palette)
+            let button = OptionButton(title: title, palette: palette, role: .preference)
             button.isSelected = isActivePace == active
             button.addAction(UIAction { [weak self] _ in
                 self?.isActivePace = active
@@ -209,7 +209,7 @@ final class MoodViewController: ImmersiveFlowViewController {
             return button
         }
         let hourButtons = JourneyDefaults.hourOptions.map { value in
-            let button = OptionButton(title: "\(value)시간", palette: palette)
+            let button = OptionButton(title: "\(value)시간", palette: palette, role: .schedule)
             button.isSelected = hours == value
             button.addAction(UIAction { [weak self] _ in
                 self?.hours = value

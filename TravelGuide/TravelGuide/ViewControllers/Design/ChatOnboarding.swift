@@ -43,7 +43,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
         static let cream = UIColor(hex: 0xFFFAF0)
         static let line = UIColor(hex: 0xD9CFC1)
         static let ink = UIColor(hex: 0x20202A)
-        static let blue = UIColor(hex: 0x3049D8)
+        static let blue = ControlColors.action
     }
 
     // MARK: 대화 내용
@@ -128,6 +128,7 @@ final class ChatOnboardingViewController: UIViewController, CLLocationManagerDel
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(stopTracking),
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
+        sendButton.tintColor = ControlColors.action
         sendButton.addAction(UIAction { [weak self] _ in self?.submitText() }, for: .touchUpInside)
         inputField.addAction(UIAction { [weak self] _ in self?.submitText() }, for: .primaryActionTriggered)
         chatStack.accessibilityTraits = .updatesFrequently

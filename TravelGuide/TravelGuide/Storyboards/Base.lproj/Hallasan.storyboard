@@ -272,7 +272,7 @@
                         <outlet property="titleStack" destination="HAL-VC-001-titles" id="HAL-VC-001-out-titleStack"/>
                         <outlet property="trailingButton" destination="HAL-VC-001-trailing" id="HAL-VC-001-out-trailingButton"/>
                         <segue destination="HAL-RF-001" kind="custom" identifier="HAL-VC-001-button-1-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="HAL-VC-001-button-1-segue"/>
-                        <segue destination="HAL-RF-002" kind="presentation" identifier="HAL-VC-001-button-2-segue" id="HAL-VC-001-button-2-segue"/>
+                        <segue destination="HAL-RF-002" kind="presentation" modalPresentationStyle="formSheet" identifier="HAL-VC-001-button-2-segue" id="HAL-VC-001-button-2-segue"/>
                         <segue destination="HAL-VC-002" kind="show" identifier="HAL-VC-001-button-3-segue" id="HAL-VC-001-button-3-segue"/>
                     </connections>
                 </viewController>
@@ -552,6 +552,146 @@
             </objects>
             <point key="canvasLocation" x="-1215" y="0.0"/>
         </scene>
+        <!--한라산 코스 미리보기-->
+        <scene sceneID="HP-scene">
+            <objects>
+                <viewController storyboardIdentifier="hallaPreview" id="HP-controller" customClass="HallaCoursePreviewViewController" customModule="TravelGuide" customModuleProvider="target" sceneMemberID="viewController">
+                    <view key="view" id="HP-view">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852" />
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES" />
+                        <subviews>
+                            <view translatesAutoresizingMaskIntoConstraints="NO" id="HP-panel">
+                                <rect key="frame" x="18" y="124" width="357" height="604" />
+                                <subviews>
+                                    <stackView axis="vertical" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="HP-stack">
+                                        <rect key="frame" x="18" y="18" width="321" height="568" />
+                                        <subviews>
+                                            <stackView alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="HP-header">
+                                                <rect key="frame" x="0" y="0" width="321" height="44" />
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" text="코스 미리보기" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="HP-heading">
+                                                        <rect key="frame" x="0" y="9" width="269" height="26" />
+                                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                        <fontDescription key="fontDescription" type="boldSystem" pointSize="19" />
+                                                    </label>
+                                                    <button buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="HP-closeButton">
+                                                        <rect key="frame" x="277" y="0" width="44" height="44" />
+                                                        <constraints>
+                                                            <constraint firstAttribute="width" constant="44" id="HP-close-w" />
+                                                            <constraint firstAttribute="height" constant="44" id="HP-close-h" />
+                                                        </constraints>
+                                                        <state key="normal" title="✕" />
+                                                    </button>
+                                                </subviews>
+                                            </stackView>
+                                            <scrollView clipsSubviews="YES" showsHorizontalScrollIndicator="NO" translatesAutoresizingMaskIntoConstraints="NO" id="HP-scroll">
+                                                <rect key="frame" x="0" y="56" width="321" height="452" />
+                                                <subviews>
+                                                    <stackView axis="vertical" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="HP-details">
+                                                        <rect key="frame" x="0" y="0" width="321" height="312" />
+                                                        <subviews>
+                                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="HallaSpring" translatesAutoresizingMaskIntoConstraints="NO" id="HP-photo">
+                                                                <rect key="frame" x="0" y="0" width="321" height="172"/>
+                                                                <constraints>
+                                                                    <constraint firstAttribute="width" secondItem="HP-photo" secondAttribute="height" multiplier="15:8" id="HP-photo-ratio"/>
+                                                                </constraints>
+                                                            </imageView>
+                                                            <stackView axis="horizontal" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="HP-info">
+                                                                <rect key="frame" x="0" y="182" width="321" height="32"/>
+                                                                <subviews>
+                                                                    <label opaque="NO" userInteractionEnabled="NO" text="코스 유형 · 거리 · 시간"  numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="HP-facts">
+                                                                        <rect key="frame" x="0" y="0" width="237" height="32"/>
+                                                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                                        <fontDescription key="fontDescription" type="system" weight="bold" pointSize="13"/>
+                                                                    </label>
+                                                                    <label opaque="NO" userInteractionEnabled="NO" text="예약 필수" textAlignment="center" numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="HP-reservation">
+                                                                        <rect key="frame" x="245" y="4" width="76" height="24"/>
+                                                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                                        <constraints><constraint firstAttribute="width" constant="76" id="HP-badge-width"/><constraint firstAttribute="height" relation="greaterThanOrEqual" constant="24" id="HP-badge-height"/></constraints>
+                                                                        <fontDescription key="fontDescription" type="system" weight="bold" pointSize="12"/>
+                                                                    </label>
+                                                                </subviews>
+                                                            </stackView>
+                                                            <stackView axis="vertical" layoutMarginsRelativeArrangement="YES" translatesAutoresizingMaskIntoConstraints="NO" id="HP-guide">
+                                                                <rect key="frame" x="0" y="224" width="321" height="88"/>
+                                                                <subviews>
+                                                                    <label opaque="NO" userInteractionEnabled="NO" text="탐방 경로와 입산 안내"  numberOfLines="0" translatesAutoresizingMaskIntoConstraints="NO" id="HP-guideText">
+                                                                        <rect key="frame" x="14" y="12" width="293" height="64"/>
+                                                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                                        <fontDescription key="fontDescription" type="system" weight="regular" pointSize="13"/>
+                                                                    </label>
+                                                                </subviews>
+                                                                <edgeInsets key="layoutMargins" top="12" left="14" bottom="12" right="14"/>
+                                                            </stackView>
+                                                        </subviews>
+                                                    </stackView>
+                                                </subviews>
+                                                <constraints>
+                                                    <constraint firstItem="HP-details" firstAttribute="leading" secondItem="HP-content" secondAttribute="leading" constant="0" id="HP-details-leading" />
+                                                    <constraint firstItem="HP-details" firstAttribute="top" secondItem="HP-content" secondAttribute="top" constant="0" id="HP-details-top" />
+                                                    <constraint firstItem="HP-details" firstAttribute="trailing" secondItem="HP-content" secondAttribute="trailing" constant="0" id="HP-details-trailing" />
+                                                    <constraint firstItem="HP-details" firstAttribute="bottom" secondItem="HP-content" secondAttribute="bottom" constant="0" id="HP-details-bottom" />
+                                                    <constraint firstItem="HP-details" firstAttribute="width" secondItem="HP-frame" secondAttribute="width" id="HP-details-width" />
+                                                </constraints>
+                                                <viewLayoutGuide key="contentLayoutGuide" id="HP-content" />
+                                                <viewLayoutGuide key="frameLayoutGuide" id="HP-frame" />
+                                            </scrollView>
+                                            <stackView distribution="fillEqually" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="HP-actions">
+                                                <rect key="frame" x="0" y="520" width="321" height="48"/>
+                                                <subviews>
+                                                    <button buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="HP-chooseButton">
+                                                        <rect key="frame" x="0" y="0" width="156.5" height="48"/>
+                                                        <state key="normal" title="이 코스로 가기"/>
+                                                    </button>
+                                                    <button buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="HP-saveButton">
+                                                        <rect key="frame" x="164.5" y="0" width="156.5" height="48"/>
+                                                        <state key="normal" title="저장"/>
+                                                    </button>
+                                                </subviews>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="48" id="HP-actions-height"/>
+                                                </constraints>
+                                            </stackView>
+                                        </subviews>
+                                    </stackView>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="HP-stack" firstAttribute="leading" secondItem="HP-panel" secondAttribute="leading" constant="18" id="HP-stack-leading" />
+                                    <constraint firstItem="HP-stack" firstAttribute="top" secondItem="HP-panel" secondAttribute="top" constant="18" id="HP-stack-top" />
+                                    <constraint firstItem="HP-stack" firstAttribute="trailing" secondItem="HP-panel" secondAttribute="trailing" constant="-18" id="HP-stack-trailing" />
+                                    <constraint firstItem="HP-stack" firstAttribute="bottom" secondItem="HP-panel" secondAttribute="bottom" constant="-18" id="HP-stack-bottom" />
+                                </constraints>
+                            </view>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="HP-safe" />
+                        <color key="backgroundColor" white="0" alpha="0.48" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace" />
+                        <constraints>
+                            <constraint firstItem="HP-panel" firstAttribute="width" relation="lessThanOrEqual" constant="440" id="HP-max-width" />
+                            <constraint firstItem="HP-panel" firstAttribute="width" secondItem="HP-safe" secondAttribute="width" constant="-36" priority="999" id="HP-fit-width" />
+                            <constraint firstItem="HP-panel" firstAttribute="height" relation="lessThanOrEqual" constant="604" id="HP-max-height" />
+                            <constraint firstItem="HP-panel" firstAttribute="height" secondItem="HP-safe" secondAttribute="height" constant="-36" priority="999" id="HP-fit-height" />
+                            <constraint firstItem="HP-panel" firstAttribute="centerX" secondItem="HP-safe" secondAttribute="centerX" id="HP-centerX" />
+                            <constraint firstItem="HP-panel" firstAttribute="centerY" secondItem="HP-safe" secondAttribute="centerY" id="HP-centerY" />
+                        </constraints>
+                    </view>
+                    <connections>
+                        <outlet property="panel" destination="HP-panel" id="HP-link-panel"/>
+                        <outlet property="heading" destination="HP-heading" id="HP-link-heading"/>
+                        <outlet property="closeButton" destination="HP-closeButton" id="HP-link-closeButton"/>
+                        <outlet property="photo" destination="HP-photo" id="HP-link-photo"/>
+                        <outlet property="facts" destination="HP-facts" id="HP-link-facts"/>
+                        <outlet property="reservation" destination="HP-reservation" id="HP-link-reservation"/>
+                        <outlet property="guide" destination="HP-guide" id="HP-link-guide"/>
+                        <outlet property="guideText" destination="HP-guideText" id="HP-link-guideText"/>
+                        <outlet property="saveButton" destination="HP-saveButton" id="HP-link-saveButton"/>
+                        <outlet property="details" destination="HP-details" id="HP-link-details"/>
+                        <outlet property="chooseButton" destination="HP-chooseButton" id="HP-link-chooseButton"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="HP-responder" sceneMemberID="firstResponder" />
+            </objects>
+            <point key="canvasLocation" x="-680" y="0" />
+        </scene>
         <!--discover-->
         <scene sceneID="HAL-RF-001-scene">
             <objects>
@@ -560,10 +700,10 @@
             </objects>
             <point key="canvasLocation" x="-2748" y="623"/>
         </scene>
-        <!--localDetailNavigation-->
+        <!--recommendation-->
         <scene sceneID="HAL-RF-002-scene">
             <objects>
-                <viewControllerPlaceholder storyboardName="Discover" referencedIdentifier="localDetailNavigation" id="HAL-RF-002" sceneMemberID="viewController"/>
+                <viewControllerPlaceholder storyboardName="Discover" referencedIdentifier="recommendation" id="HAL-RF-002" sceneMemberID="viewController"/>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="HAL-RF-002-firstResponder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="-2074" y="623"/>
@@ -578,6 +718,7 @@
         </scene>
     </scenes>
     <resources>
+        <image name="HallaSpring" width="390" height="844"/>
         <image name="ArtFalls" width="1000" height="666"/>
         <image name="ArtTerrain" width="1100" height="1100"/>
         <image name="arrow.right" width="128" height="128"/>

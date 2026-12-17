@@ -232,11 +232,7 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         location.accessibilityLabel = "제주 현지 위치 기반, 테마 선택으로 이동"
         location.addAction(UIAction { [weak self] _ in self?.go(Segue.themes) }, for: .touchUpInside)
 
-        let refresh = JejuUI.circleButton(symbol: "arrow.clockwise", label: "시연 날씨 전환")
-        refresh.configuration?.baseBackgroundColor = UIColor(hex: 0xEFF4FF)
-        refresh.configuration?.baseForegroundColor = palette.ink
-        refresh.configuration?.background.backgroundInsets = NSDirectionalEdgeInsets(top: 5, leading: 5, bottom: 5, trailing: 5)
-        refresh.addAction(UIAction { [weak self] _ in self?.trailingTapped() }, for: .touchUpInside)
+        location.translatesAutoresizingMaskIntoConstraints = false
 
         let title = JejuUI.label(current.headline, size: 28, weight: .heavy, color: .label)
         title.accessibilityTraits.insert(.header)
@@ -244,21 +240,21 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
         title.minimumScaleFactor = 0.75
         let reading = JejuUI.label("☂ \(current.temperature)°C · \(current.detail)", size: 14, weight: .bold, color: .label)
         let labels = JejuUI.stack(.vertical, spacing: 4, [title, reading])
-        let controls = JejuUI.stack(.horizontal, spacing: 8, [location, refresh])
         let warning = warningButton(current)
         warning.translatesAutoresizingMaskIntoConstraints = false
 
-        [photo, controls, labels, warning].forEach(header.addSubview)
+        [photo, location, labels, warning].forEach(header.addSubview)
         // 사진을 스크롤 영역 끝까지 펼친다. 스토리보드에서 내용의 양옆 여백은 20pt, 위 여백은 4pt다.
         NSLayoutConstraint.activate([
             photo.topAnchor.constraint(equalTo: header.topAnchor, constant: -4),
             photo.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: -20),
             photo.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: 20),
             photo.heightAnchor.constraint(equalToConstant: 150),
-            controls.topAnchor.constraint(equalTo: photo.topAnchor, constant: 8),
-            controls.leadingAnchor.constraint(equalTo: header.leadingAnchor),
-            controls.trailingAnchor.constraint(equalTo: header.trailingAnchor),
-            labels.topAnchor.constraint(equalTo: controls.bottomAnchor),
+            location.heightAnchor.constraint(equalToConstant: 44),
+            location.topAnchor.constraint(equalTo: photo.topAnchor, constant: 8),
+            location.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            location.trailingAnchor.constraint(lessThanOrEqualTo: header.trailingAnchor),
+            labels.topAnchor.constraint(equalTo: location.bottomAnchor),
             labels.leadingAnchor.constraint(equalTo: header.leadingAnchor),
             labels.trailingAnchor.constraint(equalTo: header.trailingAnchor),
             warning.topAnchor.constraint(equalTo: photo.bottomAnchor, constant: -12),
@@ -352,7 +348,7 @@ final class WeatherFlowViewController: ImmersiveFlowViewController {
 
     private func categoryRow() -> UIView {
         let buttons = JejuSample.weatherCategories.enumerated().map { index, category in
-            let button = OptionButton(title: category.name, palette: palette, height: 44)
+            let button = OptionButton(title: category.name, palette: palette, role: .section, height: 44)
             button.isSelected = index == categoryIndex
             button.addAction(UIAction { [weak self] _ in
                 self?.categoryIndex = index

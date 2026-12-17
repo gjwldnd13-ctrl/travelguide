@@ -107,7 +107,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         trailingButton.isEnabled = currentCourse != nil
         guard let current = currentCourse else {
             nameLabel.text = "한라산 탐방로"
-            minutesLabel.text = "탐방로 정보 공식 안내 확인"
+            minutesLabel.text = "편도 3km · 약 1시간 (예시)"
             trailingButton.accessibilityValue = nil
             return
         }
@@ -116,15 +116,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         trailingButton.accessibilityValue = current.name
         guard displayedCourseID != current.id else { return }
         displayedCourseID = current.id
-        let feature: (title: String, photo: String, fallback: String) = switch current.id {
-        case "seongpanak": ("진달래밭 지나 백록담으로", "hallasan-spring", "HallaSpring")
-        case "gwaneumsa": ("탐라계곡 너머 삼각봉", "hallasan-autumn", "HallaAutumn")
-        case "eorimok": ("윗세오름으로 이어지는 능선", "hallasan-winter", "HallaWinter")
-        case "yeongsil": ("병풍바위 따라 오르는 길", "hallasan-1", "HallaSpring")
-        case "donnaeko": ("숲과 계곡을 따라 남벽으로", "hallasan-summer", "HallaSummer")
-        case "eoseungsaengak": ("제주 북쪽 바다가 보이는 길", "hallasan-2", "HallaAutumn")
-        default: ("구름 위로 오르는 한라산", "hallasan-3", "HallaSpring")
-        }
+        let feature = current.feature
         eyebrowLabel?.text = "한라산 · 제주 중앙"
         titleLabel.text = feature.title
         photoTask?.cancel()
@@ -196,13 +188,13 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
 
     private func conditionBox() -> UIView {
         let goals = HallaGoal.allCases.map { goal -> UIView in
-            let button = OptionButton(title: goal.title, palette: palette, height: 52, fontSize: 12)
+            let button = OptionButton(title: goal.title, palette: palette, role: .preference, height: 52, fontSize: 12)
             button.isSelected = planner.goal == goal
             button.addAction(UIAction { [weak self] _ in self?.setGoal(goal) }, for: .touchUpInside)
             return button
         }
         let starts = HallaPlanner.startHours.map { hour -> UIView in
-            let button = OptionButton(title: String(format: "%02d:00", hour), palette: palette)
+            let button = OptionButton(title: String(format: "%02d:00", hour), palette: palette, role: .schedule)
             button.isSelected = planner.startHour == hour
             button.addAction(UIAction { [weak self] _ in self?.setStart(hour) }, for: .touchUpInside)
             return button
@@ -364,12 +356,12 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         var views: [UIView] = [blockTitle("주차장 정보")]
         let lots = data.parking(for: course)
         if lots.isEmpty {
-            views.append(note("주차장 정보는 공식 안내에서 확인해 주세요."))
+            views.append(note("총 50면 · 하루 2,000원 (예시)"))
         }
         for lot in lots {
             let isAlternative = course.access.parkingPlaceId.map { $0 != lot.id } ?? false
             let name = blockTitle(isAlternative ? "대체 · \(lot.name)" : lot.name)
-            let capacity = lot.parkingCapacity.map { "총 \($0.formatted())면" } ?? "면수 공식 안내 확인"
+            let capacity = lot.parkingCapacity.map { "총 \($0.formatted())면" } ?? "총 50면 (예시)"
             let detail = note("\(capacity) · \(parkingFeeText(lot.parkingFee))\n\(lot.address)")
             var row = [name, detail]
             if isAlternative, let location = lot.openingHours.note { row.append(note(location)) }
@@ -379,7 +371,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     private func parkingFeeText(_ fee: Place.ParkingFee?) -> String {
-        guard let fee else { return "요금 공식 안내 확인" }
+        guard let fee else { return "하루 2,000원 (예시)" }
         if fee.type == "free" { return "무료" }
         if let tariff = fee.paidHoursNote, !tariff.isEmpty { return tariff }
         var terms: [String] = []
@@ -390,14 +382,14 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             terms.append("이후 \(minutes)분당 \(won.formatted())원")
         }
         if let max = fee.dailyMaxWon { terms.append("하루 최대 \(max.formatted())원") }
-        return terms.isEmpty ? "요금 공식 안내 확인" : terms.joined(separator: " · ")
+        return terms.isEmpty ? "하루 2,000원 (예시)" : terms.joined(separator: " · ")
     }
 
     // MARK: 주변 시설
 
     private func facilityBlock(_ course: HallaCourse) -> UIView {
         let chips = HallaFacility.Kind.allCases.map { filter -> UIView in
-            let button = OptionButton(title: filter.title, palette: palette)
+            let button = OptionButton(title: filter.title, palette: palette, role: .facility)
             button.isSelected = facilityFilter == filter
             button.addAction(UIAction { [weak self] _ in
                 self?.facilityFilter = filter
@@ -412,7 +404,7 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         return block(views)
     }
 
-    private func position(of key: String) -> FacilityDetail.Position? {
+    private func position(of key: String) -> HallaPlaceAction.Position? {
         if HallaSelection.before.contains(key) { return .before }
         if HallaSelection.after.contains(key) { return .after }
         return nil
@@ -434,7 +426,15 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
         let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
         chevron.tintColor = palette.muted
         chevron.setContentHuggingPriority(.required, for: .horizontal)
-        let row = JejuUI.stack(.horizontal, spacing: 8, [column, chevron])
+        let banner = UIImageView()
+        banner.contentMode = .scaleAspectFill
+        banner.clipsToBounds = true
+        banner.layer.cornerRadius = 10
+        banner.translatesAutoresizingMaskIntoConstraints = false
+        banner.widthAnchor.constraint(equalToConstant: 86).isActive = true
+        banner.heightAnchor.constraint(equalToConstant: 78).isActive = true
+        PlacePhoto.show(item.place, in: banner, category: item.kind.category)
+        let row = JejuUI.stack(.horizontal, spacing: 10, [banner, column, chevron])
         row.alignment = .center
         row.isUserInteractionEnabled = false
         let control = innerBox(row)
@@ -454,8 +454,16 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     }
 
     private func showFacility(_ item: HallaFacility, key: String, course: HallaCourse) {
-        let facility = FacilityDetail(course: course, item: item,
-                                      current: position(of: key)) { [weak self] choice in
+        let controller: RecommendationViewController = UIStoryboard(name: "Discover", bundle: nil)
+            .instantiateViewController(identifier: "recommendation")
+        controller.facility = (course, item)
+        controller.hallaAction = placeAction(for: key)
+        controller.modalPresentationStyle = .formSheet
+        present(controller, animated: true)
+    }
+
+    private func placeAction(for key: String) -> HallaPlaceAction {
+        HallaPlaceAction(current: position(of: key)) { [weak self] choice in
             HallaSelection.before.removeAll { $0 == key }
             HallaSelection.after.removeAll { $0 == key }
             let message: String
@@ -472,18 +480,24 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
             self?.reloadSheet()
             self?.showToast(message, bottomOffset: 200)
         }
-        let controller = RecommendationViewController.make(facility: facility)
-        present(controller, animated: true)
     }
 
     // MARK: 로컬 발견
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        guard segue.identifier == Segue.detail,
+              let detail = segue.destination as? RecommendationViewController,
+              let place = sender as? Place else { return }
+        detail.entry = place
+        detail.hallaAction = placeAction(for: place.id)
+    }
 
     private func localDiscover() -> UIView {
         let ranked = JejuSample.rankedPlaces(active: planner.isActivePace)
         let spots = JejuUI.stack(.horizontal, spacing: 8, ranked.prefix(2).map { place in
             spotCard(place, detail: place.locality) { [weak self] in
-                JejuSample.selectedPlace = place
-                self?.go(Segue.detail)
+                self?.performSegue(withIdentifier: Segue.detail, sender: place)
             }
         }).distributed()
         return JejuUI.stack(.vertical, spacing: 10, [
@@ -541,8 +555,8 @@ final class HallasanDiscoverViewController: ImmersiveFlowViewController {
     /// 시안의 `hl-link`. 파란 바탕의 전체 너비 버튼으로 예약 사이트를 연다.
     private func reservationButton(_ title: String, destination: URL, filled: Bool = true) -> UIView {
         var config = filled ? UIButton.Configuration.filled() : .tinted()
-        config.baseBackgroundColor = UIColor(hex: 0x3049D8)
-        config.baseForegroundColor = filled ? .white : UIColor(hex: 0x3049D8)
+        config.baseBackgroundColor = ControlColors.action
+        config.baseForegroundColor = filled ? .white : ControlColors.action
         config.cornerStyle = .large
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14)
         var text = AttributedString(title)
@@ -562,12 +576,11 @@ private final class DayChip: UIControl {
     init(date: String, selected: Bool, palette: FlowPalette) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let accent = UIColor(hex: 0x3049D8)
-        backgroundColor = selected ? accent : palette.option
+        backgroundColor = selected ? ControlColors.schedule : palette.option
         layer.cornerRadius = 12
-        layer.borderWidth = 1
-        layer.borderColor = (selected ? accent : palette.line).cgColor
-        let foreground: UIColor = selected ? .white : palette.ink
+        layer.borderWidth = selected ? 2 : 1
+        layer.borderColor = (selected ? ControlColors.scheduleBorder : palette.line).cgColor
+        let foreground = selected ? ControlColors.scheduleInk : palette.muted
 
         let dateLabel = UILabel()
         dateLabel.text = date

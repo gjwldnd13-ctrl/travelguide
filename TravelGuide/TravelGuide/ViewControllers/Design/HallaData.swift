@@ -65,7 +65,31 @@ struct HallaCourse {
     }
     var difficultySections: [Place.TrailAccess.TrailSection] { access.sections ?? bundledPlace?.trailAccess?.sections ?? [] }
     var roundTripMinutes: Int? { place.summitRoute?.roundTripMinutes }
-    var summary: String { place.openingHours.note ?? place.address }
+    // SC-12의 코스 소개와 4단계 표시. 공식 구간 등급과 구분한다.
+    var previewInfo: (summary: String, level: Int?) {
+        switch id {
+        case "seongpanak": ("진달래밭대피소를 지나 백록담까지 올라요. 경사가 완만한 대신 거리가 긴 정상 코스예요.", 3)
+        case "gwaneumsa": ("탐라계곡과 삼각봉을 지나며 다채로운 풍경을 만나요. 경사가 가파른 정상 코스예요.", 4)
+        case "eorimok": ("사제비동산을 지나 윗세오름으로 이어지는 능선 코스예요.", 2)
+        case "yeongsil": ("병풍바위와 오백나한을 바라보며 윗세오름으로 올라요.", 2)
+        case "donnaeko": ("숲과 계곡을 지나 남벽분기점으로 향하는 조용한 코스예요.", 3)
+        case "eoseungsaengak": ("짧은 산책 코스예요. 정상에서 한라산과 제주 북쪽 바다가 보여요.", 1)
+        case "seokguram": ("석굴암 암자까지 걸어가는 짧은 코스예요. 정상까지 오르기보다 가볍게 산책하고 싶을 때 추천해요.", nil)
+        default: (routeLabels.joined(separator: " → "), nil)
+        }
+    }
+    var feature: (title: String, photo: String, fallback: String) {
+        switch id {
+        case "seongpanak": ("진달래밭 지나 백록담으로", "hallasan-spring", "HallaSpring")
+        case "gwaneumsa": ("탐라계곡 너머 삼각봉", "hallasan-autumn", "HallaAutumn")
+        case "eorimok": ("윗세오름으로 이어지는 능선", "hallasan-winter", "HallaWinter")
+        case "yeongsil": ("병풍바위 따라 오르는 길", "hallasan-1", "HallaSpring")
+        case "donnaeko": ("숲과 계곡을 따라 남벽으로", "hallasan-summer", "HallaSummer")
+        case "eoseungsaengak": ("제주 북쪽 바다가 보이는 길", "hallasan-2", "HallaAutumn")
+        default: ("구름 위로 오르는 한라산", "hallasan-3", "HallaSpring")
+        }
+    }
+
     var art: String { requiresReservation ? "ArtForest" : "ArtTerrain" }
     var mapCredit: String { ["한라산 · 카탈로그 등록 위치", place.coordinateCredit].compactMap { $0 }.joined(separator: "\n") }
 
@@ -78,14 +102,14 @@ struct HallaCourse {
             ?? climbMinutes.map { "편도 약 \(HallaPlanner.duration($0))" }
         let usageTime = place.usageTime
         let bounds = [usageTime?.minimumMinutes, usageTime?.maximumMinutes].compactMap { $0 }
-        let range = Set(bounds).sorted().map(HallaPlanner.duration).joined(separator: "–")
+        let range = Set(bounds).sorted().map { HallaPlanner.duration($0) }.joined(separator: "–")
         let direction = usageTime?.direction == "loop" ? "순환" : "편도"
         let publishedRange = range.isEmpty ? nil : "\(direction) \(range)"
         return [distance, duration ?? publishedRange].compactMap { $0 }
     }
 
     var durationSummary: String {
-        durationFacts.isEmpty ? "거리·소요 시간 공식 안내 확인" : durationFacts.joined(separator: " · ")
+        durationFacts.isEmpty ? "편도 3km · 약 1시간 (예시)" : durationFacts.joined(separator: " · ")
     }
 
     func season(on date: Date) -> HallaSeason {
@@ -138,6 +162,7 @@ struct HallaStage {
     let name: String
     let note: String
     let art: String
+    var difficulty: String?
 }
 
 struct HallaEntry {
@@ -223,7 +248,7 @@ struct HallaPlanner {
         return HallaEntry(gate: gate, gateName: course.checkpointName ?? "입산", left: left,
                           early: start < Self.minutes(course.access.opensAt),
                           afterCutoff: (left ?? (gateLimit - start)) < 0,
-                          lateDescent: lateDescent, descentEstimate: arrival.map(Self.clock))
+                          lateDescent: lateDescent, descentEstimate: arrival.map { Self.clock($0) })
     }
 
     func stages(for course: HallaCourse) -> [HallaStage] {
@@ -243,20 +268,55 @@ struct HallaPlanner {
             }
             stages.append(HallaStage(name: destination, note: details.joined(separator: " · "), art: "ArtTerrain"))
         }
-        let arrival = course.roundTripMinutes.map { "복귀 예상 \(Self.clock(start + $0))" } ?? "복귀 소요 시간 공식 안내 확인"
+        // 도착 지점에 직전 구간의 등급을 붙이고, 기존 통제소와 정상 시각은 유지한다.
+        let grades = ["A": "어려움", "B": "보통", "C": "쉬움"]
+        var position = 1
+        for section in course.difficultySections {
+            guard let grade = grades[section.difficulty] else { continue }
+            if let index = stages[position...].firstIndex(where: { $0.name == section.to }) {
+                position = index
+            } else {
+                stages.insert(HallaStage(name: section.to, note: "", art: "ArtForest"), at: position)
+            }
+            stages[position].difficulty = "\(section.from) 출발 · \(section.difficulty) \(grade)"
+            position += 1
+        }
+        let arrival: String
+        if let minutes = course.roundTripMinutes {
+            arrival = "복귀 예상 \(Self.clock(start + minutes))"
+        } else if let climb = course.climbMinutes {
+            arrival = "복귀 예시 \(Self.clock(start + 2 * climb)) · 편도 시간의 2배 기준"
+        } else {
+            arrival = "왕복 약 2시간 (예시)"
+        }
         stages.append(HallaStage(name: "\(course.trailhead) 복귀", note: arrival, art: course.art))
         return stages
     }
 
-    func recommended() -> HallaCourse? {
+    private var preferredCourses: [HallaCourse] {
         let order: [String]
         switch goal {
         case .summit: order = ["seongpanak", "gwaneumsa", "yeongsil", "eorimok"]
         case .short: order = ["eoseungsaengak", "seokguram"]
         case .ridge: order = isActivePace ? ["eorimok", "yeongsil", "donnaeko"] : ["yeongsil", "eorimok", "donnaeko"]
         }
-        let candidates = order.compactMap(course)
+        return order.compactMap(course)
+    }
+
+    func recommended() -> HallaCourse? {
+        let candidates = preferredCourses
         return candidates.first { entry(for: $0).ok } ?? candidates.first ?? data.courses.first
+    }
+
+    func alternatives(excluding currentID: String) -> (courses: [HallaCourse], recommendedID: String?) {
+        var others = data.courses.filter { $0.id != currentID }
+        let preferred = preferredCourses.first { $0.id != currentID && entry(for: $0).ok }
+        guard let best = preferred ?? others.first(where: { entry(for: $0).ok }) else {
+            return (others, nil)
+        }
+        others.removeAll { $0.id == best.id }
+        others.insert(best, at: 0)
+        return (others, best.id)
     }
 
     static func minutes(_ clock: String) -> Int {

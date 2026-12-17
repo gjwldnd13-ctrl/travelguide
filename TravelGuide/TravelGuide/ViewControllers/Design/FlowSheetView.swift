@@ -87,6 +87,7 @@ final class FlowSheetView: UIView {
 
     func setPrimary(title: String, symbol: String?) {
         var config = JejuUI.actionStyle(title, primary: true, symbol: symbol, size: 17)
+        config.baseBackgroundColor = ControlColors.courseFooter
         if let footerIcon {
             footerIcon.image = config.image
             footerIcon.tintColor = config.baseForegroundColor

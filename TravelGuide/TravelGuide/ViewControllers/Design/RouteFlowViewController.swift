@@ -137,7 +137,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         guard let planBar else { return }
         planBar.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for key in ["A", "B"] {
-            let button = OptionButton(title: "플랜 \(key)", palette: .cool, height: 38)
+            let button = OptionButton(title: "플랜 \(key)", palette: .cool, role: .plan, height: 38)
             button.isSelected = plan == key
             button.addAction(UIAction { [weak self] _ in self?.selectPlan(key) }, for: .touchUpInside)
             planBar.addArrangedSubview(button)
@@ -327,6 +327,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         views.append(embeddedMap(visits: visits))
         views.append(transportRow())
         views.append(timingBox(travelMinutes: schedule.travelMinutes))
+        if transport == "자전거" {
+            let note = "시속 \(JejuSample.cyclingSpeedKmh)km 기준 · 계단이나 자전거 통행 제한 구간이 있을 수 있어요."
+            views.append(JejuUI.label(note, size: 12, color: palette.muted, lines: 0))
+        }
         if !isWeather, schedule.stops.contains(where: { $0.place.displayTags.contains("노을") }) {
             views.append(JejuUI.stack(.horizontal, spacing: 0, [
                 PaddedLabel(text: "☀ 노을 명소", size: 14, weight: .heavy, color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFE3CF)), UIView(),
@@ -374,7 +378,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     private func planSegment() -> UIView {
         let buttons = ["A", "B"].map { key in
-            let button = OptionButton(title: "플랜 \(key)", palette: palette, height: 44)
+            let button = OptionButton(title: "플랜 \(key)", palette: palette, role: .plan, height: 44)
             button.isSelected = plan == key
             button.addAction(UIAction { [weak self] _ in self?.selectPlan(key) }, for: .touchUpInside)
             return button
@@ -450,19 +454,27 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         box.layer.cornerRadius = 12
         box.layer.borderWidth = 1
         box.layer.borderColor = palette.line.cgColor
-        let credit = directions.usesODsay ? "\npowered by www.ODsay.com" : ""
         let title = directions.includesShortWalk ? "총 이동" : "\(transport) · 이동"
-        var text = "\(title) 약 \(travelMinutes)분\n\(directions.summary)\(credit)"
-        if transport == "자전거" {
-            text += "\n시속 \(JejuSample.cyclingSpeedKmh)km 기준 · 계단이나 자전거 통행 제한 구간이 있을 수 있어요."
+        let duration = JejuUI.label("\(title) 약 \(travelMinutes)분", size: 15, weight: .heavy, color: palette.ink)
+        let summary = JejuUI.label(directions.summary, size: 13, weight: .semibold, color: UIColor(hex: 0x284FA3))
+        summary.textAlignment = .right
+        for label in [duration, summary] {
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.7
         }
-        let label = JejuUI.label(text, size: 15, weight: .heavy, color: palette.ink, lines: 0)
-        box.addSubview(label)
+        let row = JejuUI.stack(.horizontal, spacing: 8, [duration, summary])
+        row.alignment = .firstBaseline
+        row.distribution = .fillProportionally
+        let content = JejuUI.stack(.vertical, spacing: 4, [row])
+        if directions.usesODsay {
+            content.addArrangedSubview(JejuUI.label("powered by www.ODsay.com", size: 12, color: palette.muted))
+        }
+        box.addSubview(content)
         NSLayoutConstraint.activate([
-            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
-            label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
-            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
-            label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
+            content.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
+            content.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
+            content.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
+            content.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
         ])
         return box
     }

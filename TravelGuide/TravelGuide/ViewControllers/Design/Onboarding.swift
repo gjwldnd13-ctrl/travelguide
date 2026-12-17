@@ -1,8 +1,8 @@
 import UIKit
 
 private enum OnboardingStyle {
-    static let blue = UIColor(red: 0.184, green: 0.302, blue: 0.859, alpha: 1)
-    static let selectedFill = UIColor(red: 0.91, green: 0.93, blue: 1.0, alpha: 1)
+    static let blue = ControlColors.filterInk
+    static let selectedFill = ControlColors.filter
     static let normalFill = UIColor.white
     static let normalBorder = UIColor(red: 0.88, green: 0.86, blue: 0.82, alpha: 1)
     static let ink = UIColor(red: 0.10, green: 0.10, blue: 0.14, alpha: 1)
@@ -11,7 +11,7 @@ private enum OnboardingStyle {
         let content = cell.contentView
         content.layer.cornerRadius = radius
         content.layer.borderWidth = selected ? 1.5 : 1
-        content.layer.borderColor = (selected ? blue : normalBorder).cgColor
+        content.layer.borderColor = (selected ? ControlColors.filterBorder : normalBorder).cgColor
         content.backgroundColor = selected ? selectedFill : normalFill
         content.alpha = highlighted ? 0.7 : 1
         cell.accessibilityTraits = selected ? [.button, .selected] : .button

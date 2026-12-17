@@ -891,7 +891,7 @@ li.hl-after.dragging{position:relative;z-index:5;cursor:grabbing;background:var(
 .sv-page,.my2{display:grid;gap:12px;align-content:start;padding-bottom:28px}
 .sv-title{margin:0;font-size:30px;font-weight:900;letter-spacing:-.05em}
 .sv-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:var(--journey-option)}
-.sv-tabs button{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--journey-muted);font:inherit;font-weight:850}
+.sv-tabs button{min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--journey-muted);font:inherit;font-weight:850}
 .sv-tabs button[aria-pressed="true"]{background:var(--journey-card);color:var(--journey-ink);box-shadow:0 2px 6px #0002}
 .sv-chips{display:flex;gap:6px;flex-wrap:wrap}
 .sv-chip{min-height:36px;padding:0 13px;border:1px solid var(--journey-line);border-radius:99px;background:var(--journey-option);color:var(--journey-ink);font:inherit;font-size:12.5px;font-weight:850}
@@ -908,9 +908,6 @@ li.hl-after.dragging{position:relative;z-index:5;cursor:grabbing;background:var(
 .sv-menu button{width:100%;min-height:40px;padding:0 12px;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;text-align:left}
 .sv-menu .danger{color:#c0261a}
 .sv-card .route-alert{margin:0}
-.sv-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sv-btns button{min-height:44px;border:1px solid var(--journey-line);border-radius:12px;background:var(--journey-option);color:inherit;font:inherit;font-weight:900}
-.sv-btns .sv-go{background:#ff9f66;border-color:#ff9f66;color:#2b1a0d}
 .sv-empty{display:grid;justify-items:center;gap:8px;padding:56px 20px;text-align:center}
 .sv-empty p{margin:0;color:var(--journey-muted);font-size:13px}
 .sv-circle{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:var(--journey-option);font-size:44px}
@@ -962,8 +959,6 @@ body[data-atlas-theme="dark"] .sv-badge.h{background:#4a3020;color:#ffc9a0}
 body[data-atlas-theme="dark"] :is(.sv-card,.my2) :is(.route-alert,.my2-warn){background:#4a2420;color:#ffb4a8}
 body[data-atlas-theme="dark"] .my2-loc{color:#9fe0b4}
 body[data-atlas-theme="dark"] .my2-next{background:#482838;color:#c7d4ff}
-body[data-atlas-theme="dark"] .sv-btns button{background:#1d303c}
-body[data-atlas-theme="dark"] .sv-btns .sv-go{background:#ff9f66;color:#2b1a0d}
 body[data-atlas-theme="dark"] .sv-menu{background:#1d303c}
 body[data-atlas-theme="dark"] .my-stats button,body[data-atlas-theme="dark"] .sv-mini{background:var(--journey-card)}
 body[data-atlas-theme="dark"] .my2-danger{border-color:#ff8a7a66;color:#ffb4a8}
@@ -973,8 +968,6 @@ body[data-atlas-theme="dark"] .my2-danger{border-color:#ff8a7a66;color:#ffb4a8}
 .sv-place-main{grid-template-columns:64px 1fr}
 .sv-place-main img{width:64px;height:64px}
 .sv-place-main small{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.sv-btns.three{grid-template-columns:repeat(3,1fr)}
-.sv-btns.three button,.sv-btns.three a{font-size:12.5px}
 .my2-h{margin:8px 0 -2px;font-size:16px;font-weight:900;letter-spacing:-.04em}
 .my2-rows{padding:2px 14px}
 .my2-set.stack{display:grid;justify-content:stretch;gap:8px}
@@ -1001,8 +994,6 @@ body[data-atlas-theme="light"] .sv-card.open{box-shadow:0 0 0 2px #3049d822,0 10
 body[data-atlas-theme="light"] .sv-tabs{border:0;background:#e9dcc8;box-shadow:inset 0 1px 3px #5b3a1a26}
 body[data-atlas-theme="light"] .sv-tabs button{border:0}
 body[data-atlas-theme="light"] .sv-tabs button[aria-pressed="true"]{border:0;background:#fffdf8;box-shadow:0 2px 6px #5b3a1a2e}
-body[data-atlas-theme="light"] .sv-btns button{border:0;background:#efe6d8}
-body[data-atlas-theme="light"] .sv-btns .sv-go{background:#ff9f66}
 body[data-atlas-theme="light"] .sv-menu{border:0;background:#f3eadc;box-shadow:0 4px 14px #5b3a1a1f}
 body[data-atlas-theme="light"] .sv-circle-img{border:0;box-shadow:0 6px 18px #5b3a1a2e}
 body[data-atlas-theme="light"] :is(.my2-set,.my2-fold summary,.my2-reset,.my-row){border-color:#5b3a1a14}
@@ -1093,6 +1084,8 @@ body[data-atlas-theme="dark"] .journey-embed{
 .dc-status.soon{background:#ffe3df;color:#c0261a}
 .dc-status.closed{background:#c0261a;color:#fff}
 .dc-offer{margin:0 0 8px;font-size:12px}
+.dc-modal-actions button.sv-detail{background:transparent;color:#3049d8}
+body[data-atlas-theme="dark"] .dc-modal-actions button.sv-detail{color:#b6c3ff;border-color:#8b9dff}
 .dc-modal-actions button:disabled{opacity:.45;cursor:not-allowed}
 .weather-discover{margin-top:2px}
 .route-edit-list{display:grid;gap:7px}
@@ -1123,8 +1116,9 @@ body[data-atlas-theme="dark"] .journey-embed{
 .dc-info{margin:0;font-size:12px;color:var(--journey-muted)}
 .dc-search{display:flex;align-items:center;gap:8px;height:48px;margin:16px 0 12px;padding:0 13px;border:1px solid var(--journey-line);border-radius:16px;background:var(--journey-card);color:var(--journey-muted)}
 .dc-search input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--journey-ink);font-size:13px}
-.dc-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
-.dc-chip{flex:none;min-height:36px;padding:0 13px;border:1px solid var(--journey-line);border-radius:99px;background:var(--journey-option);color:var(--journey-ink);font-size:12px;font-weight:800}
+.dc-chips,.sv-chips[role="group"]{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
+.sv-chips[role="group"] .sv-chip{flex:none;min-height:44px}
+.dc-chip{flex:none;min-height:44px;padding:0 13px;border:1px solid var(--journey-line);border-radius:99px;background:var(--journey-option);color:var(--journey-ink);font-size:12px;font-weight:800}
 .dc-chip[aria-pressed="true"]{border-color:#3049d8;background:#3049d8;color:#fff}
 .dc-section{margin:18px 0 10px}
 .dc-section h2{margin:0;font-size:1.1rem;font-weight:900;letter-spacing:-.05em}
@@ -1147,7 +1141,7 @@ body[data-atlas-theme="dark"] .journey-embed{
 .dc-tag.green{background:#e3f1de;color:#3d6a35}
 .dc-tag.orange{background:#ffebdd;color:#8f3c14}
 .dc-actions{display:flex;gap:8px;margin-top:12px}
-.dc-actions button{flex:1;min-height:44px;border:1px solid #3049d8;border-radius:12px;background:#3049d8;color:#fff;font-size:12px;font-weight:850}
+.dc-actions button,.dc-modal-actions button{flex:1;min-height:48px;border:1px solid #3049d8;border-radius:14px;background:#3049d8;color:#fff;font-size:14px;font-weight:850}
 .dc-actions button.outline{background:transparent;color:#3049d8}
 body[data-atlas-theme="dark"] .dc-actions button.outline{color:#b6c3ff;border-color:#8b9dff}
 dialog.dc-modal{width:min(100% - 24px,440px);padding:16px;border-radius:24px;background:#fffaf3;color:#231f2b}
@@ -1156,8 +1150,10 @@ dialog.dc-modal h2{margin:0;font-size:16px;letter-spacing:-.04em}
 .dc-modal-text{margin:0 0 12px;font-size:13px;line-height:1.6;color:#4b4350}
 .dc-mini{margin:14px 0;padding:12px;border-radius:12px;background:#e8ebff;color:#3b4678;font-size:11px;line-height:1.5}
 .dc-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.dc-modal-actions button{min-height:48px;border:1px solid #3049d8;border-radius:13px;background:#3049d8;color:#fff;font-size:13px;font-weight:850}
-.dc-modal-actions button.outline{background:#ece6df;border-color:#ece6df;color:#231f2b}
+.dc-modal-actions button.outline{background:var(--journey-card);border-color:var(--journey-line);color:var(--journey-ink)}
+.dc-modal-actions button.outline[aria-pressed="true"]{color:#b43c35}
+body[data-atlas-theme="dark"] .dc-modal-actions button.outline[aria-pressed="true"]{color:#ff958d}
+.av-page .dc-modal-actions{position:sticky;bottom:0;padding:10px 0;background:var(--av-bg)}
 .saved-sub{margin:24px 0 10px;font-size:1.25rem;font-weight:900;letter-spacing:-.05em}
 .saved-sub span{color:#f47a31}
 .saved-places{display:grid;gap:10px;margin:0;padding:0;list-style:none}
@@ -1193,9 +1189,6 @@ body[data-atlas-theme="dark"] .av-page{--av-moss:#8b9dff;--av-sea:#1f2c3a;--av-l
 .av-row em{padding:4px 9px;border-radius:999px;background:var(--av-sun);color:#1b2422;font-size:12px;font-style:normal;font-weight:800}
 .av-go{min-height:52px;border:0;border-radius:14px;background:var(--av-moss);color:#fff;font-size:16px;font-weight:700}
 .av-go{color:#fff}
-.av-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:4px;border-radius:14px;background:var(--journey-option)}
-.av-seg button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--av-ink);font-size:14px;font-weight:700}
-.av-seg button[aria-pressed="true"]{background:#3049d8;color:#fff}
 .av-spot{width:100%;border:0;text-align:left;font:inherit;align-items:center}
 .av-spot img{width:64px;height:64px;flex:none;border-radius:12px;object-fit:cover}
 .av-spot i{font-style:normal;font-size:22px;opacity:.6}
@@ -1328,7 +1321,7 @@ const I18N_ROWS = [
 ["도착 시 운영 종료","Closed on arrival","到着時は営業終了"],["⚠ 도착 시 운영 종료","⚠ Closed on arrival","⚠ 到着時は営業終了"],["상시 개방","Always open","常時開放"],
 ["오늘 이벤트","Today's event","今日のイベント"],["오늘 특가","Today's deal","今日の特価"],
 ["일정 미포함","Not in itinerary","日程に未追加"],["내 일정에 포함됨","In my itinerary","日程に追加済み"],["일정에서 빼기","Remove from itinerary","日程から外す"],["일정에 담기","Add to itinerary","日程に追加"],["✓ 일정에서 빼기","✓ Remove from itinerary","✓ 日程から外す"],["＋ 일정에 담기","＋ Add to itinerary","＋ 日程に追加"],
-["✓ 코스에 담김","✓ In course","✓ コースに追加済み"],["＋ 코스에 담기","＋ Add to course","＋ コースに追加"],["✓ 담기 취소","✓ Undo add","✓ 追加を取り消す"],["담은 일정","Itinerary items","追加した日程"],
+["✓ 코스에 담김","✓ In course","✓ コースに追加済み"],["코스에 담기 ＋","Add to course ＋","コースに追加 ＋"],["상세 보기","Details","詳細を見る"],["상세보기","Details","詳細を見る"],["저장 ♡","Save ♡","保存 ♡"],["저장 ♥","Saved ♥","保存済み ♥"],["✓ 담기 취소","✓ Undo add","✓ 追加を取り消す"],["담은 일정","Itinerary items","追加した日程"],
 ["다른 추천 장소","Another recommendation","他のおすすめ"],["무드 필터","Mood filter","ムードフィルター"],["장소 보기","View places","場所を見る"],
 ["다른 테마 보기","See other themes","他のテーマを見る"],["메인 지도","Main map","メインマップ"],
 // ---- discover / cards
@@ -1339,10 +1332,10 @@ const I18N_ROWS = [
 ["왜 추천해요? ›","Why recommended? ›","なぜおすすめ? ›"],["즐겨찾기 추가","Add to favorites","お気に入りに追加"],["즐겨찾기 제거","Remove from favorites","お気に入りから外す"],
 ["로컬 큐레이션","Local curation","ローカルキュレーション"],["실내","Indoor","屋内"],["야외","Outdoor","屋外"],["실내 우선","Indoor first","屋内優先"],["야외 활동","Outdoor activity","屋外アクティビティ"],
 ["※ 실제 식당명·영업시간을 확인한 장소가 아닌 UX 예시 데이터입니다.","※ These are UX sample data, not verified restaurant names or hours.","※ 実在の店名・営業時間を確認した場所ではないUXサンプルデータです。"],
-["※ 공식 장소 정보를 바탕으로 한 예시 추천입니다. 출발 전 운영 여부를 확인해 주세요.","※ Sample recommendations based on official place info. Please check opening status before you go.","※ 公式の場所情報に基づくサンプル推薦です。出発前に営業状況をご確認ください。"],
+["※ 예시 추천입니다. 출발 전 운영 여부를 확인해 주세요.","※ Sample recommendations. Please check opening status before you go.","※ おすすめの一例です。出発前に営業状況をご確認ください。"],
 ["· 날씨 기반 예시 장소","· Weather-based sample places","· 天気に基づくサンプル場所"],["· 취향·상황 기반 예시 장소","· Taste & context-based sample places","· 好みと状況に基づくサンプル場所"],
 ["왜 오늘 가면 좋을까?","Why go today?","なぜ今日行くとよい?"],
-["공식 장소 정보","Official place info","公式の場所情報"],["엉또폭포 CCTV 보기","View Eongttto Falls CCTV","オントポクポ CCTVを見る"],
+["엉또폭포 CCTV 보기","View Eongttto Falls CCTV","オントポクポ CCTVを見る"],
 ["권역 예보만으로 폭포 물줄기를 확인할 수 없어요.","The regional forecast alone can't tell if the falls are flowing.","地域予報だけでは滝の水量は確認できません。"],
 ["주소","Address","住所"],["카테고리","Category","カテゴリー"],["운영시간","Hours","営業時間"],["걷기","Walking","徒歩"],["요금","Fee","料金"],["주차","Parking","駐車"],["준비물","What to bring","持ち物"],["운영","Open","営業"],["운영 시간","Opening hours","営業時間"],
 ["장소 분위기를 담은 예시 이미지","Sample image of the place's mood","場所の雰囲気を表すサンプル画像"],["장소 분위기를 표현한 이미지","Image showing the place's mood","場所の雰囲気を表す画像"],["장소 유형을 소개하는 참고 이미지","Reference image for this type of place","この種の場所を紹介する参考画像"],["분위기 이미지","Mood image","雰囲気の画像"],["콘셉트 이미지","Concept image","コンセプト画像"],
@@ -1529,7 +1522,7 @@ const I18N_TOKENS4 = [
 ["등산로 입구 근처 숙박 및 편의시설","Lodging and amenities near the trailhead","登山口付近の宿泊・便利施設"],["숙박","Lodging","宿泊"],["식당","Restaurants","食堂"],["편의점","Convenience stores","コンビニ"],["시설 종류","Facility type","施設の種類"],
 ["※ 숙박, 식당, 편의점은 시연용 예시 데이터예요. 방문 전 실제 영업과 객실 현황을 확인해 주세요.","※ Lodging, restaurants and stores are demo examples. Check actual hours and room availability before you go.","※ 宿泊・食堂・コンビニはデモ用の例です。訪問前に実際の営業と空室状況をご確認ください。"],
 ["해장국집","soup restaurant","ヘジャンクク食堂"],["흑돼지 식당","black pork restaurant","黒豚食堂"],["국수 맛집","noodle shop","麺料理店"],["아침 일찍 영업","Opens early morning","早朝営業"],["점심·저녁 영업","Lunch and dinner","昼・夜営業"],["점심 영업","Lunch","昼営業"],
-["코스에 추가","Add to course","コースに追加"],["코스에서 빼기","Remove from course","コースから外す"],["하산 후 코스에 추가했어요.","Added to your after-hike course.","下山後のコースに追加しました。"],["코스에서 뺐어요.","Removed from the course.","コースから外しました。"],["코스 보기","View course","コースを見る"],
+["코스에서 빼기","Remove from course","コースから外す"],["하산 후 코스에 추가했어요.","Added to your after-hike course.","下山後のコースに追加しました。"],["코스에서 뺐어요.","Removed from the course.","コースから外しました。"],["코스 보기","View course","コースを見る"],
 ["등산 전후로 쉬어 가기 좋은 호텔 예시예요. 체크인 시간과 조식은 방문 전에 확인하세요.","An example hotel for resting before or after a hike. Check check-in times and breakfast before you go.","登山の前後に休むのに良いホテルの例です。チェックイン時間と朝食は事前にご確認ください。"],
 ["새벽 입산 전에 가볍게 묵기 좋은 모텔 예시예요. 객실 현황은 방문 전에 확인하세요.","An example motel for a light stay before an early-morning entry. Check room availability before you go.","早朝入山の前に気軽に泊まれるモーテルの例です。空室状況は事前にご確認ください。"],
 ["산행 전후에 식사하기 좋은 식당 예시예요. 영업시간은 방문 전에 확인하세요.","An example restaurant for a meal before or after a hike. Check opening hours before you go.","登山の前後に食事するのに良い食堂の例です。営業時間は事前にご確認ください。"],
@@ -2381,7 +2374,7 @@ const savedId = item => item.id ?? item.key;
 const editingSaved = () => savedEditId ? routes.find(route => savedId(route) === savedEditId) : undefined;
 function savedCard(item, index, expanded) {
   const open = savedMenuOpen === index;
-  const bottom = expanded ? `<div class="sv-bottom"><div class="sv-btns"><button type="button" class="sv-go" data-action="saved-go" data-idx="${index}">이 코스로 출발</button><button type="button" data-open-saved="${index}">열기</button></div></div>` : "";
+  const bottom = expanded ? `<div class="sv-bottom"><div class="dc-modal-actions"><button type="button" class="sv-detail" data-action="saved-go" data-idx="${index}">이 코스로 출발</button><button type="button" data-open-saved="${index}">열기</button></div></div>` : "";
   return `<article class="sv-card ${expanded ? "open" : ""}"><header>
     <button type="button" class="sv-head" data-action="saved-expand" data-idx="${index}" aria-expanded="${expanded}" aria-label="${escHtml(savedName(item))} 상세 ${expanded ? "접기" : "펼치기"}">
       <img class="sv-thumb" src="${savedThumb(item)}" alt="">
@@ -2392,6 +2385,13 @@ function savedCard(item, index, expanded) {
   ${open ? `<ul class="sv-menu"><li><button type="button" data-action="saved-rename" data-idx="${index}">이름 바꾸기</button></li><li><button type="button" data-action="saved-dup" data-idx="${index}">복제해서 편집</button></li><li><button type="button" class="danger" data-action="saved-delete" data-idx="${index}">삭제</button></li></ul>` : ""}
   ${bottom}</article>`;
 }
+function savedPlaceActions(kind, id) {
+  const rain = kind === "rain";
+  const added = rain ? course("weather").ids.includes("rs-"+id) : course("mood").ids.includes("ds-"+id);
+  return `<div class="dc-modal-actions">
+    <button type="button" class="sv-detail" data-action="${rain?"rain-spot":"dc-why"}" ${rain?"data-key":"data-id"}="${id}">상세보기</button>
+    <button type="button" data-action="${rain?"rain-add":"dc-add"}" ${rain?"data-key":"data-id"}="${id}">${added?"코스에서 빼기":"코스에 담기 ＋"}</button></div>`;
+}
 function savedPlaceRows() {
   const rows = [];
   const badgeClass = {food:"h", wellness:"w"};
@@ -2400,17 +2400,15 @@ function savedPlaceRows() {
     if(!item) continue;
     if(savedPlaceFilter !== "all" && item.category !== savedPlaceFilter) continue;
     const theme = discoverThemes[item.category];
-    const key = "dc:" + id;
-    const adds = `<div class="sv-btns"><button type="button" class="sv-go" data-action="dc-add" data-id="${id}">코스에 추가</button><button type="button" data-action="saved-unfav" data-kind="dc" data-id="${id}">삭제</button></div>`;
     rows.push(`<li class="sv-place"><div class="sv-place-top"><button type="button" class="sv-place-main" data-action="dc-why" data-id="${id}"><img src="${art[discoverArt[item.image]]}" alt=""><span><strong>${item.title}</strong><small><span class="sv-badge ${badgeClass[item.category] ?? ""}">${theme.name}</span>${item.indoor ? "실내" : "야외"} · 체류 ${item.stay}분</small></span></button>
-      <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="dc" data-id="${id}" aria-label="좋아요 해제">♥</button></div>${adds}</li>`);
+      <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="dc" data-id="${id}" aria-label="좋아요 해제">♥</button></div>${savedPlaceActions("dc", id)}</li>`);
   }
   if(savedPlaceFilter === "all"){
     for(const id of rainFavorites){
       const spot = rainSpots.find(entry => entry.id === id);
       if(!spot) continue;
       rows.push(`<li class="sv-place"><div class="sv-place-top"><button type="button" class="sv-place-main" data-action="rain-spot" data-key="${id}"><img src="${rainPicture(spot)}" alt=""><span><strong>${spot.name}</strong><small><span class="sv-badge w">${spot.tag}</span>상세 정보 보기</small></span></button>
-        <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="rain" data-id="${id}" aria-label="좋아요 해제">♥</button></div></li>`);
+        <button type="button" class="sv-heart" data-action="saved-unfav" data-kind="rain" data-id="${id}" aria-label="좋아요 해제">♥</button></div>${savedPlaceActions("rain", id)}</li>`);
     }
   }
   return rows;
@@ -2951,7 +2949,7 @@ function renderDiscoverCard(item) {
     <div class="dc-body"><div class="dc-title"><strong>${item.title}</strong><span class="dc-tag ${item.indoor?"green":"orange"}">${item.indoor?"실내":"야외"}</span></div>
       <p>${item.desc}</p>
       <div class="dc-tags"><span class="dc-tag">◷ 체류 예시 ${item.stay}분</span><span class="dc-tag blue">로컬 큐레이션</span>${statusChip(placeStatus("ds-"+item.id,routeStart(),item.stay),"dc-tag dc-status-tag")}</div>
-      <div class="dc-actions"><button type="button" class="outline" data-action="dc-why" data-id="${item.id}">왜 추천해요? ›</button><button type="button" data-action="dc-add" data-id="${item.id}">${added?"코스에서 빼기":"＋ 코스에 담기"}</button></div></div>
+      <div class="dc-actions"><button type="button" class="outline" data-action="dc-why" data-id="${item.id}">왜 추천해요? ›</button><button type="button" data-action="dc-add" data-id="${item.id}">${added?"코스에서 빼기":"코스에 담기 ＋"}</button></div></div>
   </article>`;
 }
 
@@ -2983,7 +2981,7 @@ function openDiscoverDialog(id) {
     <p class="dc-modal-text">${item.story}</p>
     <div class="dc-tags"><span class="dc-tag blue">${theme.name}</span><span class="dc-tag ${item.indoor?"green":"orange"}">${item.indoor?"실내 우선":"야외 활동"}</span><span class="dc-tag">체류 예시 ${item.stay}분</span></div>
     <div class="dc-mini">안내: 이 화면의 장소명과 설명은 실제 등록 업소 정보가 아닌 기능 검토용 예시입니다.</div>
-    <div class="dc-modal-actions"><button type="button" data-action="dc-add" data-id="${id}">${added?"코스에서 빼기":"＋ 코스에 담기"}</button><button type="button" class="outline" data-action="dc-fav" data-id="${id}" aria-pressed="${saved}">${saved?"♥":"♡"} 저장</button></div>`;
+    <div class="dc-modal-actions"><button type="button" data-action="dc-add" data-id="${id}">${added?"코스에서 빼기":"코스에 담기 ＋"}</button><button type="button" class="outline" data-action="dc-fav" data-id="${id}" aria-pressed="${saved}">저장 ${saved?"♥":"♡"}</button></div>`;
   if(!dialog.open)dialog.showModal();
 }
 function refreshDiscover(id) {
@@ -3142,7 +3140,7 @@ function renderRainCard(spot) {
     <div class="dc-body"><div class="dc-title"><strong>${spot.name}</strong><span class="dc-tag ${spot.kind==="rest"?"green":"orange"}">${spot.kind==="rest"?"실내":"야외"}</span></div>
       <p>${spot.why}</p>
       <div class="dc-tags"><span class="dc-tag">◷ 체류 예시 ${spot.stay}분</span><span class="dc-tag blue">${rainRegionNames[spot.area]} · 약 ${rainKm(spot).toFixed(1)}km</span>${statusChip(placeStatus("rs-"+spot.id,routeStart(),spot.stay),"dc-tag dc-status-tag")}</div>
-      <div class="dc-actions"><button type="button" class="outline" data-action="rain-spot" data-key="${spot.id}">왜 추천해요? ›</button><button type="button" data-action="rain-add" data-key="${spot.id}">${added?"✓ 코스에 담김":"＋ 코스에 담기"}</button></div></div>
+      <div class="dc-actions"><button type="button" class="outline" data-action="rain-spot" data-key="${spot.id}">상세 보기</button><button type="button" data-action="rain-add" data-key="${spot.id}">${added?"코스에서 빼기":"코스에 담기 ＋"}</button></div></div>
   </article>`;
 }
 function renderRainList() {
@@ -3155,13 +3153,13 @@ function renderRainList() {
     <p class="dc-eyebrow">RAINY DAY DISCOVERY</p>
     <h1 class="dc-headline" tabindex="-1">비가 와서 더 좋은<br>진짜 제주.</h1>
     <p class="dc-info">${rainOrigin?`${avoidRegions[rainOrigin].name} 기준`:districts[district].area} · 날씨 기반 예시 장소</p>
-    <div class="av-seg" role="group" aria-label="추천 종류">${[["enjoy","즐기기"],["rest","쉬기"]].map(([key,label])=>`<button type="button" data-action="rain-kind" data-key="${key}" aria-pressed="${rainKind===key}">${label} ${count(key)}</button>`).join("")}</div>
+    <div class="sv-tabs" role="group" aria-label="추천 종류">${[["enjoy","즐기기"],["rest","쉬기"]].map(([key,label])=>`<button type="button" data-action="rain-kind" data-key="${key}" aria-pressed="${rainKind===key}">${label} ${count(key)}</button>`).join("")}</div>
     <label class="dc-search"><span aria-hidden="true">⌕</span><input id="rain-search" type="search" autocomplete="off" placeholder="폭포, 숲길, 미술관을 찾아보세요" aria-label="장소 검색" value="${rainQuery.replace(/"/g,"&quot;")}"></label>
     <div class="dc-chips">${tags.map(tag=>`<button type="button" class="dc-chip" data-action="rain-filter" data-key="${tag}" aria-pressed="${rainFilter===tag}">${tag==="all"?"전체":tag}</button>`).join("")}</div>
     <div class="dc-section"><h2>당신을 위한 장소 <span id="rain-count">${spots.length}</span></h2><p>${rainKind==="rest"?"정규 영업시간과 입장 마감 기준이에요. 임시 휴관은 시설 공지를 확인해 주세요.":"비가 많이 오면 숲길이나 전망대가 통제될 수 있어요."}</p></div>
     <div class="dc-list" id="rain-list">${spots.map(renderRainCard).join("")}</div>
     <div id="rain-empty" class="dc-empty" hidden>검색 결과가 없어요.<br>다른 단어를 검색해 보세요.</div>
-    <p class="dc-micro">※ 공식 장소 정보를 바탕으로 한 예시 추천입니다. 출발 전 운영 여부를 확인해 주세요.</p>
+    <p class="dc-micro">※ 예시 추천입니다. 출발 전 운영 여부를 확인해 주세요.</p>
   </section>`;
 }
 function applyRainSearch() {
@@ -3193,6 +3191,8 @@ function toggleRainCourse(id) {
 function renderRainPlace() {
   const spot=rainSpots[rainSpotId] ?? rainSpots[0];
   const [open,close,last]=spot.hours;
+  const saved=rainFavorites.includes(spot.id);
+  const added=course("weather").ids.includes("rs-"+spot.id);
   return `<section class="journey-page av-page">
     ${topBar()}
     <img class="av-photo" src="${rainPicture(spot)}" alt="장소 분위기를 표현한 이미지">
@@ -3204,7 +3204,11 @@ function renderRainPlace() {
       <dt>운영시간</dt><dd>${rainClock(open)}–${rainClock(close)}${last!==undefined&&last!==close?` · 입장 마감 ${rainClock(last)}`:""}${spot.mon?" · 월요일 휴관":""}</dd>
       <dt>걷기</dt><dd>${spot.walk||"현장 확인"}</dd><dt>요금</dt><dd>${spot.fee}</dd>
       <dt>주차</dt><dd>${spot.park||"공식 안내 확인"}</dd><dt>준비물</dt><dd>${spot.note||"공식 안내 확인"}</dd></dl>
-      <a class="av-link" href="${spot.source}" target="_blank" rel="noopener">공식 장소 정보</a></article>
+    </article>
+    <div class="dc-modal-actions">
+      <button type="button" data-action="rain-add" data-key="${spot.id}">${added?"코스에서 빼기":"코스에 담기 ＋"}</button>
+      <button type="button" class="outline" data-action="rain-fav" data-key="${spot.id}" aria-pressed="${saved}">저장 ${saved?"♥":"♡"}</button>
+    </div>
   </section>`;
 }
 

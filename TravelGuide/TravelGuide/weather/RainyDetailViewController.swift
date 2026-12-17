@@ -86,8 +86,9 @@ final class RainyDetailViewController: PageViewController {
     }
 
     private func rainyVisitCard(for place: Place) -> UIView {
-        let name = place.name.replacingOccurrences(of: " ", with: "")
-        let guide = Self.visitGuides[name == "제주절물자연휴양림" ? "절물자연휴양림" : name]
+        let info = VisitDisplay(place: place)
+        let names = [place.name] + (place.aliases ?? [])
+        let guide = names.lazy.compactMap { Self.visitGuide(named: $0) }.first
         let weekdays = ["mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"]
         var hours = place.openingHours.intervals.map { interval in
             let time = "\(interval.opensAt)–\(interval.closesAt)"
@@ -97,7 +98,7 @@ final class RainyDetailViewController: PageViewController {
         }
         if place.openingHours.status == "alwaysOpen" { hours = ["상시 개방"] }
         if let note = place.openingHours.note, !note.isEmpty { hours.append(note) }
-        if hours.isEmpty { hours = [guide?.hours ?? "공식 안내 확인"] }
+        if hours.isEmpty { hours = [guide?.hours ?? info.sampleHours] }
         if let lastAdmission = place.lastAdmissionTime, !lastAdmission.isEmpty,
            !hours.contains(where: { $0.contains(lastAdmission) }) {
             hours[0] += " · 입장 마감 \(lastAdmission)"
@@ -105,8 +106,8 @@ final class RainyDetailViewController: PageViewController {
         let values = [
             ("주소", place.address), ("카테고리", guide?.category ?? place.categoryName),
             ("운영시간", hours.joined(separator: "\n")),
-        ] + Self.visitFields(for: place)
-        var rows: [UIView] = values.map { title, value in
+        ] + info.fields(walk: guide?.walk, fee: guide?.fee)
+        let rows: [UIView] = values.map { title, value in
             let label = bodyText(title, size: 13)
             label.widthAnchor.constraint(equalToConstant: 72).isActive = true
             let valueLabel = JejuUI.label(value, size: 13, weight: .semibold, color: pagePalette.ink, lines: 0)
@@ -114,27 +115,7 @@ final class RainyDetailViewController: PageViewController {
             row.alignment = .top
             return row
         }
-        if let url = URL(string: place.detailsSourceURL ?? place.sourceURL), url.scheme == "https" || url.scheme == "http" {
-            rows.append(textLink("공식 장소 정보", url: url))
-        }
         return detailCard(JejuUI.stack(.vertical, spacing: 9, rows))
-    }
-
-    private static func visitFields(for place: Place) -> [(String, String)] {
-        let names = [place.name] + (place.aliases ?? [])
-        if let guide = names.lazy.compactMap({ visitGuide(named: $0) }).first {
-            return guide.fields
-        }
-        let shortestWalk = place.usageTime?.minimumMinutes ?? place.usageTime?.ascentMinutes
-        let longestWalk = place.usageTime?.maximumMinutes
-        let walking = [shortestWalk, longestWalk == shortestWalk ? nil : longestWalk].compactMap { $0 }.filter { $0 > 0 }
-        let walkingTime = walking.isEmpty ? "현장 확인" : walking.map(String.init).joined(separator: "~") + "분"
-        let fee = place.admissionFeeAdultWon.map { $0 == 0 ? "무료" : "일반 성인 \($0.formatted())원" }
-        let parking = place.parkingCapacity.map { "\($0)면" }
-        return [
-            ("걷기", walkingTime), ("요금", fee ?? "공식 안내 확인"),
-            ("주차", parking ?? "공식 안내 확인"), ("준비물", place.preparationNote ?? "공식 안내 확인"),
-        ]
     }
 
     private func detailCard(_ stack: UIStackView) -> UIView {
@@ -164,14 +145,8 @@ final class RainyDetailViewController: PageViewController {
     private struct VisitGuide {
         let category: String
         var hours: String? = nil
-        var walk = "현장 확인"
-        let fee: String
-        var parking = "공식 안내 확인"
-        var preparation = "공식 안내 확인"
-
-        var fields: [(String, String)] {
-            [("걷기", walk), ("요금", fee), ("주차", parking), ("준비물", preparation)]
-        }
+        var walk: String? = nil
+        var fee: String? = nil
     }
 
     private static func visitGuide(named name: String) -> VisitGuide? {
@@ -184,40 +159,38 @@ final class RainyDetailViewController: PageViewController {
         }
     }
 
-    // 시안에 나오는 장소는 걷기, 요금, 주차, 준비물의 문구와 기본값을 그대로 표시한다.
+    // 시안에 나오는 장소는 걷기, 요금의 문구와 기본값을 그대로 표시한다.
     private static let visitGuides: [String: VisitGuide] = [
         "엉또폭포": VisitGuide(
-            category: "야외 명소", hours: "09:00–18:00", walk: "주차장에서 전망대까지 도보",
-            fee: "공식 안내 확인", parking: "공용주차장", preparation: "미끄럼 방지 신발 · 아이 손 잡기"
+            category: "야외 명소", hours: "09:00–18:00", walk: "주차장에서 전망대까지 도보"
         ),
         "사려니숲길": VisitGuide(
             category: "야외 명소", hours: "09:00–17:00", walk: "붉은오름 입구 기준 왕복 2~2.5시간",
-            fee: "무료", parking: "붉은오름 입구 주차장", preparation: "우비 · 방수 신발 · 생수"
+            fee: "무료"
         ),
         "비자림": VisitGuide(
             category: "야외 명소", hours: "09:00–18:00 · 입장 마감 17:00", walk: "A코스 40분~1시간",
-            fee: "일반 3,000원", parking: "공용주차장", preparation: "우비 · 일부 경사는 유모차 동행 도움"
+            fee: "일반 3,000원"
         ),
         "절물자연휴양림": VisitGuide(
             category: "야외 명소", hours: "07:00–17:00", walk: "탐방로별 소요 시간은 현장 확인",
-            fee: "성인 1,000원", parking: "휴양림 주차장", preparation: "우비 · 젖은 나무데크 주의"
+            fee: "성인 1,000원"
         ),
         "제주도립김창열미술관": VisitGuide(
             category: "실내 전시", hours: "09:00–18:00 · 입장 마감 17:30 · 월요일 휴관",
-            walk: "실내 관람형", fee: "일반 성인 2,000원", preparation: "반려동물 출입 제한"
+            walk: "실내 관람형", fee: "일반 성인 2,000원"
         ),
         "국립제주박물관": VisitGuide(
             category: "실내 전시", hours: "09:00–18:00 · 입장 마감 17:30 · 월요일 휴관",
-            walk: "상설전시 해설 약 40분", fee: "상설 전시 무료",
-            parking: "박물관 주차장", preparation: "아이와 함께 어린이박물관 이용 가능"
+            walk: "상설전시 해설 약 40분", fee: "상설 전시 무료"
         ),
         "빛의벙커": VisitGuide(
-            category: "실내 전시", hours: "10:00–18:00 · 입장 마감 17:30", walk: "전시 회차는 공식 안내 확인",
-            fee: "일반 성인 19,000원", parking: "공용주차장", preparation: "어두운 공간과 큰 소리에 민감한 경우 참고"
+            category: "실내 전시", hours: "10:00–18:00 · 입장 마감 17:30", walk: "실내 관람 약 40분",
+            fee: "일반 성인 19,000원"
         ),
         "기당미술관": VisitGuide(
             category: "실내 전시", hours: "09:00–18:00 · 입장 마감 17:30 · 월요일 휴관",
-            walk: "실내 관람형", fee: "일반 성인 1,000원", parking: "무료 주차", preparation: "7세 이하는 보호자 동반"
+            walk: "실내 관람형", fee: "일반 성인 1,000원"
         ),
         "애월더선셋": VisitGuide(category: "로컬 카페", hours: "10:00–19:00 · 입장 마감 18:20", fee: "메뉴별"),
         "이춘옥원조고등어쌈밥제주애월본점": VisitGuide(category: "맛집", hours: "10:00–20:30 · 입장 마감 19:30", fee: "메뉴별"),
