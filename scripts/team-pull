@@ -41,6 +41,12 @@ def settings(path, contents):
                     yield key, str(value)
         return
 
+    if Path(path).suffix == ".xcproj":
+        # Xcode의 JSON 형식 프로젝트 파일: "KEY": "value",
+        for key, value in re.findall(r'^\s*"([A-Za-z0-9_]+)"\s*:\s*"([^"\r\n]*)"', text(contents), re.MULTILINE):
+            yield key, value
+        return
+
     pattern = r"^\s*([A-Za-z0-9_]+)(?:\[[^\]\r\n]+\])?\s*=\s*([^;\r\n]+)"
     for match in re.finditer(pattern, text(contents), re.MULTILINE):
         key, value = match.groups()
@@ -56,7 +62,7 @@ def baseline_conflicts(path, contents):
         pattern = r"^\s*(?:@\w+\s+)*import\s+(?:\w+\s+)?SwiftData\b"
         for _ in re.finditer(pattern, text(contents), re.MULTILINE):
             conflicts["SwiftData 가져오기가 추가되었습니다. 영속 데이터 기준은 Core Data입니다."] += 1
-    if suffix not in {".pbxproj", ".xcconfig", ".plist"}:
+    if suffix not in {".pbxproj", ".xcproj", ".xcconfig", ".plist"}:
         return conflicts
     for key, value in settings(path, contents):
         if key in {"TARGETED_DEVICE_FAMILY", "UIDeviceFamily"}:
@@ -66,8 +72,11 @@ def baseline_conflicts(path, contents):
         name = key[len("INFOPLIST_KEY_"):] if key.startswith("INFOPLIST_KEY_") else key
         if name in {"UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations_iPhone", "UISupportedInterfaceOrientations~iphone"}:
             orientations = set(re.findall(r"UIInterfaceOrientation\w+", value))
-            if orientations - {"UIInterfaceOrientationPortrait"}:
-                conflicts[f"`{key}` — 기본 세로 방향 외에 {', '.join(sorted(orientations - {'UIInterfaceOrientationPortrait'}))} 항목이 있습니다."] += 1
+            allowed = {"UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"}
+            if orientations - allowed:
+                conflicts[f"`{key}` — 세로·가로 방향 외에 {', '.join(sorted(orientations - allowed))} 항목이 있습니다."] += 1
+            elif orientations and orientations != allowed:
+                conflicts[f"`{key}` — 세로·가로(왼쪽·오른쪽) 중 {', '.join(sorted(allowed - orientations))} 항목이 빠졌습니다."] += 1
         if name == "UIUserInterfaceStyle" and value in {"Light", "Dark"}:
             conflicts[f"`{key} = {value}` — 시스템의 라이트·다크 전환을 고정합니다."] += 1
     return conflicts
