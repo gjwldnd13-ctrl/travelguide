@@ -10,7 +10,7 @@ struct HallaSaved: Codable, Equatable {
 
 /// 저장한 코스. JourneyStore가 Core Data에 저장한다.
 struct SavedCourse: Codable, Equatable {
-    struct Origin: Codable, Equatable {
+    struct Origin: Codable, Hashable {
         let latitude: Double
         let longitude: Double
         var location: CLLocation { CLLocation(latitude: latitude, longitude: longitude) }
@@ -256,14 +256,15 @@ enum JejuSample {
         }
     }
 
-    /// 출발 위치가 없는 시연 경로는 첫 장소에서 시작한다. 직선거리 기준의 예시 시간이다.
-    static func schedule(ids: [String], transport: String, start: Int, origin: SavedCourse.Origin? = nil) -> Schedule {
+    /// 추천 후보와 길찾기 결과가 없는 구간만 직선거리로 추정한다.
+    static func schedule(ids: [String], transport: String, start: Int, origin: SavedCourse.Origin? = nil,
+                         legMinutes: [Int: Int] = [:]) -> Schedule {
         var clock = start
         var previous: Place?
         let originLocation = origin?.location
-        let stops = PlaceCatalog.shared.resolve(ids).map { place in
+        let stops = PlaceCatalog.shared.resolve(ids).enumerated().map { index, place in
             let meters = previous?.distance(to: place) ?? originLocation.map { place.distance(from: $0) } ?? 0
-            let travel = Int(ceil(meters / 500 * factor(transport)))
+            let travel = legMinutes[index] ?? Int(ceil(meters / 500 * factor(transport)))
             let stay = place.courseVisitMinutes ?? 55
             let stop = Stop(place: place, travel: travel, stay: stay, arrive: clock + travel)
             previous = place

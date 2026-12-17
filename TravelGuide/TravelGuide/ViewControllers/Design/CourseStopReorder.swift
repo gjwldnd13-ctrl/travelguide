@@ -17,6 +17,7 @@ final class CourseStopReorder: NSObject {
     private unowned let sheet: FlowSheetView
     private let onMove: (Int, Int) -> Void
     private var drag: Drag?
+    var isDragging: Bool { drag != nil }
     private var displayLink: CADisplayLink?
 
     init(sheet: FlowSheetView, onMove: @escaping (Int, Int) -> Void) {

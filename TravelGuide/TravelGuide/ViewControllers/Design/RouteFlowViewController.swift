@@ -12,6 +12,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     // MARK: 상태
 
+    private let directions = CourseDirections()
     var plan = "A"
     var transport = "자동차"
     var origin: SavedCourse.Origin?
@@ -103,7 +104,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
                            title: original?.title ?? (courseTitle + (isWeather ? " · 플랜 \(plan)" : "")),
                            mode: mode, transport: transport, ids: ids, savedAt: original?.savedAt,
                            savedArea: original?.savedArea, savedPlan: isWeather ? plan : nil,
-                           departureMinutes: startMinutes, travelMinutes: JejuSample.totalMinutes(ids: ids, transport: transport, origin: origin),
+                           departureMinutes: startMinutes, travelMinutes: schedule.travelMinutes,
                            categoryIndex: isWeather ? category : nil, origin: origin)
     }
 
@@ -192,8 +193,16 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     /// 전체 화면 요소를 현재 선택에 맞춰 다시 그린다.
     func refresh() {
+        directions.update(places: PlaceCatalog.shared.resolve(ids), origin: origin, transport: transport,
+                          isDragging: { [weak self] in self?.stopReorder.isDragging == true }) { [weak self] in
+            self?.renderCourse()
+        }
+        renderCourse()
+    }
+
+    private func renderCourse() {
         titleLabel.text = courseTitle
-        creditLabel.text = "직선거리 기준 · 시간은 예시"
+        creditLabel.text = directions.summary
         let visits = courseVisits(schedule.stops, on: departureDay)
         configureMap(backgroundMap, visits: visits)
         if usesLocalNavigation {
@@ -216,6 +225,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func primaryTapped() {
         guard !ids.isEmpty else { return }
+        if directions.loading, saveAction != .viewCourses {
+            showToast("경로 조회가 끝나면 저장할 수 있어요.", bottomOffset: 120)
+            return
+        }
         switch saveAction {
         case .save:
             SavedCourses.save(course, from: self) { [weak self] in
@@ -247,6 +260,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        directions.cancel()
         stopReorder.cancel()
     }
 
@@ -258,7 +272,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     // MARK: 시트 내용
 
     private var schedule: JejuSample.Schedule {
-        JejuSample.schedule(ids: ids, transport: transport, start: startMinutes, origin: origin)
+        JejuSample.schedule(ids: ids, transport: transport, start: startMinutes, origin: origin, legMinutes: directions.minutes)
     }
 
     private func courseVisits(_ stops: [JejuSample.Stop], on day: Date) -> [PlaceDetailViewController.CourseVisit] {
@@ -266,9 +280,13 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     private func courseAlert(_ visits: [PlaceDetailViewController.CourseVisit]) -> String? {
-        let lines = visits.compactMap { visit -> String? in
+        var lines = visits.compactMap { visit -> String? in
             guard let warning = visit.warning, warning != .unverified else { return nil }
             return "⚠ \(visit.stop.place.name) · \(warning.text)"
+        }
+        if original == nil, draftDeparture != nil, !directions.loading, let last = visits.last?.stop {
+            let excess = last.arrive + last.stay - startMinutes - JourneyDefaults.hours * 60
+            if excess > 0 { lines.insert("⚠ 선택한 시간보다 \(excess)분 더 걸려요", at: 0) }
         }
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
@@ -310,7 +328,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         let currentIDs = ids
         views.append(addPlaces.content(excluding: Set(currentIDs), palette: palette) { id in
             guard let place = PlaceCatalog.shared.byID[id] else { return nil }
-            let preview = JejuSample.schedule(ids: currentIDs + [id], transport: transport, start: startMinutes, origin: origin)
+            let preview = JejuSample.schedule(ids: currentIDs + [id], transport: transport, start: startMinutes, origin: origin, legMinutes: directions.minutes)
             guard let stop = preview.stops.last else { return nil }
             return candidateCard(place: place, stop: stop, warning: operatingWarning(for: stop, on: day)) { [weak self] in
                 guard let self, !self.ids.contains(id) else { return }
@@ -354,7 +372,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private func configureMap(_ map: CourseMapView, visits: [PlaceDetailViewController.CourseVisit]) {
         let places = visits.map(\.stop.place)
         guard usesLocalNavigation else {
-            map.showCourse(places)
+            map.showCourse(places, origin: origin, lines: directions.lines)
             return
         }
         let pins = visits.enumerated().map { index, visit in
@@ -364,7 +382,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             guard visits.indices.contains(index) else { return }
             self?.openVisit(visits[index])
         }
-        map.showCourse(places, stopPins: pins)
+        map.showCourse(places, origin: origin, lines: directions.lines, stopPins: pins)
     }
 
     private func embeddedMap(visits: [PlaceDetailViewController.CourseVisit]) -> UIView {
@@ -377,8 +395,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
         let areas = Set(visits.compactMap { $0.stop.place.area })
         let area = areas.count == 1 ? areas.first : nil
-        let region = area == "central" ? TravelRegion.hallasan : area.flatMap(TravelRegion.init(code:)) ?? .all
-        let label = PaddedLabel(text: region.placeName + " · 시연 경로", size: 12, weight: .bold,
+        let region = area == "central" ? TravelRegion.hallasan : area.flatMap { TravelRegion(code: $0) } ?? .all
+        let label = PaddedLabel(text: region.placeName + " · " + directions.summary, size: 12, weight: .bold,
                                 color: palette.ink, background: palette.card)
         let center = JejuUI.circleButton(symbol: "scope", label: "지도 중심으로")
         center.isEnabled = !visits.isEmpty
@@ -419,7 +437,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         box.layer.cornerRadius = 12
         box.layer.borderWidth = 1
         box.layer.borderColor = palette.line.cgColor
-        let label = JejuUI.label("\(transport) · 이동 약 \(travelMinutes)분", size: 15, weight: .heavy, color: palette.ink)
+        let label = JejuUI.label("\(transport) · 이동 약 \(travelMinutes)분\n\(directions.summary)", size: 15, weight: .heavy, color: palette.ink, lines: 0)
         box.addSubview(label)
         NSLayoutConstraint.activate([
             label.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
@@ -472,7 +490,8 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         nameViews.append(UIView())
         let nameRow = JejuUI.stack(.horizontal, spacing: 6, nameViews)
         let from = index == 0 ? "출발지점" : "이전 장소"
-        let arrival = index == 0 && origin == nil ? "첫 장소" : "\(from)에서 이동 약 \(stop.travel)분"
+        let estimate = directions.minutes[index] == nil && stop.travel > 0 ? " (직선 추정)" : ""
+        let arrival = index == 0 && origin == nil ? "첫 장소" : "\(from)에서 이동 약 \(stop.travel)분\(estimate)"
         let stay = place.courseVisitMinutes == nil ? "체류 예시" : "예상 체류"
         let detail = JejuUI.label("\(arrival) · \(stay) \(stop.stay)분\n(도착예상시간 \(JejuSample.clockText(stop.arrive)) ~ \(JejuSample.clockText(stop.arrive + stop.stay)))",
                                   size: 12, color: palette.muted, lines: 0)
@@ -640,7 +659,7 @@ extension ImmersiveFlowViewController {
     func candidateCard(place: Place, stop: JejuSample.Stop? = nil, warning: OpeningHoursWarning? = nil,
                        add: @escaping () -> Void) -> UIButton {
         let stay = place.courseVisitMinutes.map { "예상 체류 \($0)분" } ?? stop.map { "체류 예시 \($0.stay)분" }
-        let timing = [place.categoryName, stay, stop.map { "이동 약 \($0.travel)분" }].compactMap { $0 }.joined(separator: " · ")
+        let timing = [place.categoryName, stay, stop.map { "직선 추정 \($0.travel)분" }].compactMap { $0 }.joined(separator: " · ")
         return candidateCard(name: place.name, thumbnail: placeThumbnail(place), timing: timing, warning: warning, add: add)
     }
 
