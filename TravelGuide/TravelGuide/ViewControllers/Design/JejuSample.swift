@@ -51,6 +51,17 @@ struct SavedCourse: Codable, Equatable {
 }
 
 extension SavedCourse {
+    var displayTitle: String {
+        guard mode == "weather", title.hasPrefix("제주 ") else { return title }
+        for option in CoursePlan.allCases {
+            let suffix = " · 플랜 \(option.key)"
+            if title.hasSuffix(" 코스" + suffix) {
+                return String(title.dropLast(suffix.count)) + " · " + option.displayName
+            }
+        }
+        return title
+    }
+
     /// 저장 목록과 마이 화면에 보여 주는 경로 요약.
     var routeSummary: String {
         guard let halla, let course = CatalogHallaData().course(halla.courseID) else {
@@ -101,13 +112,12 @@ extension Place {
 struct JejuWeatherPreview {
     enum Sky { case rain, wind, clear, cloud, snow }
     let sky: Sky
-    let label: String
-    let temperature: Int
+    let temperatureText: String
     let detail: String
     /// 추천 플랜. A는 야외, B는 실내 대체.
     let plan: String
     let headline: String
-    let guide: (title: String, subtitle: String, avoid: String, rest: String)
+    let guide: (title: String, subtitle: String, avoid: String)
 }
 
 enum JejuSample {
@@ -123,7 +133,6 @@ enum JejuSample {
     static var discoverEntries: [PlaceEntry] {
         [PlaceEntry(place: catalogPlaces.first)]
     }
-    static var weatherIndex = 0
     static var categoryIndex = 0
     static var routeDraft: [String]?
 
@@ -141,15 +150,97 @@ enum JejuSample {
         }
     }
 
-    static var moodFeature: [Place] {
-        let destinations = self.destinations
-        return ["beach", "park", "cafe", "restaurant", "museum"].compactMap { category in
-            destinations.first { $0.category == category }
+    // 이름만으로 방문 목적을 알기 어려운 행정 번호 공원은 자동 추천에서만 제외한다.
+    private static func isMoodDestination(_ place: Place) -> Bool {
+        guard place.category == "park" || place.name.hasSuffix("공원") else { return true }
+        let name = place.name.replacingOccurrences(of: " ", with: "")
+        if ["공원", "소공원", "근린공원", "어린이공원"].contains(name) { return false }
+        return name.range(of: #"[0-9]+호(근린|어린이|소)?공원$"#, options: .regularExpression) == nil
+    }
+
+    /// 출발 권역 안에서 취향이 맞는 가까운 곳부터 보여 준다.
+    static func moodFeatures(start: TripStart, preferences: Set<TravelPreference>) -> [Place] {
+        let region = start.source == .gps ? TravelRegion.nearestArea(to: start.coordinate) : start.region
+        let categories: Set<String> = ["beach", "park", "walkingTrail", "cafe", "restaurant", "museum"]
+        let origin = CLLocation(latitude: start.coordinate.latitude, longitude: start.coordinate.longitude)
+        let candidates = destinations.filter { categories.contains($0.category) && isMoodDestination($0) }
+        let local = candidates.filter { $0.area == region.code }
+        let pool = local.isEmpty ? candidates : local
+        let nearest = pool.map { ($0, $0.distance(from: origin)) }.sorted { $0.1 < $1.1 }
+        // 공항이나 번화가에서 같은 업종만 이어지지 않게 업종별 후보를 번갈아 제시한다.
+        let ordered = TravelPreference.ranked(nearest.map { $0.0 }, by: preferences)
+        var rounds = [[Place]]()
+        var counts = [String: Int]()
+        for place in ordered {
+            let index = counts[place.category, default: 0]
+            if index == rounds.count { rounds.append([]) }
+            rounds[index].append(place)
+            counts[place.category] = index + 1
+        }
+        return rounds.flatMap { $0 }
+    }
+
+    // 앱 실행 중에는 동일한 후보가 화면을 다시 그릴 때마다 바뀌지 않게 한다.
+    private static let discoverySeed = UInt64.random(in: .min ... .max)
+
+    private static func discoveryPick(_ ranked: [Place], preferences: Set<TravelPreference>) -> Place? {
+        guard let first = ranked.first else { return nil }
+        let best = preferences.filter { $0.matches(first) }.count
+        // 취향 일치 수가 같은 상위 5곳만 대상으로 한다. 위치가 없으면 목록 순서를 따른다.
+        let pool = ranked.prefix(5).prefix { place in
+            preferences.filter { $0.matches(place) }.count == best
+        }
+        func priority(_ place: Place) -> Int {
+            var hash = Hasher()
+            hash.combine(discoverySeed)
+            hash.combine(place.id)
+            return hash.finalize()
+        }
+        return pool.min { priority($0) < priority($1) }
+    }
+
+    // 카드와 더 보기 목록은 같은 출발지·취향·활동 성향을 사용한다.
+    struct DiscoveryContext: Equatable {
+        let origin: SavedCourse.Origin
+        let preferences: Set<TravelPreference>
+        let active: Bool
+        let revision: UUID
+
+        init(origin: SavedCourse.Origin? = nil) {
+            let start = TripStartStore.resolved.coordinate
+            self.origin = origin ?? .init(latitude: start.latitude, longitude: start.longitude)
+            preferences = TravelPreference.selected
+            active = JourneyDefaults.isActive
+            revision = PlaceCatalog.shared.revision
+        }
+
+        var cards: [Place] {
+            Array(JejuSample.rankedPlaces(active: active, preferences: preferences, origin: origin).prefix(2))
+        }
+
+        func recommendations(page: Int, indoor: Bool) -> [Place] {
+            var ranked = JejuSample.rankedPlaces(active: active, preferences: preferences, origin: origin)
+            if indoor {
+                let inside = ranked.filter { $0.isIndoor == true }
+                if inside.count >= 2 { ranked = inside }
+            }
+            guard ranked.count > 2 else { return ranked }
+            let start = (page * 2) % ranked.count
+            return Array(ranked[start...] + ranked[..<start])
+        }
+
+        func list() -> [Place] {
+            let featured = cards
+            let ids = Set(featured.map(\.id))
+            let remaining = PlaceCatalog.shared.places.filter { !ids.contains($0.id) }
+            let complete = remaining.filter { $0.expectedVisitMinutes != nil && $0.isIndoor != nil }
+            let others = remaining.filter { $0.expectedVisitMinutes == nil || $0.isIndoor == nil }
+            return featured + TravelPreference.ranked(complete + others, by: preferences)
         }
     }
 
     static func rankedPlaces(active: Bool, preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil,
-                             choose: ([Place]) -> Place? = { $0.first }) -> [Place] {
+                             choose: (([Place]) -> Place?)? = nil) -> [Place] {
         let activeCategories = ["walkingTrail", "beach", "park", "touristAttraction"]
         let calmCategories = ["restaurant", "cafe", "museum", "market"]
         var categories = active ? activeCategories : calmCategories
@@ -162,14 +253,21 @@ enum JejuSample {
                 .sorted { $0.1 < $1.1 }.map { $0.0 }
         }
         destinations = TravelPreference.ranked(destinations, by: preferences)
-        let places = categories.compactMap { category in choose(destinations.filter { $0.category == category }) }
+        let groups = Dictionary(grouping: destinations, by: \.category)
+        let places = categories.compactMap { category -> Place? in
+            let candidates = groups[category] ?? []
+            // 코스 생성은 전체 후보를 검사하며, 선택 불가(nil)도 그대로 유지한다.
+            if let choose { return choose(candidates) }
+            return discoveryPick(candidates, preferences: preferences)
+        }
         return TravelPreference.ranked(places, by: preferences)
     }
 
     /// 같은 행정구역의 방문 후보 중 취향에 맞고 가까운 곳을 우선한다.
     static func proposal(active: Bool, hours: Int, transport: String = "자동차",
                          preferences: Set<TravelPreference> = [], origin: SavedCourse.Origin? = nil,
-                         departingAt: Date? = nil) -> [String] {
+                         departingAt: Date? = nil, excluding excluded: Set<String> = [],
+                         diversifyMood: Bool = false) -> [String] {
         let start = departingAt.map { SavedCourse.minute(of: $0) } ?? 0
         let day = departingAt.map(OpeningHoursWarning.jejuCalendar.startOfDay(for:))
         let deadline = start + hours * 60
@@ -194,17 +292,25 @@ enum JejuSample {
             return best.place
         }
         let ranked = rankedPlaces(active: active, preferences: preferences, origin: origin) { candidates in
+            let candidates = diversifyMood ? candidates.filter { isMoodDestination($0) } : candidates
             if origin == nil, day == nil { return candidates.first }
-            return chooseStop(from: candidates, after: [])
+            return chooseStop(from: candidates.filter { !excluded.contains($0.id) }, after: [])
         }
         let firstEligible = origin == nil && day == nil ? ranked.first : chooseStop(from: ranked, after: [])
         guard let first = firstEligible else { return [] }
         let count = [2: 2, 4: 3, 6: 5][hours] ?? 3
-        let nearby = destinations.filter { $0.id != first.id && $0.category != first.category && $0.region == first.region }
+        let nearby = destinations.filter { !excluded.contains($0.id) && $0.id != first.id && $0.category != first.category && $0.region == first.region
+            && (!diversifyMood || isMoodDestination($0)) }
             .map { ($0, first.distance(to: $0)) }.sorted { $0.1 < $1.1 }
         var ids = [first.id]
         var candidates = TravelPreference.ranked(nearby.map { $0.0 }, by: preferences)
-        while ids.count < count, let place = chooseStop(from: candidates, after: ids) {
+        var usedCategories = [first.category]
+        while ids.count < count {
+            // 취향·거리 순서를 유지하며 시간 안에 방문 가능한 새 유형부터 선택한다.
+            let fresh = diversifyMood ? candidates.filter { !usedCategories.contains($0.category) } : candidates
+            let alternative = chooseStop(from: fresh, after: ids)
+            guard let place = alternative ?? (fresh.count < candidates.count ? chooseStop(from: candidates, after: ids) : nil) else { break }
+            usedCategories.append(place.category)
             ids.append(place.id)
             candidates.removeAll { $0.id == place.id }
         }
@@ -292,16 +398,16 @@ enum JejuSample {
     }
 
     static let weatherPreviews: [JejuWeatherPreview] = [
-        JejuWeatherPreview(sky: .rain, label: "비", temperature: 14, detail: "비와 강풍", plan: "B", headline: "지금 여기는 비",
-                           guide: ("비가 반가운 제주", "폭포와 숲길에서 만나는 비 오는 날의 풍경", "도착할 때 비가 적은 권역", "가까운 실내, 영업 중인 곳")),
-        JejuWeatherPreview(sky: .wind, label: "강풍", temperature: 15, detail: "돌풍", plan: "B", headline: "지금 여기는 강풍",
-                           guide: ("바람을 피해 걷는 제주", "바람이 덜한 숲길과 돌담 사이 풍경", "도착할 때 바람이 약한 권역", "가까운 실내, 영업 중인 곳")),
-        JejuWeatherPreview(sky: .clear, label: "맑음", temperature: 18, detail: "맑음", plan: "A", headline: "지금 여기는 맑음",
-                           guide: ("맑아서 좋은 제주", "바다와 숲길이 또렷하게 보이는 풍경", "도착할 때 사람이 덜 붐비는 권역", "가까운 카페, 영업 중인 곳")),
-        JejuWeatherPreview(sky: .cloud, label: "흐림", temperature: 16, detail: "흐림", plan: "A", headline: "지금 여기는 흐림",
-                           guide: ("흐려도 좋은 제주", "잔잔한 바다와 숲길에서 만나는 풍경", "도착할 때 날씨가 안정적인 권역", "가까운 카페, 영업 중인 곳")),
-        JejuWeatherPreview(sky: .snow, label: "눈", temperature: 1, detail: "눈", plan: "B", headline: "지금 여기는 눈",
-                           guide: ("눈이 내린 고요한 제주", "눈 덮인 숲길과 따뜻한 실내의 풍경", "도착할 때 눈이 적은 권역", "가까운 실내, 영업 중인 곳")),
+        JejuWeatherPreview(sky: .rain, temperatureText: "14°C", detail: "비와 강풍", plan: "B", headline: "지금 여기는 비",
+                           guide: ("비가 반가운 제주", "폭포와 숲길에서 만나는 비 오는 날의 풍경", "권역별 비 여부 비교")),
+        JejuWeatherPreview(sky: .wind, temperatureText: "15°C", detail: "돌풍", plan: "B", headline: "지금 여기는 강풍",
+                           guide: ("바람을 피해 즐기는 제주", "전시와 카페에서 둘러보는 제주", "권역별 돌풍 비교")),
+        JejuWeatherPreview(sky: .clear, temperatureText: "18°C", detail: "맑음", plan: "A", headline: "지금 여기는 맑음",
+                           guide: ("맑아서 좋은 제주", "바다와 숲길이 또렷하게 보이는 풍경", "권역별 현재 날씨 비교")),
+        JejuWeatherPreview(sky: .cloud, temperatureText: "16°C", detail: "흐림", plan: "A", headline: "지금 여기는 흐림",
+                           guide: ("흐려도 좋은 제주", "잔잔한 바다와 숲길에서 만나는 풍경", "권역별 현재 날씨 비교")),
+        JejuWeatherPreview(sky: .snow, temperatureText: "1°C", detail: "눈", plan: "B", headline: "지금 여기는 눈",
+                           guide: ("눈 오는 날 즐기는 제주", "따뜻한 전시 공간과 카페", "권역별 눈 소식 확인")),
     ]
 
     static let weatherCategories: [(name: String, planA: [String], planB: [String])] = {
@@ -372,6 +478,14 @@ enum SavedCourses {
     }
 
     static var all: [SavedCourse] { JourneyStore.shared.courses }
+
+    // 복원한 코스도 원래 저장 시각을 사용하고, 시각이 같으면 나중에 등록된 항목을 먼저 표시한다.
+    static func recentFirst(_ courses: [SavedCourse]) -> [SavedCourse] {
+        courses.reversed().sorted {
+            ($0.savedAt ?? .distantPast) > ($1.savedAt ?? .distantPast)
+        }
+    }
+
     static func match(_ course: SavedCourse) -> SavedCourse? {
         all.first { $0.matchesRoute(course) }
     }

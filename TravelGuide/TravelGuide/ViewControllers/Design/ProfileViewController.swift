@@ -8,6 +8,9 @@ final class ProfileViewController: PageViewController {
 
     override var pagePalette: PagePalette { .adaptive }
 
+    private var chipOn: UIColor { UIColor(light: UIColor(hex: 0x3049D8), dark: UIColor(hex: 0x4A63EA)) }
+    private var chipOff: UIColor { UIColor(light: UIColor(hex: 0xF2EBE3), dark: UIColor(hex: 0x2A3D49)) }
+
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
         guard segue.identifier == Self.onboardingSegue,
@@ -23,7 +26,7 @@ final class ProfileViewController: PageViewController {
             tasteCard(),
             stats(courses: courses.count, places: FavoritePlaces.ids.count),
             sectionTitle("최근 저장한 코스"),
-            recentCard(Array(courses.suffix(2).reversed())),
+            recentCard(Array(SavedCourses.recentFirst(courses).prefix(2))),
             sectionTitle("여행 기본 설정"),
             defaultsCard(),
             sectionTitle("한라산 기본 설정"),
@@ -48,11 +51,12 @@ final class ProfileViewController: PageViewController {
         return line
     }
 
-    /// 여행 조건을 설정하는 필터.
+    /// 눌러서 고르는 칩. 고른 칩은 파랑 바탕에 흰 글자.
     private func chipButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> UIButton {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
-        ControlColors.styleFilter(&config, selected: selected)
+        config.baseBackgroundColor = selected ? chipOn : chipOff
+        config.baseForegroundColor = selected ? .white : pagePalette.ink
         config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
         var text = AttributedString(title)
         text.font = .systemFont(ofSize: 13, weight: .heavy)
@@ -67,7 +71,8 @@ final class ProfileViewController: PageViewController {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
         config.titleLineBreakMode = .byTruncatingTail
-        ControlColors.styleFilter(&config, selected: false)
+        config.baseBackgroundColor = chipOff
+        config.baseForegroundColor = pagePalette.ink
         config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
         var text = AttributedString(title)
         text.font = .systemFont(ofSize: 13, weight: .heavy)
@@ -109,10 +114,12 @@ final class ProfileViewController: PageViewController {
     // MARK: 내 여행 취향
 
     private func tasteCard() -> UIView {
-        let location = JejuUI.label("⌖ 제주 현지 위치 기반", size: 13, weight: .heavy, color: pagePalette.accent, lines: 0)
+        let start = TripStartStore.profileStart
+        let title = start.source == .manual ? "마지막 코스 권역 · \(start.region.placeName)" : start.locationLabel
+        let location = JejuUI.label("⌖ \(title)", size: 13, weight: .heavy, color: pagePalette.accent, lines: 0)
         var views: [UIView] = [location]
-        if LocationAccess.state == .denied {
-            views.append(bodyText("위치 권한이 꺼져 있어요. 기본 위치(제주 서부) 기준으로 추천해요.", size: 12))
+        if start.source != .gps {
+            views.append(bodyText("홈에서 권역을 선택하고 코스를 열면 여기에 반영돼요.", size: 12))
         }
         let icons = ["로컬 맛집": "🍊", "힐링 · 웰니스": "🌿", "트레킹 · 액티비티": "🥾",
                      "문화 · 공간": "🎨", "한라산 등반": "⛰️", "자동차": "🚙", "대중교통": "🚌",
@@ -146,11 +153,17 @@ final class ProfileViewController: PageViewController {
         transportButton.setContentCompressionResistancePriority(.required, for: .horizontal)
         views.append(chipRows([themeButton, transportButton], perRow: 2))
 
-        let next = JejuUI.label("다음 취향 확인 · \(OnboardingStore.nextCheckText)", size: 13, weight: .heavy, color: pagePalette.accent, lines: 0)
+        let next = JejuUI.label(OnboardingStore.trip.map { TripDateText.summary($0) } ?? "여행 기간 미설정", size: 13, weight: .heavy, color: pagePalette.accent, lines: 0)
         let nextBox = cardContainer(next, padding: 10, radius: 10)
-        nextBox.backgroundColor = ControlColors.filter
+        nextBox.backgroundColor = UIColor(light: UIColor(hex: 0xFFE4EC), dark: UIColor(hex: 0x482838))
         nextBox.layer.borderWidth = 0
         views.append(nextBox)
+        let edit = UIAction(title: "여행 기간 변경") { [weak self] _ in
+            guard let self else { return }
+            TripDatesViewController.show(from: self, editing: OnboardingStore.trip) { [weak self] in OnboardingStore.trip = $0; self?.reload() }
+        }
+        let end = UIAction(title: "여행 종료", attributes: .destructive) { [weak self] _ in OnboardingStore.trip = nil; self?.reload() }
+        views.append(preferenceChip("여행 기간 관리 ▾", menu: UIMenu(children: OnboardingStore.isFresh ? [edit, end] : [edit])))
 
         views.append(largeButton("취향 다시 설정", filled: true, symbol: nil) { [weak self] in
             self?.go(Self.onboardingSegue)
@@ -363,6 +376,7 @@ final class ProfileViewController: PageViewController {
                 return
             }
             OnboardingStore.reset()
+            TripStartStore.reset()
             self.reload()
             self.go(Self.onboardingSegue)
         })

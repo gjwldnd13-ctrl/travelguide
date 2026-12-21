@@ -31,6 +31,14 @@ final class CourseMapDelegate: NSObject, MKMapViewDelegate {
 
     func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
         guard let pin = annotation as? CourseStopPin else { return nil }
+        if (mapView as? CourseMapView)?.usesNumberPins == true {
+            let marker = MKMarkerAnnotationView(annotation: pin, reuseIdentifier: nil)
+            marker.glyphText = String(pin.index + 1)
+            marker.markerTintColor = UIColor(hex: 0xB84A14)
+            marker.titleVisibility = .hidden
+            marker.accessibilityLabel = "\(pin.index + 1)번 \(pin.place.name)"
+            return marker
+        }
         let view = MKAnnotationView(annotation: pin, reuseIdentifier: nil)
         view.frame.size = CGSize(width: 138, height: 38)
         view.centerOffset = CGPoint(x: 0, y: -19)
@@ -39,7 +47,7 @@ final class CourseMapDelegate: NSObject, MKMapViewDelegate {
         let number = "\(pin.index + 1)"
         let alert = pin.warning != nil && pin.warning != .unverified
         view.accessibilityLabel = [number, pin.place.name, pin.warning?.text].compactMap { $0 }.joined(separator: ", ")
-        view.backgroundColor = UIColor(hex: 0xFCF8EE)
+        view.backgroundColor = UIColor(light: UIColor(hex: 0xFCF8EE), dark: UIColor(hex: 0x22333E))
         view.layer.cornerRadius = 10
         view.layer.borderWidth = 1.5
         let color = UIColor(hex: alert ? 0xA33822 : 0xB84A14)
@@ -52,7 +60,7 @@ final class CourseMapDelegate: NSObject, MKMapViewDelegate {
         view.addSubview(photo)
         let label = UILabel(frame: CGRect(x: 39, y: 3, width: 94, height: 32))
         label.font = .systemFont(ofSize: 11, weight: .heavy)
-        label.textColor = alert ? color : FlowPalette.warm.ink
+        label.textColor = alert ? UIColor(light: color, dark: UIColor(hex: 0xFFB796)) : FlowPalette.warm.ink
         label.numberOfLines = 2
         label.text = "\(alert ? "⚠ " : "")\(number). \(pin.place.name)"
         view.addSubview(label)
@@ -136,6 +144,7 @@ extension MKMapView {
 
 /// 크기가 정해진 뒤에 경로에 맞춰 영역을 잡는 지도. 레이아웃 전에는 크기가 0이라 영역을 맞출 수 없다.
 final class CourseMapView: MKMapView {
+    var usesNumberPins = false
     var onStopSelected: ((Int) -> Void)?
     private var fittedSize: CGSize = .zero
 

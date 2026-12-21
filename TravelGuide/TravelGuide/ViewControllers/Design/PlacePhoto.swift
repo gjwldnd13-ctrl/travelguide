@@ -1,31 +1,25 @@
 import UIKit
 
 extension Place {
-    // 같은 장소는 목록과 상세에서 같은 대표 사진을 쓴다.
-    func facilityArt(for category: String) -> String? {
-        let variant = id.utf8.reduce(0) { $0 + Int($1) } % 2 + 1
-        switch category {
-        case "lodging": return "Jeju-lodging-\(variant)"
-        case "restaurant": return "Jeju-food-\(variant)"
-        case "convenienceStore": return "Jeju-facility-1"
-        default: return nil
-        }
-    }
-
     /// 장소 사진을 불러오기 전이나 사진이 없을 때 표시할 분류별 이미지.
     var art: String {
-        if let facility = facilityArt(for: category) { return facility }
         switch category {
-        case "market": return "ArtFood"
+        case "restaurant", "market": return "ArtFood"
         case "cafe": return "ArtCafe"
         case "museum": return "ArtGallery"
-        case "beach", "touristAttraction": return "ArtCoast"
+        case "beach": return "ArtCoast"
         case "park", "walkingTrail": return "ArtForest"
         default: return "ArtTerrain"
         }
     }
 
-    var image: UIImage? { UIImage(named: art) }
+    var image: UIImage? {
+        switch category {
+        case "lodging": return HallaExtras.tile(for: "숙박")
+        case "convenienceStore": return HallaExtras.tile(for: "편의점")
+        default: return UIImage(named: art)
+        }
+    }
 }
 
 /// 사진은 URL 단위로 한 번만 받아 같은 이미지를 사용하는 카드끼리 공유한다.
@@ -43,6 +37,12 @@ enum PlacePhoto {
 
     // 목록에 들어올 때만 seed를 바꿔 검색·좋아요·페이지 이동 중 같은 장소의 사진을 유지한다.
     static func themeURLs(_ place: Place, seed: Int) -> [String] {
+        // 광범위한 문화·자연 테마가 세부 분류에 맞는 번들 이미지를 덮지 않게 한다.
+        switch place.category {
+        case "museum", "park", "walkingTrail", "beach", "cafe", "lodging", "convenienceStore":
+            return []
+        default: break
+        }
         let urls = (place.categoryImageURLs ?? []).filter { $0.hasPrefix(root + "jeju-theme-") }
         guard urls.count > 1 else { return urls }
         var hash = Hasher()
@@ -78,12 +78,11 @@ enum PlacePhoto {
 
     @discardableResult
     static func show(_ place: Place, in view: UIImageView, seed: Int = 0,
-                     category: String? = nil, onActual: (() -> Void)? = nil) -> Task<Void, Never>? {
+                     actualOnly: Bool = false, onActual: (() -> Void)? = nil) -> Task<Void, Never>? {
         let actual = actualURL(place)
-        let bundled = place.facilityArt(for: category ?? place.category).flatMap { UIImage(named: $0) }
-        let candidates = [actual].compactMap { $0 } + (bundled == nil ? themeURLs(place, seed: seed) : [])
-        view.image = bundled ?? place.image
-        view.accessibilityLabel = "분류 예시 이미지"
+        let candidates = [actual].compactMap { $0 } + (actualOnly ? [] : themeURLs(place, seed: seed))
+        view.image = actualOnly ? nil : place.image
+        view.accessibilityLabel = actualOnly ? place.name : "분류 예시 이미지"
         guard !candidates.isEmpty else { return nil }
         return Task { [weak view] in
             for address in candidates {

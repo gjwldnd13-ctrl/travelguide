@@ -282,8 +282,7 @@
                         <segue destination="WEA-RF-001" kind="custom" identifier="plan-b" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="WEA-VC-001-button-2-segue"/>
                         <segue destination="WEA-VC-002" kind="show" identifier="WEA-VC-001-button-3-segue" id="WEA-VC-001-button-3-segue"/>
                         <segue destination="WEA-VC-003" kind="show" identifier="places:비 오는 날 즐기기" id="WEA-VC-001-button-4-segue"/>
-                        <segue destination="WEA-VC-003" kind="show" identifier="places:비 오는 날 쉬기" id="WEA-VC-001-button-5-segue"/>
-                        <segue destination="WEA-RF-002" kind="custom" identifier="WEA-VC-001-button-6-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="WEA-VC-001-button-6-segue"/>
+                        <segue destination="WEA-VC-004" kind="presentation" identifier="WEA-VC-001-local-place-detail" id="WEA-VC-001-local-place-detail"/>
                         <segue destination="WEA-RF-003" kind="show" identifier="WEA-VC-001-discover" id="WEA-VC-001-discover"/>
                     </connections>
                 </viewController>
@@ -316,7 +315,7 @@
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-002-brand-label">
                                                 <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
                                                 <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
-                                                <color key="textColor" red="0.10000000000000001" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <color key="textColor" systemColor="labelColor"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -413,7 +412,7 @@
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-003-brand-label">
                                                 <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
                                                 <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
-                                                <color key="textColor" red="0.10000000000000001" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <color key="textColor" systemColor="labelColor"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -510,7 +509,7 @@
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="제주사이" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-brand-label">
                                                 <rect key="frame" x="37.999999999999993" y="3" width="69.333333333333314" height="24"/>
                                                 <fontDescription key="fontDescription" type="system" weight="heavy" pointSize="20"/>
-                                                <color key="textColor" red="0.10000000000000001" green="0.12" blue="0.13" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                                <color key="textColor" systemColor="labelColor"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
                                         </subviews>
@@ -590,6 +589,9 @@
                                             <stackView opaque="NO" contentMode="scaleToFill" ambiguous="YES" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-visit-details">
                                                 <rect key="frame" x="0.0" y="1323" width="353" height="1000"/>
                                             </stackView>
+                                            <stackView opaque="NO" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="WEA-VC-004-visit-container">
+                                                <rect key="frame" x="0.0" y="480" width="353" height="0.0"/>
+                                            </stackView>
                                         </subviews>
                                     </stackView>
                                 </subviews>
@@ -625,7 +627,7 @@
                         <outlet property="recommendation" destination="WEA-VC-004-recommendation" id="WEA-VC-004-o-recommendation"/>
                         <outlet property="scrollView" destination="WEA-VC-004-scroll" id="WEA-VC-004-o-scrollView"/>
                         <outlet property="visitDetails" destination="WEA-VC-004-visit-details" id="WEA-VC-004-o-visit-details"/>
-                        <segue destination="WEA-RF-001" kind="custom" identifier="WEA-VC-004-button-1-segue" customClass="JourneyTabSegue" customModule="TravelGuide" customModuleProvider="target" id="WEA-VC-004-button-1-segue"/>
+                        <outlet property="visitContainer" destination="WEA-VC-004-visit-container" id="WEA-VC-004-visit-out"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="WEA-VC-004-firstResponder" sceneMemberID="firstResponder"/>
@@ -640,14 +642,6 @@
             </objects>
             <point key="canvasLocation" x="352" y="581"/>
         </scene>
-        <!--themes-->
-        <scene sceneID="WEA-RF-002-scene">
-            <objects>
-                <viewControllerPlaceholder storyboardName="Home" referencedIdentifier="themes" id="WEA-RF-002" sceneMemberID="viewController"/>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="WEA-RF-002-firstResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="-97" y="-82"/>
-        </scene>
         <!--discover-->
         <scene sceneID="WEA-RF-003-scene">
             <objects>
@@ -656,10 +650,30 @@
             </objects>
             <point key="canvasLocation" x="352" y="710"/>
         </scene>
+        <scene sceneID="weatherExampleSwitch-scene">
+            <objects>
+                <viewController storyboardIdentifier="weatherExampleSwitch" id="weatherExampleSwitch-controller" sceneMemberID="viewController">
+                    <button key="view" opaque="NO" translatesAutoresizingMaskIntoConstraints="NO" id="weatherExampleSwitch-button">
+                        <rect key="frame" x="0" y="0" width="44" height="44"/>
+                        <constraints>
+                            <constraint firstAttribute="height" constant="44" id="weatherExampleSwitch-height"/>
+                            <constraint firstAttribute="width" constant="44" id="weatherExampleSwitch-width"/>
+                        </constraints>
+                        <buttonConfiguration key="configuration" style="filled" cornerStyle="capsule">
+                            <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" configurationType="pointSize" pointSize="16" weight="bold"/>
+                            <color key="baseForegroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            <color key="baseBackgroundColor" red="0.10589999999999999" green="0.14510000000000001" blue="0.18820000000000001" alpha="0.71999999999999997" colorSpace="custom" customColorSpace="sRGB"/>
+                        </buttonConfiguration>
+                    </button>
+                    <freeformSimulatedSizeMetrics key="simulatedDestinationMetrics"/>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="weatherExampleSwitch-first" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="4700" y="3400"/>
+        </scene>
     </scenes>
     <inferredMetricsTieBreakers>
         <segue reference="WEA-VC-001-button-2-segue"/>
-        <segue reference="WEA-VC-001-button-5-segue"/>
     </inferredMetricsTieBreakers>
     <resources>
         <image name="ArtCoast" width="1280" height="854"/>
@@ -667,5 +681,8 @@
         <image name="arrow.right" catalog="system" width="128" height="99"/>
         <image name="chevron.left" width="128" height="128"/>
         <image name="chevron.up" catalog="system" width="128" height="75"/>
+        <systemColor name="labelColor">
+            <color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
     </resources>
 </document>

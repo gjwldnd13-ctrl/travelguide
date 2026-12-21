@@ -1,5 +1,16 @@
 import UIKit
 
+// 같은 탭을 다시 눌러도 전체 필터로 돌아간다.
+private final class SavedTabs: UISegmentedControl {
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        let previous = selectedSegmentIndex
+        super.touchesEnded(touches, with: event)
+        if selectedSegmentIndex == previous, let touch = touches.first, bounds.contains(touch.location(in: self)) {
+            sendActions(for: .valueChanged)
+        }
+    }
+}
+
 final class SavedViewController: PageViewController {
     @IBOutlet private weak var sortButton: UIButton!
     @IBOutlet private weak var toast: UIButton!
@@ -12,6 +23,7 @@ final class SavedViewController: PageViewController {
     private var undo: (() -> Void)?
     private var hideTask: Task<Void, Never>?
     private let store = JourneyStore.shared
+    private let sand = UIColor(light: UIColor(hex: 0xF2E8D9), dark: UIColor(hex: 0x2A3D49))
     // reload()가 content를 비우기 전에 Saved.storyboard의 버튼 영역을 보관한다.
     private var emptyActions: UIStackView!
     private var showAllButton: UIButton!
@@ -35,13 +47,15 @@ final class SavedViewController: PageViewController {
         view.backgroundColor = pagePalette.background
         content.spacing = 12
         sortButton.accessibilityLabel = "정렬"
+        sortButton.configuration?.preferredSymbolConfigurationForImage = .init(pointSize: 18, weight: .medium)
+        sortButton.configuration?.baseBackgroundColor = pagePalette.card
         sortButton.tintColor = pagePalette.ink
         sortButton.layer.cornerRadius = 22
         sortButton.layer.borderColor = pagePalette.line.cgColor
         sortButton.layer.borderWidth = 1
         sortButton.showsMenuAsPrimaryAction = true
         toast.configuration?.baseBackgroundColor = pagePalette.ink
-        toast.configuration?.baseForegroundColor = .white
+        toast.configuration?.baseForegroundColor = pagePalette.background
         toast.addAction(UIAction { [weak self] _ in
             guard let self, let restore = self.undo else { return }
             self.clearToast()
@@ -108,58 +122,28 @@ final class SavedViewController: PageViewController {
         })
     }
 
-    private func savedTabs(courseCount: Int, placeCount: Int) -> UIView {
-        let items = [("코스", courseCount), ("장소", placeCount)]
-        let selected = placesTab ? 1 : 0
-        let tabs = JejuUI.placeTabs(items.map { "\($0.0) \($0.1)" }, selected: selected)
-
-        // 기본 제목은 VoiceOver용으로 유지하고, 숫자 색상을 따로 지정한 레이블을 겹친다.
-        let font = UIFont.systemFont(ofSize: 16, weight: .heavy)
-        for state in [UIControl.State.normal, .selected] {
-            tabs.setTitleTextAttributes([.font: font, .foregroundColor: UIColor.clear], for: state)
-        }
-        let orange = UIColor(light: UIColor(hex: 0xC24B00), dark: UIColor(hex: 0xFFAB60))
-        let labels = items.enumerated().map { index, item in
-            let title = NSMutableAttributedString(string: item.0, attributes: [
-                .foregroundColor: index == selected ? UIColor.white : PagePalette.adaptive.muted
-            ])
-            title.append(NSAttributedString(string: " \(item.1)", attributes: [.foregroundColor: index == selected ? UIColor(hex: 0xFFAB60) : orange]))
-            let label = UILabel()
-            label.font = font
-            label.textAlignment = .center
-            label.attributedText = title
-            return label
-        }
-        let row = JejuUI.stack(.horizontal, labels)
-        row.distribution = .fillEqually
-        row.isUserInteractionEnabled = false
-        row.accessibilityElementsHidden = true
-        // 선택 배경이 제목을 덮지 않도록 레이블은 컨트롤 바깥에 겹친다.
-        let container = JejuUI.stack(.vertical, [tabs])
-        container.addSubview(row)
-        NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: tabs.leadingAnchor, constant: 3),
-            row.trailingAnchor.constraint(equalTo: tabs.trailingAnchor, constant: -3),
-            row.centerYAnchor.constraint(equalTo: tabs.centerYAnchor)
-        ])
-        tabs.addAction(UIAction { [weak self, weak tabs] _ in
-            if self?.undo == nil { self?.clearToast() }
-            self?.section = tabs?.selectedSegmentIndex == 1 ? .places : .courses
-            self?.selectFilter(0)
-        }, for: .valueChanged)
-        return container
-    }
-
     override func buildContent() -> [UIView] {
         sortButton.menu = sortMenu()
         sortButton.accessibilityValue = sortTitle
         let courses = store.courses
         let places = store.ids(.favorite)
-        let tabs = savedTabs(courseCount: courses.count, placeCount: places.count)
+        let tabs = SavedTabs(items: ["코스 \(courses.count)", "장소 \(places.count)"])
+        tabs.selectedSegmentIndex = placesTab ? 1 : 0
+        tabs.backgroundColor = sand
+        tabs.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 16, weight: .heavy)], for: .normal)
+        tabs.setTitleTextAttributes([.foregroundColor: pagePalette.ink], for: .selected)
+        tabs.selectedSegmentTintColor = pagePalette.card
+        tabs.heightAnchor.constraint(equalToConstant: 48).isActive = true
+        tabs.addAction(UIAction { [weak self, weak tabs] _ in
+            if self?.undo == nil { self?.clearToast() }
+            self?.section = tabs?.selectedSegmentIndex == 1 ? .places : .courses
+            self?.selectFilter(0)
+        }, for: .valueChanged)
         var views: [UIView] = [heading("저장"), tabs, chips()]
         let sortStatus = UILabel()
         sortStatus.text = "정렬: \(sortTitle)"
-        sortStatus.font = .preferredFont(forTextStyle: .caption1)
+        sortStatus.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .systemFont(ofSize: 12), maximumPointSize: 18)
+        sortStatus.numberOfLines = 0
         sortStatus.adjustsFontForContentSizeCategory = true
         sortStatus.textColor = pagePalette.ink
         sortStatus.textAlignment = .right
@@ -179,9 +163,10 @@ final class SavedViewController: PageViewController {
             var rows = courses.filter { item in
                 filter == 0 || (item.mode == "itinerary" ? "mood" : item.mode) == modes[filter]
             }
-            rows = rows.reversed().sorted {
-                if byName { return $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-                return ($0.savedAt ?? .distantPast) > ($1.savedAt ?? .distantPast)
+            if byName {
+                rows = rows.reversed().sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            } else {
+                rows = SavedCourses.recentFirst(rows)
             }
             if !rows.contains(where: { $0.key == expanded }) { expanded = rows.first?.key }
             if rows.isEmpty { views.append(empty(filtered: !courses.isEmpty)) }
@@ -219,9 +204,36 @@ final class SavedViewController: PageViewController {
 
     private func chips() -> UIView {
         let labels = placesTab ? ["전체", "맛집", "웰니스", "액티비티", "문화"] : ["전체", "로컬 무드", "날씨", "한라산"]
-        return JejuUI.placeFilters(labels, selected: filter) { [weak self] index in
-            self?.selectFilter(index)
+        let buttons = labels.enumerated().map { i, title in
+            let button = action(title) { [weak self] in self?.selectFilter(i) }
+            button.configuration?.cornerStyle = .capsule
+            button.configuration?.baseBackgroundColor = i == filter ? FlowPalette.warm.accent : sand
+            button.configuration?.baseForegroundColor = i == filter ? .white : pagePalette.ink
+            button.configuration?.contentInsets = .init(top: 6, leading: 12, bottom: 6, trailing: 12)
+            // 선택은 배경색과 접근성 상태로 표시해 제목의 위치와 너비를 유지한다.
+            button.configuration?.image = nil
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+            if i == filter { button.accessibilityTraits.insert(.selected) }
+            return button
         }
+        let row = JejuUI.stack(.horizontal, spacing: 8, buttons)
+        let scroll = UIScrollView()
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.addSubview(row)
+        let guide = scroll.contentLayoutGuide
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: guide.leadingAnchor), row.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+            row.topAnchor.constraint(equalTo: guide.topAnchor), row.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
+            row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
+            scroll.heightAnchor.constraint(equalToConstant: 44)
+        ])
+        let selectedButton = buttons[filter]
+        DispatchQueue.main.async { [weak scroll, weak selectedButton] in
+            guard let scroll, let selectedButton, scroll.window != nil else { return }
+            scroll.window?.layoutIfNeeded()
+            scroll.scrollRectToVisible(selectedButton.convert(selectedButton.bounds, to: scroll), animated: false)
+        }
+        return scroll
     }
 
     private func action(_ title: String, perform: @escaping () -> Void) -> UIButton {
@@ -232,7 +244,7 @@ final class SavedViewController: PageViewController {
 
     private func configureAction(_ button: UIButton, title: String, perform: @escaping () -> Void) {
         var config = UIButton.Configuration.filled()
-        config.baseBackgroundColor = ControlColors.neutral
+        config.baseBackgroundColor = sand
         config.baseForegroundColor = pagePalette.ink
         config.cornerStyle = .large
         config.title = title
@@ -276,8 +288,7 @@ final class SavedViewController: PageViewController {
             title.numberOfLines = 0
             hint.text = placesTab ? "다른 카테고리를 선택해 보세요." : "다른 흐름을 보거나 새 코스를 만들어 저장해 보세요."
         }
-        browseButton.configuration?.baseBackgroundColor = ControlColors.action
-        browseButton.configuration?.baseForegroundColor = .white
+        browseButton.configuration?.baseBackgroundColor = UIColor(hex: 0xFFA668)
         browseButton.configuration?.contentInsets = .init(top: 12, leading: 24, bottom: 12, trailing: 24)
         title.textAlignment = .center
         hint.textAlignment = .center
@@ -321,24 +332,30 @@ final class SavedViewController: PageViewController {
         let halla = item.halla.flatMap { saved in CatalogHallaData().course(saved.courseID) }
         let image = photo(halla?.art ?? "ArtCoast")
         if let first = PlaceCatalog.shared.resolve(item.ids).first { PlacePhoto.show(first, in: image) }
-        let more = icon("ellipsis", label: item.title + " 편집")
+        let more = icon("ellipsis", label: item.displayTitle + " 편집")
         more.showsMenuAsPrimaryAction = true
         more.menu = UIMenu(children: [
             UIAction(title: "이름 바꾸기", image: UIImage(systemName: "pencil")) { [weak self] _ in self?.rename(item) },
+            UIAction(title: "원본 편집", image: UIImage(systemName: "slider.horizontal.3")) { [weak self] _ in self?.open(item, departing: false) },
             UIAction(title: "복제해서 편집", image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in self?.duplicate(item) },
             UIAction(title: "삭제", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.delete(item) }
         ])
-        let mode = item.halla != nil ? "한라산" : item.mode == "weather" ? "날씨 · 플랜 " + item.weatherPlan : "로컬 무드"
+        let mode = item.halla != nil ? "한라산" : item.mode == "weather" ? "날씨 · " + CoursePlan(key: item.weatherPlan).displayName : "로컬 무드"
         let category = badge(mode, warm: item.mode != "weather", details: item.courseDetails)
-        let top = row(image, title: item.title, lines: [category], accessory: more) { [weak self] in
+        let top = row(image, title: item.displayTitle, lines: [category], accessory: more) { [weak self] in
             self?.expanded = item.key
             self?.reload()
         }
         var components = [top]
+        let warnings = item.departureWarnings(at: .now)
+        if !warnings.isEmpty {
+            let message = (["지금 출발 시 · 예상 운영시간 안내"] + warnings).joined(separator: "\n")
+            components.append(JejuUI.label(message, size: 13, weight: .semibold, color: pagePalette.ink, lines: 0))
+        }
         let open = expanded == item.key
         if open {
-            let depart = JejuUI.detailButton("이 코스로 출발") { [weak self] in self?.open(item, departing: true) }
-            let edit = JejuUI.placeButton("열기", primary: true) { [weak self] in self?.open(item, departing: false) }
+            let depart = action("이 코스로 출발") { [weak self] in self?.open(item, departing: true) }
+            let edit = action("지도에서 보기") { [weak self] in self?.open(item, departing: false, preview: true) }
             depart.isEnabled = halla != nil || !item.availableIDs.isEmpty
             edit.isEnabled = depart.isEnabled
             components.append(JejuUI.stack(.horizontal, spacing: 8, [depart, edit]).distributed())
@@ -350,7 +367,7 @@ final class SavedViewController: PageViewController {
 
     private func rename(_ item: SavedCourse) {
         let dialog = UIAlertController(title: "이름 바꾸기", message: nil, preferredStyle: .alert)
-        dialog.addTextField { $0.text = item.title }
+        dialog.addTextField { $0.text = item.displayTitle }
         dialog.addAction(UIAlertAction(title: "취소", style: .cancel))
         dialog.addAction(UIAlertAction(title: "저장", style: .default) { [weak self, weak dialog] _ in
             guard let self, let name = dialog?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -366,7 +383,7 @@ final class SavedViewController: PageViewController {
     private func duplicate(_ item: SavedCourse) {
         var copy = item
         copy.key = UUID().uuidString
-        copy.title += " 복사본"
+        copy.title = item.displayTitle + " 복사본"
         copy.savedAt = nil
         SavedCourses.save(copy, from: self) { [weak self] in
             self?.reload()
@@ -374,11 +391,21 @@ final class SavedViewController: PageViewController {
         }
     }
 
+    // 자동 추천은 선택 ID가 없으므로 한라산 화면과 같은 조건으로 현재 코스를 확인한다.
+    private func isCurrentHallaCourse(_ hike: HallaSaved) -> Bool {
+        guard HallaSelection.startHour == hike.startHour else { return false }
+        if let picked = HallaSelection.pickedCourseID {
+            return picked == hike.courseID
+        }
+        var planner = HallaPlanner(data: CatalogHallaData(), goal: HallaSelection.goal, startHour: hike.startHour)
+        HallaDesign.configureRecommendations(&planner)
+        return planner.recommended()?.id == hike.courseID
+    }
+
     // 저장본과 산행 전후 장소까지 일치하는 편집본만 정리한다. 같은 코스의 복사본이 남아 있으면 유지한다.
     private func clearMatchingHallaDraft(_ item: SavedCourse) -> HallaSaved? {
         guard let hike = item.halla,
-              HallaSelection.pickedCourseID == hike.courseID,
-              HallaSelection.startHour == hike.startHour,
+              isCurrentHallaCourse(hike),
               (item.departureMinutes ?? hike.startHour * 60) == hike.startHour * 60,
               HallaSelection.before == hike.before, HallaSelection.after == hike.after,
               !store.courses.contains(where: { $0.matchesRoute(item) }) else { return nil }
@@ -403,8 +430,7 @@ final class SavedViewController: PageViewController {
                 return
             }
             // 되돌리기 전에 다른 산행을 선택하거나 장소를 새로 담았다면 덮어쓰지 않는다.
-            if let cleared, HallaSelection.pickedCourseID == cleared.courseID,
-               HallaSelection.startHour == cleared.startHour,
+            if let cleared, self.isCurrentHallaCourse(cleared),
                HallaSelection.before.isEmpty, HallaSelection.after.isEmpty {
                 HallaSelection.before = cleared.before
                 HallaSelection.after = cleared.after
@@ -413,10 +439,14 @@ final class SavedViewController: PageViewController {
         }
     }
 
-    private func open(_ item: SavedCourse, departing: Bool) {
+    private func open(_ item: SavedCourse, departing: Bool, preview: Bool = false) {
         guard let screen = Self.courseScreen(for: item, departing: departing) else {
             notify("방문할 수 있는 장소가 없어요")
             return
+        }
+        if preview {
+            (screen as? RouteFlowViewController)?.startWithMap()
+            (screen as? HallasanCourseViewController)?.startWithMap()
         }
         navigationController?.pushViewController(screen, animated: true)
     }
@@ -452,10 +482,10 @@ final class SavedViewController: PageViewController {
         heart.tintColor = pagePalette.highlight
         heart.addAction(UIAction { [weak self] _ in self?.unlike(id) }, for: .touchUpInside)
         let top = row(image, title: name, lines: info, accessory: heart, tap: show)
-        let addButton = JejuUI.courseButton(action: add)
-        let detail = JejuUI.detailButton("상세보기", action: show)
-        detail.accessibilityLabel = name + " 상세보기"
-        let actions = JejuUI.stack(.horizontal, spacing: 8, [detail, addButton]).distributed()
+        let addButton = JejuUI.placeButton("코스에 추가", primary: true, action: add)
+        let delete = JejuUI.placeButton("삭제", primary: false) { [weak self] in self?.unlike(id) }
+        delete.accessibilityLabel = name + " 저장 목록에서 삭제"
+        let actions = JejuUI.stack(.horizontal, spacing: 8, [addButton, delete]).distributed()
         return cardContainer(JejuUI.stack(.vertical, spacing: 12, [top, actions]), padding: 13)
     }
 
@@ -476,8 +506,8 @@ final class SavedViewController: PageViewController {
         sheet.entry = place
         sheet.modalPresentationStyle = .formSheet
         sheet.preferredContentSize = CGSize(width: 490, height: 720)
-        sheet.changed = { [weak self] in self?.reload() }
         sheet.addFromSaved = { [weak self] in self?.addPlace(place) }
+        sheet.changed = { [weak self] in self?.reload() }
         present(sheet, animated: true)
     }
 
@@ -485,13 +515,13 @@ final class SavedViewController: PageViewController {
         let stacks = tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
         let active = stacks.filter { $0 !== navigationController }.flatMap(\.viewControllers)
         if active.contains(where: { $0 is HallasanCourseViewController }) {
-            let dialog = UIAlertController(title: "한라산 코스에 담기", message: place.name, preferredStyle: .alert)
+            let dialog = UIAlertController(title: "한라산 코스에 추가", message: place.name, preferredStyle: .alert)
             for before in [true, false] {
                 dialog.addAction(UIAlertAction(title: before ? "산행 전" : "하산 후", style: .default) { [weak self] _ in
                     HallaSelection.before.removeAll { $0 == place.id }
                     HallaSelection.after.removeAll { $0 == place.id }
                     if before { HallaSelection.before.append(place.id) } else { HallaSelection.after.append(place.id) }
-                    self?.notify("코스에 담았어요")
+                    self?.notify("코스에 추가했어요")
                 })
             }
             dialog.addAction(UIAlertAction(title: "취소", style: .cancel))
@@ -504,6 +534,21 @@ final class SavedViewController: PageViewController {
         }
         guard !route.ids.contains(place.id) else { notify("이미 코스에 있는 장소예요"); return }
         route.replacePlaceIDs(with: route.ids + [place.id])
-        notify("코스에 담았어요")
+        notify("코스에 추가했어요")
+    }
+}
+
+extension SavedCourse {
+    /// 저장 시각과 무관하게 ‘이 코스로 출발’을 지금 눌렀을 때의 일정을 확인한다.
+    func departureWarnings(at now: Date) -> [String] {
+        guard halla == nil, mode != "hallasan" else { return [] }
+        let day = OpeningHoursWarning.jejuCalendar.startOfDay(for: now)
+        let schedule = JejuSample.schedule(ids: ids, transport: transport,
+                                           start: Self.minute(of: now), origin: origin)
+        return schedule.stops.compactMap { stop in
+            guard let warning = stop.openingWarning(on: day, includeClosingSoon: true),
+                  warning != .unverified else { return nil }
+            return "⚠︎ \(stop.place.name) · \(JejuSample.clockText(stop.arrive)) 도착 예상 · \(warning.text)"
+        }
     }
 }

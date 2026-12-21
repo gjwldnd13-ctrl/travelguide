@@ -88,7 +88,7 @@ enum JejuRegion: Int, CaseIterable {
         case .west:
             text = "0 31, 19 31, 24 33, 26 39, 29 42, 32 47, 33 52, 31 57, 30 61, 26 68, 21 71, 15 75, 11 76, 8 81, 5 85, 0 86"
         case .south:
-            text = "5 85, 10 79, 14 75, 23 74, 28 71, 32 64, 36 60, 42 63, 48 59, 54 60, 60 61, 65 59, 70 57, 74 59, 78 63, 84 67, 80 72, 74 76, 65 83, 58 84, 49 87, 42 91, 32 94, 20 96, 10 98, 4 96"
+            text = "5 85, 10 79, 14 75, 23 74, 28 71, 32 64, 36 60, 42 63, 48 59, 54 60, 60 61, 65 59, 70 57, 74 59, 78 63, 84 67, 85 68, 82 74, 76 78.5, 70 81.5, 65 83.8, 60 85.8, 55 87.2, 49 89.5, 42 92, 32 94, 20 96, 10 98, 4 96"
         case .north:
             text = "20 34, 25 24, 38 12, 47 7, 59 4, 91 4, 89 8, 84 19, 72 24, 69 31, 66 39, 61 43, 56 39, 51 38, 47 42, 43 46, 37 50, 33 52, 32 47, 29 42, 26 39, 24 33"
         case .hallasan:
@@ -105,8 +105,12 @@ enum JejuRegion: Int, CaseIterable {
 
 /// 홈 화면 하늘 배경. 파란 바탕, 중앙의 밝은 빛 번짐, 가장자리로 갈수록 진한 타원 물결 무늬로 구성한다.
 final class SkyBackgroundView: UIView {
-    private let base = UIColor(red: 0.49, green: 0.70, blue: 0.81, alpha: 1)
-    private let glow = UIColor(red: 0.71, green: 0.87, blue: 0.91, alpha: 1)
+    private let base = UIColor(light: UIColor(red: 0.49, green: 0.70, blue: 0.81, alpha: 1), dark: UIColor(hex: 0x14253A))
+    private let glow = UIColor(light: UIColor(red: 0.71, green: 0.87, blue: 0.91, alpha: 1), dark: UIColor(hex: 0x29546A))
+    /// 날씨에 따라 하늘 위에 덮는 색. 흐리거나 비가 오면 어둡게, 눈이 오면 밝게 한다.
+    var weatherTone: UIColor = .clear {
+        didSet { setNeedsDisplay() }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -121,6 +125,9 @@ final class SkyBackgroundView: UIView {
     private func setUp() {
         contentMode = .redraw
         backgroundColor = base
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (sky: SkyBackgroundView, _) in
+            sky.setNeedsDisplay()
+        }
         isAccessibilityElement = false
         isUserInteractionEnabled = false
     }
@@ -167,6 +174,9 @@ final class SkyBackgroundView: UIView {
         }
         context.restoreGState()
         context.endTransparencyLayer()
+
+        weatherTone.setFill()
+        context.fill(bounds)
     }
 }
 
@@ -325,6 +335,8 @@ private final class RegionPinButton: UIButton {
 /// 제주 지도 일러스트. 권역을 고르면 해당 권역으로 카메라가 이동하고 그 권역이 위로 떠오른다.
 final class IslandMapView: UIView {
     var onSelectRegion: ((JejuRegion) -> Void)?
+    /// 지도를 좌우로 밀었을 때. 왼쪽으로 밀면 1(다음 권역), 오른쪽으로 밀면 -1(이전 권역).
+    var onSwipeRegion: ((Int) -> Void)?
     private(set) var selectedRegion: JejuRegion?
 
     private let content = UIView()
@@ -336,6 +348,9 @@ final class IslandMapView: UIView {
     private var userZoom: CGFloat = 1
     private var baseOffset = CGPoint.zero
     private let maxUserZoom: CGFloat = 3
+    private let panGesture = UIPanGestureRecognizer()
+    /// 손가락으로 벌려 확대한 상태면 한 손가락으로 지도를 움직이고, 아니면 좌우로 밀어 권역을 바꾼다.
+    private var isZoomedIn: Bool { userZoom > 1.01 }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -355,7 +370,8 @@ final class IslandMapView: UIView {
     private func setUp() {
         clipsToBounds = true
         isAccessibilityElement = false
-        let image = UIImage(named: "JejuMap")
+        // 시안(jeju-sai-ceramic-island.html)의 클레이 아트 지도. 크기와 구도는 예전 평면 지도와 같다.
+        let image = UIImage(named: "JejuIslandMap")
         base.image = image
         content.addSubview(base)
         content.alpha = 0
@@ -376,10 +392,17 @@ final class IslandMapView: UIView {
         }
         // 시안처럼 이름표뿐 아니라 지도의 권역 모양을 직접 눌러도 그 권역으로 이동한다.
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(mapTapped(_:))))
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(mapPanned(_:)))
-        pan.maximumNumberOfTouches = 2
-        pan.delegate = self
-        addGestureRecognizer(pan)
+        panGesture.addTarget(self, action: #selector(mapPanned(_:)))
+        panGesture.maximumNumberOfTouches = 2
+        panGesture.delegate = self
+        addGestureRecognizer(panGesture)
+        // 화면설계서 SC-02: 지도를 좌우로 밀어도 권역이 바뀐다.
+        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
+            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(mapSwiped(_:)))
+            swipe.direction = direction
+            swipe.delegate = self
+            addGestureRecognizer(swipe)
+        }
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(mapPinched(_:)))
         pinch.delegate = self
         addGestureRecognizer(pinch)
@@ -392,6 +415,17 @@ final class IslandMapView: UIView {
         userPan.x += translation.x
         userPan.y += translation.y
         applyCamera(for: selectedRegion)
+    }
+
+    /// 확대하지 않았을 때 한 손가락 끌기는 권역 넘기기로 쓰고, 지도 이동은 두 손가락으로 한다.
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if gestureRecognizer === panGesture { return isZoomedIn || panGesture.numberOfTouches >= 2 }
+        if gestureRecognizer is UISwipeGestureRecognizer { return !isZoomedIn }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
+    @objc private func mapSwiped(_ gesture: UISwipeGestureRecognizer) {
+        onSwipeRegion?(gesture.direction == .left ? 1 : -1)
     }
 
     @objc private func mapPinched(_ gesture: UIPinchGestureRecognizer) {
@@ -561,18 +595,18 @@ final class RegionChipCell: UICollectionViewCell {
             content.backgroundColor = UIColor(red: 0.78, green: 0.38, blue: 0.17, alpha: 1)
             content.layer.borderColor = UIColor(red: 0.55, green: 0.24, blue: 0.10, alpha: 1).cgColor
         } else {
-            content.backgroundColor = UIColor(red: 0.93, green: 0.95, blue: 0.94, alpha: 0.92)
+            content.backgroundColor = UIColor(light: UIColor(red: 0.93, green: 0.95, blue: 0.94, alpha: 0.92), dark: UIColor(hex: 0x273C4B))
             content.layer.borderColor = UIColor(red: 0.74, green: 0.82, blue: 0.80, alpha: 1).cgColor
         }
         content.alpha = isHighlighted ? 0.7 : 1
-        titleLabel?.textColor = isSelected ? .white : UIColor(red: 0.10, green: 0.12, blue: 0.13, alpha: 1)
+        titleLabel?.textColor = isSelected ? .white : PagePalette.adaptive.ink
         titleLabel?.font = .systemFont(ofSize: 13, weight: .bold)
         accessibilityTraits = isSelected ? [.button, .selected] : .button
     }
 }
 
 
-/// 구름과 바람 샘플 값. windFrom은 바람이 불어오는 방위(도, 북쪽 0°, 시계 방향).
+/// 구름과 바람 값. 예시 값과 날씨 API에서 받은 값 모두 이 모양으로 카드에 넘긴다. windFrom은 바람이 불어오는 방위(도, 북쪽 0°, 시계 방향).
 struct SampleWeather {
     let cloudCover: Int
     let windFrom: Int

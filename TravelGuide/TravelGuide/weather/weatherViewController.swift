@@ -7,136 +7,21 @@
 
 import UIKit
 
-final class weatherViewController: UIViewController {
-    private weak var screen: WeatherFlowViewController?
-    private weak var readingStack: UIStackView?
-    private let liveEffects = MapWeatherEffectView()
-    private var request: Task<Void, Never>?
-    private var current: CurrentWeather?
-    private var status = "날씨 정보를 불러오는 중"
-
-    private var detailLabel: UILabel? {
-        readingStack?.arrangedSubviews.compactMap { $0 as? UILabel }.last
-    }
-
-    /// 기존 날씨 장면의 레이아웃을 그대로 사용하는 API 템플릿.
-    static func make() -> WeatherFlowViewController {
-        let screen: WeatherFlowViewController = UIStoryboard(name: "Weather", bundle: nil)
-            .instantiateViewController(identifier: "weather")
-        screen.loadViewIfNeeded()
-        let weather = weatherViewController()
-        weather.attach(to: screen)
-        return screen
-    }
-
-    override func loadView() {
-        view = liveEffects
-    }
-
-    private func attach(to screen: WeatherFlowViewController) {
-        self.screen = screen
-        // 스토리보드에서 시트 바로 위에 연결된 요약 영역을 사용한다.
-        readingStack = screen.view.constraints.first {
-            $0.firstItem === screen.sheet && $0.firstAttribute == .top && $0.secondAttribute == .bottom
-        }?.secondItem as? UIStackView
-
-        screen.addChild(self)
-        if let effects = screen.backgroundContainer.subviews.first(where: { $0 is WeatherEffectView }) as? WeatherEffectView {
-            effects.apply(.clear)
-            view.frame = effects.bounds
-            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            effects.addSubview(view)
-        }
-        didMove(toParent: screen)
-
-        let refreshButton: UIButton = screen.trailingButton
-        var previousActions: [UIAction.Identifier] = []
-        refreshButton.enumerateEventHandlers { action, _, events, _ in
-            if let action, events.contains(.touchUpInside) { previousActions.append(action.identifier) }
-        }
-        for identifier in previousActions {
-            refreshButton.removeAction(identifiedBy: identifier, for: .touchUpInside)
-        }
-        refreshButton.addAction(UIAction { [weak self] _ in self?.refreshWeather() }, for: .touchUpInside)
-        refreshButton.accessibilityLabel = "현재 날씨 새로고침"
-        screen.sheet.onPrimary = { [weak self] in self?.primaryTapped() }
-        screen.eyebrowLabel?.text = "애월 날씨 · Open-Meteo"
-        refreshWeather()
-    }
-
-    isolated deinit {
-        request?.cancel()
-    }
-
-    private func primaryTapped() {
-        guard let sky = current?.sky else {
-            refreshWeather()
-            return
-        }
-        switch sky {
-        case .rain, .wind, .snow:
-            screen?.go("plan-b")
-        case .clear, .cloud:
-            screen?.go("plan-a")
-        }
-    }
-
-    private func refreshWeather() {
-        guard request == nil, let screen else { return }
-        status = "날씨 정보를 불러오는 중"
-        render()
-        screen.trailingButton.isEnabled = false
-        screen.sheet.footerButton.isEnabled = false
-
-        request = Task { [weak self] in
-            do {
-                let weather = try await OpenMeteoWeather.fetch()
-                try Task.checkCancellation()
-                guard let self else { return }
-                current = weather
-                status = weather.detail
-                liveEffects.apply(weather.sky)
-            } catch {
-                guard !Task.isCancelled, let self else { return }
-                status = current == nil ? "연결을 확인한 뒤 다시 시도해 주세요." : "갱신 실패 · 이전 날씨를 표시합니다."
-            }
-            self?.request = nil
-            self?.render()
-            self?.screen?.trailingButton.isEnabled = true
-            self?.screen?.sheet.footerButton.isEnabled = true
-        }
-    }
-
-    private func render() {
-        guard let screen else { return }
-        screen.titleLabel.text = current?.conditionName ?? "애월 현재 날씨"
-        readingStack?.arrangedSubviews.first.flatMap { $0 as? UILabel }?.text = current?.temperatureText
-        detailLabel?.text = status
-
-        let heading = current.map { "애월 · \($0.conditionName) \($0.temperatureText)" } ?? "애월 현재 날씨"
-        let content: UIStackView = screen.sheet.content
-        content.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        content.addArrangedSubview(screen.sectionTitle(heading))
-        content.addArrangedSubview(JejuUI.label(status, size: 15, color: screen.palette.muted, lines: 0))
-        let buttonTitle = current == nil ? "날씨 다시 불러오기" : "지금 날씨 맞춤 코스 보기"
-        screen.sheet.setPrimary(title: buttonTitle, symbol: current == nil ? "arrow.clockwise" : "arrow.right")
-    }
-}
-
-private enum OpenMeteoWeather {
+/// 홈 지도와 날씨 지도에서 공통으로 쓰는 좌표별 현재 날씨 요청.
+enum OpenMeteoWeather {
     private struct Forecast: Decodable {
         let current: CurrentWeather
     }
 
-    static func fetch() async throws -> CurrentWeather {
+    static func fetch(latitude: Double, longitude: Double) async throws -> CurrentWeather {
         var endpoint = URLComponents()
         endpoint.scheme = "https"
         endpoint.host = "api.open-meteo.com"
         endpoint.path = "/v1/forecast"
         endpoint.queryItems = [
-            URLQueryItem(name: "latitude", value: "33.4624"),
-            URLQueryItem(name: "longitude", value: "126.3293"),
-            URLQueryItem(name: "current", value: "temperature_2m,weather_code,wind_gusts_10m"),
+            URLQueryItem(name: "latitude", value: String(latitude)),
+            URLQueryItem(name: "longitude", value: String(longitude)),
+            URLQueryItem(name: "current", value: "temperature_2m,weather_code,wind_gusts_10m,cloud_cover,wind_direction_10m"),
             URLQueryItem(name: "temperature_unit", value: "celsius"),
             URLQueryItem(name: "wind_speed_unit", value: "kmh"),
             URLQueryItem(name: "timeformat", value: "unixtime"),
@@ -153,17 +38,31 @@ private enum OpenMeteoWeather {
     }
 }
 
-private struct CurrentWeather: Decodable {
+struct CurrentWeather: Decodable, Equatable {
     let time: Date
+    let interval: TimeInterval?
     let temperature: Double
     let code: Int
     let gusts: Double
+    /// 구름량(%)과 바람이 불어오는 방위(도). 홈 지도의 날씨 카드에서 쓴다.
+    let cloudCover: Double?
+    let windDirection: Double?
 
     private enum CodingKeys: String, CodingKey {
         case time
+        case interval
         case temperature = "temperature_2m"
         case code = "weather_code"
         case gusts = "wind_gusts_10m"
+        case cloudCover = "cloud_cover"
+        case windDirection = "wind_direction_10m"
+    }
+
+    func nextSampleCheck(after now: Date) -> Date? {
+        guard let interval, interval > 0 else { return nil }
+        let nextSample = time.addingTimeInterval(interval)
+        guard nextSample > now else { return nil }
+        return min(nextSample, now.addingTimeInterval(interval))
     }
 
     var sky: JejuWeatherPreview.Sky {
@@ -201,6 +100,10 @@ class MapWeatherEffectView: UIView {
     private let atmosphere = CAGradientLayer()
     private var emitter: CAEmitterLayer?
     private var sky: JejuWeatherPreview.Sky?
+    /// 화면 전체에 깔리는 색 덮개. 홈 지도처럼 입자만 필요한 곳에서는 끈다.
+    var showsAtmosphere = true {
+        didSet { atmosphere.isHidden = !showsAtmosphere }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)

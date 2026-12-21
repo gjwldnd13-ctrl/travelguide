@@ -3,6 +3,9 @@ import UIKit
 
 final class RainyDetailViewController: PageViewController {
     var place: Place?
+    var enjoySky: JejuWeatherPreview.Sky?
+    private let photoSeed = Int.random(in: 0...Int.max)
+    private var example: (id: String, view: UIView)?
 
     override var pagePalette: PagePalette { .adaptive }
 
@@ -14,14 +17,21 @@ final class RainyDetailViewController: PageViewController {
     @IBOutlet private weak var locationLabel: UILabel!
     @IBOutlet private weak var recommendation: UIStackView!
     @IBOutlet private weak var visitDetails: UIStackView!
-    weak var sourceCourse: WeatherCourseViewController?
+    @IBOutlet private weak var visitContainer: UIStackView!
+    private lazy var visitView = PlaceVisitView.make()
+
+    weak var sourceCourse: RouteFlowViewController?
+    var visit: PlaceDetailViewController.CourseVisit?
+    var draftIDs: [String]?
+    var onDraftChange: (([String]) -> Void)?
+    override var hidesJourneyBar: Bool { true }
     private lazy var actions = PlaceActionBar(in: self, scroll: scrollView)
 
     override func viewDidLoad() {
         super.viewDidLoad()
         photoCaption.textAlignment = .center
         guard let place else { return }
-        PlacePhoto.show(place, in: photo) { [weak self] in
+        PlacePhoto.show(place, in: photo, seed: photoSeed) { [weak self] in
             self?.photoCaption.isHidden = true
         }
     }
@@ -37,10 +47,18 @@ final class RainyDetailViewController: PageViewController {
         locationLabel.text = locationText(for: place)
         locationLabel.textColor = pagePalette.muted
 
+        let rainy = enjoySky.map { $0 == .rain } ?? (draftIDs == nil && sourceCourse == nil)
+        let matches = TravelPreference.allCases.filter { TravelPreference.selected.contains($0) && $0.matches(place) }
+        let summary = matches.isEmpty ? "\(place.locality)의 \(place.categoryName)" : "내 취향과 일치 · " + matches.map(\.title).joined(separator: ", ")
         var reason: [UIView] = [
-            heading("왜 오늘 가면 좋을까?", size: 16),
-            JejuUI.label(recommendationText(for: place), size: 14, color: pagePalette.ink, lines: 0),
+            heading(rainy ? "왜 오늘 가면 좋을까?" : "장소 정보", size: 16),
+            JejuUI.label(rainy ? recommendationText(for: place) : summary, size: 14, color: pagePalette.ink, lines: 0),
         ]
+        if let visit {
+            let stop = visit.stop
+            let range = "\(JejuSample.clockText(stop.arrive)) ~ \(JejuSample.clockText(stop.arrive + stop.stay))"
+            reason.append(bodyText("예상 방문 시간 \(range)\n\(visit.warning?.text ?? "예상 방문 시간에 운영 중")", size: 14))
+        }
         if place.name == "엉또폭포" {
             reason.append(bodyText("권역 예보만으로 폭포 물줄기를 확인할 수 없어요.", size: 13))
             let cctv = URL(string: "https://www.funjeju.com/bbs/board.php?bo_table=cctv&wr_id=53")
@@ -48,21 +66,20 @@ final class RainyDetailViewController: PageViewController {
         }
         replaceContent(in: recommendation, with: [detailCard(JejuUI.stack(.vertical, spacing: 8, reason))])
         replaceContent(in: visitDetails, with: [rainyVisitCard(for: place)])
+        visitView.configure(place: place, in: self, container: visitContainer)
 
         let route = sourceCourse ?? weatherCourse
-        let added = route?.ids.contains(place.id) ?? Itinerary.contains(place.id)
-        actions.update(id: place.id, added: added, canToggle: !(added && route?.ids.count == 1), course: { [weak self, weak route] in
+        guard let ids = draftIDs ?? route?.ids else { return }
+        let added = ids.contains(place.id)
+        let canToggle = route?.itineraryIDs == nil && (!added || ids.count > 1)
+        actions.update(id: place.id, added: added, canToggle: canToggle, course: { [weak self, weak route] in
             guard let self else { return }
-            if let route {
-                route.togglePlace(place.id)
-                if self.sourceCourse != nil { self.goBack(); return }
+            if let onDraftChange {
+                onDraftChange(added ? ids.filter { $0 != place.id } : ids + [place.id])
             } else {
-                Itinerary.toggle(place.id)
+                route?.togglePlace(place.id)
             }
-            self.reload()
-            if !added && (route?.ids.contains(place.id) ?? Itinerary.contains(place.id)) {
-                self.go("WEA-VC-004-button-1-segue")
-            }
+            self.goBack()
         }, favoriteChanged: { [weak self] in self?.reload() })
     }
 
@@ -86,9 +103,8 @@ final class RainyDetailViewController: PageViewController {
     }
 
     private func rainyVisitCard(for place: Place) -> UIView {
-        let info = VisitDisplay(place: place)
-        let names = [place.name] + (place.aliases ?? [])
-        let guide = names.lazy.compactMap { Self.visitGuide(named: $0) }.first
+        let name = place.name.replacingOccurrences(of: " ", with: "")
+        let guide = Self.visitGuides[name == "제주절물자연휴양림" ? "절물자연휴양림" : name]
         let weekdays = ["mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"]
         var hours = place.openingHours.intervals.map { interval in
             let time = "\(interval.opensAt)–\(interval.closesAt)"
@@ -98,16 +114,20 @@ final class RainyDetailViewController: PageViewController {
         }
         if place.openingHours.status == "alwaysOpen" { hours = ["상시 개방"] }
         if let note = place.openingHours.note, !note.isEmpty { hours.append(note) }
-        if hours.isEmpty { hours = [guide?.hours ?? info.sampleHours] }
+        if hours.isEmpty { hours = [guide?.hours ?? "공식 안내 확인"] }
         if let lastAdmission = place.lastAdmissionTime, !lastAdmission.isEmpty,
            !hours.contains(where: { $0.contains(lastAdmission) }) {
             hours[0] += " · 입장 마감 \(lastAdmission)"
         }
-        let values = [
+        var values = [
             ("주소", place.address), ("카테고리", guide?.category ?? place.categoryName),
+            ("장소 유형", place.indoorLabel), ("체류 시간", place.visitLabel),
             ("운영시간", hours.joined(separator: "\n")),
-        ] + info.fields(walk: guide?.walk, fee: guide?.fee)
-        let rows: [UIView] = values.map { title, value in
+        ] + Self.visitFields(for: place)
+        if let phone = place.phoneNumber, !phone.isEmpty { values.append(("전화", phone)) }
+        if let time = place.recommendedTimeLabel { values.append(("추천 시간", time)) }
+        if !place.displayTags.isEmpty { values.append(("특징", place.displayTags.joined(separator: " · "))) }
+        var rows: [UIView] = values.map { title, value in
             let label = bodyText(title, size: 13)
             label.widthAnchor.constraint(equalToConstant: 72).isActive = true
             let valueLabel = JejuUI.label(value, size: 13, weight: .semibold, color: pagePalette.ink, lines: 0)
@@ -115,7 +135,57 @@ final class RainyDetailViewController: PageViewController {
             row.alignment = .top
             return row
         }
+        if let url = Place.officialPage(for: place) {
+            rows.append(textLink("공식 장소 정보", url: url))
+        } else if !PlacePhoto.themeURLs(place, seed: photoSeed).isEmpty {
+            rows.append(exampleImage(for: place))
+        }
         return detailCard(JejuUI.stack(.vertical, spacing: 9, rows))
+    }
+
+    private func exampleImage(for place: Place) -> UIView {
+        if let example, example.id == place.id { return example.view }
+        let image = UIImageView(image: place.image)
+        image.contentMode = .scaleAspectFill
+        image.clipsToBounds = true
+        image.layer.cornerRadius = 12
+        image.heightAnchor.constraint(equalToConstant: 116).isActive = true
+        image.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let caption = JejuUI.label("\(place.categoryName) 대표 이미지", size: 12, color: pagePalette.muted)
+        caption.textAlignment = .center
+        let stack = JejuUI.stack(.vertical, spacing: 5, [image, caption])
+        example = (place.id, stack)
+
+        // 상단에서 먼저 시도하는 테마는 피하고, 좋아요 등으로 갱신할 때는 유지한다.
+        let urls = PlacePhoto.themeURLs(place, seed: photoSeed)
+        let choices = PlacePhoto.actualURL(place) == nil ? Array(urls.dropFirst()) : urls
+        Task { [weak image] in
+            for url in choices.shuffled() {
+                guard image != nil else { return }
+                if let photo = await PlacePhoto.load(url) {
+                    image?.image = photo
+                    return
+                }
+            }
+        }
+        return stack
+    }
+
+    private static func visitFields(for place: Place) -> [(String, String)] {
+        let names = [place.name] + (place.aliases ?? [])
+        if let guide = names.lazy.compactMap({ visitGuide(named: $0) }).first {
+            return guide.fields
+        }
+        let shortestWalk = place.usageTime?.minimumMinutes ?? place.usageTime?.ascentMinutes
+        let longestWalk = place.usageTime?.maximumMinutes
+        let walking = [shortestWalk, longestWalk == shortestWalk ? nil : longestWalk].compactMap { $0 }.filter { $0 > 0 }
+        let walkingTime = walking.isEmpty ? "현장 확인" : walking.map(String.init).joined(separator: "~") + "분"
+        let fee = place.admissionFeeAdultWon.map { $0 == 0 ? "무료" : "일반 성인 \($0.formatted())원" }
+        let parking = place.parkingCapacity.map { "\($0)면" }
+        return [
+            ("걷기", walkingTime), ("요금", fee ?? "공식 안내 확인"),
+            ("주차", parking ?? "공식 안내 확인"), ("준비물", place.preparationNote ?? "공식 안내 확인"),
+        ]
     }
 
     private func detailCard(_ stack: UIStackView) -> UIView {
@@ -145,8 +215,14 @@ final class RainyDetailViewController: PageViewController {
     private struct VisitGuide {
         let category: String
         var hours: String? = nil
-        var walk: String? = nil
-        var fee: String? = nil
+        var walk = "현장 확인"
+        let fee: String
+        var parking = "공식 안내 확인"
+        var preparation = "공식 안내 확인"
+
+        var fields: [(String, String)] {
+            [("걷기", walk), ("요금", fee), ("주차", parking), ("준비물", preparation)]
+        }
     }
 
     private static func visitGuide(named name: String) -> VisitGuide? {
@@ -159,38 +235,40 @@ final class RainyDetailViewController: PageViewController {
         }
     }
 
-    // 시안에 나오는 장소는 걷기, 요금의 문구와 기본값을 그대로 표시한다.
+    // 시안에 나오는 장소는 걷기, 요금, 주차, 준비물의 문구와 기본값을 그대로 표시한다.
     private static let visitGuides: [String: VisitGuide] = [
         "엉또폭포": VisitGuide(
-            category: "야외 명소", hours: "09:00–18:00", walk: "주차장에서 전망대까지 도보"
+            category: "야외 명소", hours: "09:00–18:00", walk: "주차장에서 전망대까지 도보",
+            fee: "공식 안내 확인", parking: "공용주차장", preparation: "미끄럼 방지 신발 · 아이 손 잡기"
         ),
         "사려니숲길": VisitGuide(
             category: "야외 명소", hours: "09:00–17:00", walk: "붉은오름 입구 기준 왕복 2~2.5시간",
-            fee: "무료"
+            fee: "무료", parking: "붉은오름 입구 주차장", preparation: "우비 · 방수 신발 · 생수"
         ),
         "비자림": VisitGuide(
             category: "야외 명소", hours: "09:00–18:00 · 입장 마감 17:00", walk: "A코스 40분~1시간",
-            fee: "일반 3,000원"
+            fee: "일반 3,000원", parking: "공용주차장", preparation: "우비 · 일부 경사는 유모차 동행 도움"
         ),
         "절물자연휴양림": VisitGuide(
             category: "야외 명소", hours: "07:00–17:00", walk: "탐방로별 소요 시간은 현장 확인",
-            fee: "성인 1,000원"
+            fee: "성인 1,000원", parking: "휴양림 주차장", preparation: "우비 · 젖은 나무데크 주의"
         ),
         "제주도립김창열미술관": VisitGuide(
             category: "실내 전시", hours: "09:00–18:00 · 입장 마감 17:30 · 월요일 휴관",
-            walk: "실내 관람형", fee: "일반 성인 2,000원"
+            walk: "실내 관람형", fee: "일반 성인 2,000원", preparation: "반려동물 출입 제한"
         ),
         "국립제주박물관": VisitGuide(
             category: "실내 전시", hours: "09:00–18:00 · 입장 마감 17:30 · 월요일 휴관",
-            walk: "상설전시 해설 약 40분", fee: "상설 전시 무료"
+            walk: "상설전시 해설 약 40분", fee: "상설 전시 무료",
+            parking: "박물관 주차장", preparation: "아이와 함께 어린이박물관 이용 가능"
         ),
         "빛의벙커": VisitGuide(
-            category: "실내 전시", hours: "10:00–18:00 · 입장 마감 17:30", walk: "실내 관람 약 40분",
-            fee: "일반 성인 19,000원"
+            category: "실내 전시", hours: "10:00–18:00 · 입장 마감 17:30", walk: "전시 회차는 공식 안내 확인",
+            fee: "일반 성인 19,000원", parking: "공용주차장", preparation: "어두운 공간과 큰 소리에 민감한 경우 참고"
         ),
         "기당미술관": VisitGuide(
             category: "실내 전시", hours: "09:00–18:00 · 입장 마감 17:30 · 월요일 휴관",
-            walk: "실내 관람형", fee: "일반 성인 1,000원"
+            walk: "실내 관람형", fee: "일반 성인 1,000원", parking: "무료 주차", preparation: "7세 이하는 보호자 동반"
         ),
         "애월더선셋": VisitGuide(category: "로컬 카페", hours: "10:00–19:00 · 입장 마감 18:20", fee: "메뉴별"),
         "이춘옥원조고등어쌈밥제주애월본점": VisitGuide(category: "맛집", hours: "10:00–20:30 · 입장 마감 19:30", fee: "메뉴별"),

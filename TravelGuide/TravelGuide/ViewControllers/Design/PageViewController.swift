@@ -16,7 +16,7 @@ struct PagePalette {
     static let cream = PagePalette(
         background: UIColor(hex: 0xF6F0E6), card: UIColor(hex: 0xFCF7F0), ink: UIColor(hex: 0x231F2B),
         muted: UIColor(hex: 0x6E626B), line: UIColor(hex: 0xE5D9C8), accent: UIColor(hex: 0x3049D8),
-        highlight: UIColor(hex: 0xF2761E), cta: ControlColors.action)
+        highlight: UIColor(hex: 0xF2761E), cta: UIColor(hex: 0xB84A14))
 
     /// 화면설계서 v1.0의 색 체계. 라이트는 크림, 다크는 청록 네이비이고 앱 설정에 따라 바뀐다.
     static let adaptive = PagePalette(
@@ -27,17 +27,18 @@ struct PagePalette {
         line: UIColor(light: UIColor(hex: 0xE5D9C8), dark: UIColor(hex: 0x455861)),
         accent: UIColor(light: UIColor(hex: 0x3049D8), dark: UIColor(hex: 0x8B9DFF)),
         highlight: UIColor(light: UIColor(hex: 0xF2761E), dark: UIColor(hex: 0xFFAB6E)),
-        cta: ControlColors.action)
+        cta: UIColor(light: UIColor(hex: 0xFF9F66), dark: UIColor(hex: 0xFFAB6E)),
+        ctaInk: UIColor(light: UIColor(hex: 0x2B1A0D), dark: UIColor(hex: 0x2B1A0D)))
 
     static let sky = PagePalette(
         background: UIColor(hex: 0xE9F4F7), card: UIColor(hex: 0xFFFDF5), ink: UIColor(hex: 0x17323B),
         muted: UIColor(hex: 0x4F6470), line: UIColor(hex: 0xBFD3D9), accent: UIColor(hex: 0x3049D8),
-        highlight: UIColor(hex: 0xF2761E), cta: ControlColors.action)
+        highlight: UIColor(hex: 0xF2761E), cta: UIColor(hex: 0xB84A14))
 }
 
 /// 위에 머리글(뒤로 가기, 로고)이 있고 아래가 스크롤되는 일반 페이지의 뼈대.
 class PageViewController: ViewController {
-    var pagePalette: PagePalette { .cream }
+    var pagePalette: PagePalette { .adaptive }
 
     func buildContent() -> [UIView] { [] }
 
@@ -49,7 +50,15 @@ class PageViewController: ViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = pagePalette.background
+        // CALayer의 CGColor는 테마가 바뀌어도 자동 갱신되지 않는다.
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (page: PageViewController, _) in
+            page.backButton?.layer.borderColor = page.pagePalette.line.resolvedColor(with: page.traitCollection).cgColor
+            if page.viewIfLoaded?.window != nil { page.reload() }
+        }
         if let backButton {
+            backButton.backgroundColor = pagePalette.card
+            backButton.configuration?.baseBackgroundColor = .clear
+            backButton.configuration?.baseForegroundColor = pagePalette.ink
             backButton.configuration?.image = UIImage(systemName: "chevron.left",
                                                       withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .bold))
             backButton.layer.borderWidth = 1
@@ -63,15 +72,6 @@ class PageViewController: ViewController {
         navigationController?.setNavigationBarHidden(true, animated: animated)
         view.backgroundColor = pagePalette.background
         reload()
-    }
-
-    /// 라이트/다크가 바뀌면 테두리 색(`cgColor`)까지 새로 만들도록 내용을 다시 그린다.
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
-        view.backgroundColor = pagePalette.background
-        backButton?.layer.borderColor = pagePalette.line.resolvedColor(with: traitCollection).cgColor
-        if isViewLoaded, view.window != nil { reload() }
     }
 
     override func viewWillDisappear(_ animated: Bool) {

@@ -25,10 +25,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         self.movePlace(self.ids[origin], to: destination)
     }
 
+    var onMoodEdit: (([String], String) -> Void)?
     var draftDeparture: Date?
     private lazy var openedAt = Date()
     private var restoredStartMinutes: Int?
     private var arrivalTimeUpdates: [String: (Int) -> Void] = [:]
+    private var displayedWarnings: [OpeningHoursWarning?] = []
     fileprivate var followsDeviceClock: Bool { isWeather && restoredStartMinutes == nil }
     private var departureDate: Date { followsDeviceClock ? .now : (draftDeparture ?? openedAt) }
     private var departureCalendar: Calendar { isWeather ? .autoupdatingCurrent : OpeningHoursWarning.jejuCalendar }
@@ -43,7 +45,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     private var originalIDs: [String] = []
     private var category = JejuSample.categoryIndex
     private var usesLocalNavigation: Bool { self is LocalCourseViewController && itineraryIDs == nil }
-    private lazy var headingAlert = JejuUI.label("", size: 13, weight: .bold, color: UIColor(hex: 0xA33822), lines: 2)
+    private lazy var headingAlert = JejuUI.label("", size: 13, weight: .bold, color: UIColor(light: UIColor(hex: 0xA33822), dark: UIColor(hex: 0xFFB796)), lines: 2)
+
+    // 출발 시각을 그대로 두고 저장된 경로부터 보여 준다.
+    func startWithMap() { editorExpanded = false }
 
     func restore(_ saved: SavedCourse, departing: Bool) {
         original = saved
@@ -71,7 +76,6 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     @IBOutlet private weak var planBar: UIStackView?
     @IBOutlet private weak var recenterButton: UIButton!
 
-    override var palette: FlowPalette { isWeather ? .cool : .warm }
     override var showsSheetTabBar: Bool { !usesLocalNavigation }
     private var saveAction: SavedCourses.Action { .init(saved: isSaved, modified: modified) }
     override var trailingButtonSpec: (symbol: String, label: String)? { ("heart", primaryTitle) }
@@ -84,26 +88,32 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         if let selectedPlaceIDs { return selectedPlaceIDs }
         if let itineraryIDs { return itineraryIDs }
         if isWeather {
-            let category = JejuSample.weatherCategories[self.category]
-            return Array((plan == "B" ? category.planB : category.planA).prefix(2))
+            return weatherIDs(for: plan, category: category)
         }
         return JejuSample.routeDraft ?? Self.defaultRoute
     }
 
+    func weatherIDs(for plan: String, category: Int) -> [String] {
+        if plan == self.plan, category == self.category, let selectedPlaceIDs { return selectedPlaceIDs }
+        if let edited = editedPlans[category]?[plan] { return edited }
+        let options = JejuSample.weatherCategories[category]
+        return Array((plan == "B" ? options.planB : options.planA).prefix(2))
+    }
+
     private var courseTitle: String {
-        if let original { return original.title }
+        if let original { return original.displayTitle }
         if itineraryIDs != nil { return "내 일정" }
         guard isWeather else { return "제주 맞춤 코스" }
         let category = JejuSample.weatherCategories[self.category].name
-        let sky = JejuSample.weatherPreviews[JejuSample.weatherIndex].sky
+        let sky = (self as? WeatherCourseViewController)?.weatherSky
         let alternate = sky == .rain ? "비 오는 날" : sky == .snow ? "눈 오는 날" : "실내 대체"
         return "제주 \(plan == "B" ? alternate : "야외") \(category) 코스"
     }
 
-    private var course: SavedCourse {
+    var course: SavedCourse {
         let mode = original?.mode ?? (itineraryIDs != nil ? "itinerary" : (isWeather ? "weather" : "mood"))
         return SavedCourse(key: original?.key ?? UUID().uuidString,
-                           title: original?.title ?? (courseTitle + (isWeather ? " · 플랜 \(plan)" : "")),
+                           title: original?.title ?? (courseTitle + (isWeather ? " · \(CoursePlan(key: plan).displayName)" : "")),
                            mode: mode, transport: transport, ids: ids, savedAt: original?.savedAt,
                            savedArea: original?.savedArea, savedPlan: isWeather ? plan : nil,
                            departureMinutes: startMinutes, travelMinutes: schedule.travelMinutes,
@@ -127,19 +137,39 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             selectedPlaceIDs = nil
         }
         refresh()
+        addPlaces.restoreAfterDiscovery()
         if let editorExpanded {
             setSheetExpanded(editorExpanded, animated: false)
             self.editorExpanded = nil
         }
     }
 
+    // 사용자가 바꾼 코스도 현재 장소에 맞춰 설명한다.
+    func planTitle(_ key: String) -> String {
+        let name = CoursePlan(key: key).displayName
+        let places = weatherIDs(for: key, category: category).compactMap { PlaceCatalog.shared.byID[$0] }
+        let summary: String
+        if places.isEmpty {
+            summary = "장소 없음"
+        } else if places.allSatisfy({ $0.isIndoor == true }) {
+            summary = "실내"
+        } else if places.allSatisfy({ $0.isIndoor == false }) {
+            summary = "야외"
+        } else if places.contains(where: { $0.isIndoor == true }) && places.contains(where: { $0.isIndoor == false }) {
+            summary = "실내외"
+        } else {
+            summary = places[0].categoryName
+        }
+        return name == summary ? name : "\(name) · \(summary)"
+    }
+
     private func rebuildPlanBar() {
         guard let planBar else { return }
         planBar.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for key in ["A", "B"] {
-            let button = OptionButton(title: "플랜 \(key)", palette: .cool, role: .plan, height: 38)
-            button.isSelected = plan == key
-            button.addAction(UIAction { [weak self] _ in self?.selectPlan(key) }, for: .touchUpInside)
+        for option in CoursePlan.allCases {
+            let button = OptionButton(title: planTitle(option.key), palette: palette, height: 38, fontSize: 13)
+            button.isSelected = plan == option.key
+            button.addAction(UIAction { [weak self] _ in self?.selectPlan(option.key) }, for: .touchUpInside)
             planBar.addArrangedSubview(button)
         }
     }
@@ -159,15 +189,15 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     func selectPlan(_ key: String) {
         guard plan != key else { return }
         switchPlan(to: key, category: category)
+        guard isViewLoaded else { return }
         addPlaces.collapse()
         rebuildPlanBar()
         refresh()
     }
 
-    override func updateHeading(_ heading: String) {
-        super.updateHeading(heading)
-        guard isWeather else { return }
-        let next = heading.hasSuffix("B") ? "B" : "A"
+    func openPlan(_ option: CoursePlan) {
+        updateHeading(option.title)
+        let next = option.key
         let nextCategory = original == nil ? JejuSample.categoryIndex : category
         if next != plan || nextCategory != category {
             switchPlan(to: next, category: nextCategory)
@@ -190,7 +220,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     func replacePlaceIDs(with ids: [String]) {
         lastDraft = JejuSample.routeDraft
         selectedPlaceIDs = ids
-        if isViewLoaded { refresh() }
+        onMoodEdit?(ids, transport)
+        if isViewLoaded {
+            if isWeather { rebuildPlanBar() }
+            refresh()
+        }
     }
 
     /// 전체 화면 요소를 현재 선택에 맞춰 다시 그린다.
@@ -282,6 +316,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     fileprivate func updateArrivalTimes() {
+        let current = courseVisits(schedule.stops, on: departureDay)
+        if current.map(\.warning) != displayedWarnings, !stopReorder.isDragging {
+            renderCourse()
+            return
+        }
         for stop in schedule.stops {
             arrivalTimeUpdates[stop.place.id]?(stop.arrive)
         }
@@ -308,7 +347,11 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         let schedule = self.schedule
         let day = departureDay
         let visits = courseVisits(schedule.stops, on: day)
+        displayedWarnings = visits.map(\.warning)
         var views: [UIView] = []
+        if let original {
+            views.append(JejuUI.label(original.displayTitle, size: 15, weight: .bold, color: palette.ink, lines: 2))
+        }
         if isWeather {
             views.append(weatherHeader())
             views.append(planSegment())
@@ -327,18 +370,12 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         views.append(embeddedMap(visits: visits))
         views.append(transportRow())
         views.append(timingBox(travelMinutes: schedule.travelMinutes))
-        if transport == "자전거" {
-            let note = "시속 \(JejuSample.cyclingSpeedKmh)km 기준 · 계단이나 자전거 통행 제한 구간이 있을 수 있어요."
-            views.append(JejuUI.label(note, size: 12, color: palette.muted, lines: 0))
-        }
         if !isWeather, schedule.stops.contains(where: { $0.place.displayTags.contains("노을") }) {
             views.append(JejuUI.stack(.horizontal, spacing: 0, [
                 PaddedLabel(text: "☀ 노을 명소", size: 14, weight: .heavy, color: UIColor(hex: 0x8F3C14), background: UIColor(hex: 0xFFE3CF)), UIView(),
             ]))
         }
-        if !isWeather {
-            views.append(JejuUI.label("등록된 운영시간 기준", size: 12, color: palette.muted))
-        }
+        views.append(JejuUI.label("등록된 운영시간 기준", size: 12, color: palette.muted))
         for (index, visit) in visits.enumerated() {
             views.append(waypointRow(index: index, visit: visit))
         }
@@ -361,7 +398,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         back.tintColor = palette.ink
         back.accessibilityLabel = "추천 화면으로 돌아가기"
         back.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
-        let title = JejuUI.label(plan == "B" ? "대체 코스" : "기본 코스", size: 18, weight: .heavy, color: palette.ink)
+        let title = JejuUI.label("\(CoursePlan(key: plan).displayName) 코스", size: 18, weight: .heavy, color: palette.ink)
         title.textAlignment = .center
         let heart = UIButton(type: .system)
         heart.setImage(UIImage(systemName: isSaved ? "heart.fill" : "heart", withConfiguration: UIImage.SymbolConfiguration(weight: .bold)), for: .normal)
@@ -377,10 +414,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 
     private func planSegment() -> UIView {
-        let buttons = ["A", "B"].map { key in
-            let button = OptionButton(title: "플랜 \(key)", palette: palette, role: .plan, height: 44)
-            button.isSelected = plan == key
-            button.addAction(UIAction { [weak self] _ in self?.selectPlan(key) }, for: .touchUpInside)
+        let buttons = CoursePlan.allCases.map { option in
+            let button = OptionButton(title: option.displayName, palette: palette, height: 44)
+            button.isSelected = plan == option.key
+            button.addAction(UIAction { [weak self] _ in self?.selectPlan(option.key) }, for: .touchUpInside)
             return button
         }
         return JejuUI.stack(.horizontal, spacing: 6, buttons).distributed()
@@ -388,7 +425,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
 
     private func configureMap(_ map: CourseMapView, visits: [PlaceDetailViewController.CourseVisit]) {
         let places = visits.map(\.stop.place)
-        guard usesLocalNavigation else {
+        guard usesLocalNavigation || isWeather else {
             map.showCourse(places, origin: origin, lines: directions.lines)
             return
         }
@@ -408,7 +445,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         map.clipsToBounds = true
         configureMap(map, visits: visits)
         map.heightAnchor.constraint(equalToConstant: 210).isActive = true
-        guard usesLocalNavigation else { return map }
+        guard usesLocalNavigation || isWeather else { return map }
 
         let areas = Set(visits.compactMap { $0.stop.place.area })
         let area = areas.count == 1 ? areas.first : nil
@@ -440,8 +477,10 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             let button = OptionButton(title: name, palette: palette, height: 44)
             button.isSelected = transport == name
             button.addAction(UIAction { [weak self] _ in
-                self?.transport = name
-                self?.refresh()
+                guard let self else { return }
+                transport = name
+                onMoodEdit?(ids, transport)
+                refresh()
             }, for: .touchUpInside)
             return button
         }
@@ -454,39 +493,43 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         box.layer.cornerRadius = 12
         box.layer.borderWidth = 1
         box.layer.borderColor = palette.line.cgColor
+        let credit = directions.usesODsay ? "\npowered by www.ODsay.com" : ""
         let title = directions.includesShortWalk ? "총 이동" : "\(transport) · 이동"
-        let duration = JejuUI.label("\(title) 약 \(travelMinutes)분", size: 15, weight: .heavy, color: palette.ink)
-        let summary = JejuUI.label(directions.summary, size: 13, weight: .semibold, color: UIColor(hex: 0x284FA3))
-        summary.textAlignment = .right
-        for label in [duration, summary] {
-            label.adjustsFontSizeToFitWidth = true
-            label.minimumScaleFactor = 0.7
+        var text = "\(title) 약 \(travelMinutes)분\n\(directions.summary)\(credit)"
+        if transport == "자전거" {
+            text += "\n시속 \(JejuSample.cyclingSpeedKmh)km 기준 · 계단이나 자전거 통행 제한 구간이 있을 수 있어요."
         }
-        let row = JejuUI.stack(.horizontal, spacing: 8, [duration, summary])
-        row.alignment = .firstBaseline
-        row.distribution = .fillProportionally
-        let content = JejuUI.stack(.vertical, spacing: 4, [row])
-        if directions.usesODsay {
-            content.addArrangedSubview(JejuUI.label("powered by www.ODsay.com", size: 12, color: palette.muted))
-        }
-        box.addSubview(content)
+        let label = JejuUI.label(text, size: 15, weight: .heavy, color: palette.ink, lines: 0)
+        box.addSubview(label)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
-            content.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
-            content.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
-            content.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
+            label.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
+            label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
+            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
+            label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
         ])
         return box
     }
 
     private func operatingWarning(for stop: JejuSample.Stop, on day: Date) -> OpeningHoursWarning? {
-        guard !isWeather else { return nil }
-        return stop.openingWarning(on: day, includeClosingSoon: usesLocalNavigation)
+        stop.openingWarning(on: day, includeClosingSoon: usesLocalNavigation || isWeather)
     }
 
     private var waypointBackground: UIColor { isWeather ? palette.option : UIColor(hex: 0xE3F1F0) }
 
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        super.prepare(for: segue, sender: sender)
+        if let detail = segue.destination as? RainyDetailViewController,
+           let visit = sender as? PlaceDetailViewController.CourseVisit {
+            detail.place = visit.stop.place
+            detail.sourceCourse = self
+            detail.visit = visit
+        }
+    }
+
     private func openVisit(_ visit: PlaceDetailViewController.CourseVisit) {
+        if followsDeviceClock, let current = courseVisits(schedule.stops, on: departureDay).first(where: { $0.stop.place.id == visit.stop.place.id }) {
+            return performSegue(withIdentifier: detailSegue, sender: current)
+        }
         performSegue(withIdentifier: detailSegue, sender: visit)
     }
 
@@ -503,7 +546,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
             self?.openVisit(visit)
         }, for: .touchUpInside)
 
-        let badge = JejuUI.label("\(index + 1)", size: 14, weight: .heavy, color: isWeather ? palette.ink : UIColor(hex: 0x8F3C14))
+        let badge = JejuUI.label("\(index + 1)", size: 14, weight: .heavy, color: isWeather ? palette.accentText : UIColor(hex: 0x8F3C14))
         badge.textAlignment = .center
         badge.backgroundColor = isWeather ? palette.accent : UIColor(hex: 0xFFE3CF)
         badge.layer.cornerRadius = 14
@@ -527,7 +570,7 @@ class RouteFlowViewController: ImmersiveFlowViewController {
         let detail = JejuUI.label("", size: 12, color: palette.muted, lines: 0)
         let text = JejuUI.stack(.vertical, spacing: 3, [nameRow, detail])
         if let warning {
-            let color = warning == .unverified ? palette.muted : UIColor(hex: 0x8F3C14)
+            let color = warning == .unverified ? palette.muted : UIColor(light: UIColor(hex: 0x8F3C14), dark: UIColor(hex: 0xFFB796))
             text.addArrangedSubview(JejuUI.label(warning.text, size: 12, weight: .bold, color: color, lines: 0))
         }
 
@@ -617,12 +660,29 @@ class RouteFlowViewController: ImmersiveFlowViewController {
     }
 }
 
-/// 코스 종류와 관계없이 저장 순서대로 아직 담지 않은 장소를 보여 준다.
+/// 로컬 무드와 날씨 코스에서만 추천·저장 목록을 함께 제공한다.
 final class CourseAddPlacesViewController: UIViewController {
     @IBOutlet private weak var toggle: DashedButton!
     @IBOutlet private weak var rows: UIStackView!
     @IBOutlet private weak var more: UIButton!
+    @IBOutlet private weak var source: UISegmentedControl!
     private var expanded = false
+    private(set) var courseSummary: String?
+    private var savedLimit = 5
+    private var recommendationContext: JejuSample.DiscoveryContext?
+    private var rankedIDs: [String] = []
+    private var rankedPage = 0
+    private var rankedIndoor = false
+    private var moreY: CGFloat?
+
+    private var supportsRecommendations: Bool {
+        parent is DiscoverySheetViewController || route != nil
+    }
+
+    private var route: RouteFlowViewController? {
+        guard let owner = parent as? RouteFlowViewController, owner.itineraryIDs == nil else { return nil }
+        return owner
+    }
 
     static func make(in owner: ImmersiveFlowViewController) -> CourseAddPlacesViewController {
         let panel = UIStoryboard(name: "Course", bundle: nil)
@@ -630,11 +690,19 @@ final class CourseAddPlacesViewController: UIViewController {
         owner.addChild(panel)
         panel.loadViewIfNeeded()
         panel.view.translatesAutoresizingMaskIntoConstraints = false
+        panel.more.tintColor = UIColor(light: UIColor(hex: 0x3049D8), dark: UIColor(hex: 0xB4C6FF))
         panel.toggle.dashColor = owner.palette.muted
         panel.toggle.configuration?.baseForegroundColor = owner.palette.ink
+        if panel.supportsRecommendations {
+            panel.source.backgroundColor = owner.palette.option
+            panel.source.selectedSegmentTintColor = owner.palette.cta
+            panel.source.setTitleTextAttributes([.foregroundColor: owner.palette.ink], for: .normal)
+            panel.source.setTitleTextAttributes([.foregroundColor: owner.palette.ctaText], for: .selected)
+            panel.source.addAction(UIAction { [weak owner] _ in owner?.reloadSheet() }, for: .valueChanged)
+        }
         panel.toggle.addAction(UIAction { [weak panel, weak owner] _ in
             guard let panel, let owner else { return }
-            panel.expanded.toggle()
+            if panel.expanded { panel.collapse() } else { panel.expanded = true }
             owner.reloadSheet()
             if panel.expanded {
                 owner.view.layoutIfNeeded()
@@ -644,10 +712,19 @@ final class CourseAddPlacesViewController: UIViewController {
                                                   height: min(frame.height, scroll.bounds.height)), animated: true)
             }
         }, for: .touchUpInside)
-        panel.more.addAction(UIAction { [weak owner] _ in
+        panel.more.addAction(UIAction { [weak panel, weak owner] _ in
             guard let owner else { return }
+            if let editor = owner as? DiscoverySheetViewController, let panel {
+                panel.moreY = panel.more.convert(.zero, to: editor.view).y
+                editor.openMorePlaces()
+                return
+            }
             let discover = UIStoryboard(name: "Discover", bundle: nil)
                 .instantiateViewController(withIdentifier: "discover") as! DiscoverListViewController
+            if let panel, let route = panel.route {
+                panel.moreY = panel.more.convert(.zero, to: owner.view).y
+                discover.moodOrigin = route.origin
+            }
             discover.editingRoute = owner as? RouteFlowViewController
             discover.editingHalla = owner as? HallasanCourseViewController
             owner.navigationController?.pushViewController(discover, animated: true)
@@ -656,16 +733,92 @@ final class CourseAddPlacesViewController: UIViewController {
         return panel
     }
 
-    func collapse() { expanded = false }
+    func collapse() {
+        expanded = false
+        source.selectedSegmentIndex = 0
+        savedLimit = 5
+        moreY = nil
+    }
+
+    func restoreAfterDiscovery() {
+        guard let y = moreY, let route = parent as? ImmersiveFlowViewController, expanded else { return }
+        moreY = nil
+        route.view.layoutIfNeeded()
+        let scroll = route.sheet.scrollView!
+        let target = scroll.contentOffset.y + more.convert(.zero, to: route.view).y - y
+        scroll.contentOffset.y = max(0, min(target, scroll.contentSize.height - scroll.bounds.height))
+    }
+
+    private func showCandidates(excluding included: Set<String>,
+                                palette: FlowPalette, row: (String) -> UIView?) {
+        let catalog = PlaceCatalog.shared
+        var shown = included
+        let savedOnly = source.selectedSegmentIndex == 1
+        if !savedOnly {
+            // 이동 경로 응답으로 시트가 다시 그려질 때 전체 카탈로그를 재정렬하지 않는다.
+            let context = JejuSample.DiscoveryContext(origin: route?.origin)
+            let owner = parent as? DiscoverySheetViewController
+            let page = owner?.recommendationPage ?? 0
+            let indoor = owner?.prefersIndoor ?? false
+            if recommendationContext != context || page != rankedPage || indoor != rankedIndoor {
+                recommendationContext = context
+                rankedPage = page
+                rankedIndoor = indoor
+                rankedIDs = context.recommendations(page: page, indoor: indoor).map(\.id)
+            }
+            for id in rankedIDs where !shown.contains(id) {
+                guard let card = row(id) else { continue }
+                shown.insert(id)
+                rows.addArrangedSubview(card)
+                if rows.arrangedSubviews.count == 2 { break }
+            }
+        }
+
+        let saved = FavoritePlaces.ids.filter { catalog.byID[$0] != nil && shown.insert($0).inserted }
+        if !savedOnly && !saved.isEmpty {
+            let title = JejuUI.label("저장 장소 바로 추가", size: 14, weight: .bold, color: palette.ink)
+            let all = UIButton(type: .system)
+            all.setTitle("전체 보기 ›", for: .normal)
+            all.tintColor = more.tintColor
+            all.accessibilityLabel = "추가 가능한 내 저장 장소 전체 보기"
+            all.addAction(UIAction { [weak self] _ in
+                self?.source.selectedSegmentIndex = 1
+                self?.source.sendActions(for: .valueChanged)
+            }, for: .touchUpInside)
+            rows.addArrangedSubview(JejuUI.stack(.horizontal, spacing: 6, [title, UIView(), all]))
+        }
+        let limit = savedOnly ? savedLimit : 3
+        for id in saved.prefix(limit) {
+            if let card = row(id) { rows.addArrangedSubview(card) }
+        }
+        if savedOnly && saved.count > limit {
+            let button = UIButton(type: .system)
+            button.setTitle("저장한 장소 더 보기", for: .normal)
+            button.tintColor = palette.ink
+            button.addAction(UIAction { [weak self] _ in
+                self?.savedLimit += 5
+                (self?.parent as? ImmersiveFlowViewController)?.reloadSheet()
+            }, for: .touchUpInside)
+            rows.addArrangedSubview(button)
+        }
+        if rows.arrangedSubviews.isEmpty {
+            let message = savedOnly ? "추가할 저장 장소가 없어요. 추천 장소를 확인해 보세요." : "더 보기에서 다른 장소를 찾아보세요."
+            rows.addArrangedSubview(JejuUI.label(message, size: 14, color: palette.muted, lines: 0))
+        }
+    }
 
     func content(excluding included: Set<String>, palette: FlowPalette, row: (String) -> UIView?) -> UIView {
         var title = AttributedString(expanded ? "장소 추가 접기" : "＋ 장소 추가")
         title.font = .systemFont(ofSize: 15, weight: .heavy)
         toggle.configuration?.attributedTitle = title
         rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        courseSummary = expanded && supportsRecommendations ? "현재 코스 \(included.count)곳" : nil
         rows.isHidden = !expanded
         more.isHidden = !expanded
-        if expanded {
+        source.isHidden = !expanded || !supportsRecommendations
+        if expanded, supportsRecommendations {
+            showCandidates(excluding: included, palette: palette, row: row)
+        } else if expanded {
             for id in FavoritePlaces.ids where !included.contains(id) {
                 guard let card = row(id) else { continue }
                 rows.addArrangedSubview(card)
@@ -695,9 +848,33 @@ final class CourseAddPlacesViewController: UIViewController {
 }
 
 extension ImmersiveFlowViewController {
-    func placeThumbnail(_ place: Place?, fallback: UIImage? = nil) -> UIImageView {
+    func placeThumbnail(_ place: Place?, fallback: UIImage? = nil, isCandidate: Bool = false) -> UIImageView {
         let image = UIImageView()
-        if let place { PlacePhoto.show(place, in: image) } else { image.image = fallback }
+        if let place, isCandidate, self is DiscoverySheetViewController || self is RouteFlowViewController {
+            // 실사진이 없으면 같은 분류 사진을 반복하는 대신 장소별 이름표를 쓴다.
+            let name = place.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let prefix = ["주식회사", "(주)", "㈜", "유한회사"].first { name.hasPrefix($0) }
+            let shortName = name.dropFirst(prefix?.count ?? 0).trimmingCharacters(in: .whitespacesAndNewlines)
+            let initials = JejuUI.label(String((shortName.isEmpty ? name : shortName).prefix(2)), size: 16, weight: .heavy, color: .white)
+            initials.textAlignment = .center
+            let tones: [UInt32] = [0x38596B, 0x875036, 0x376255, 0x635476]
+            let index = place.id.utf8.reduce(0) { ($0 * 31 + Int($1)) % tones.count }
+            initials.backgroundColor = UIColor(hex: tones[index])
+            initials.isAccessibilityElement = false
+            initials.translatesAutoresizingMaskIntoConstraints = false
+            image.addSubview(initials)
+            NSLayoutConstraint.activate([
+                initials.topAnchor.constraint(equalTo: image.topAnchor),
+                initials.bottomAnchor.constraint(equalTo: image.bottomAnchor),
+                initials.leadingAnchor.constraint(equalTo: image.leadingAnchor),
+                initials.trailingAnchor.constraint(equalTo: image.trailingAnchor)
+            ])
+            PlacePhoto.show(place, in: image, actualOnly: true, onActual: { [weak initials] in initials?.removeFromSuperview() })
+        } else if let place {
+            PlacePhoto.show(place, in: image)
+        } else {
+            image.image = fallback
+        }
         image.contentMode = .scaleAspectFill
         image.clipsToBounds = true
         image.layer.cornerRadius = 8
@@ -713,7 +890,7 @@ extension ImmersiveFlowViewController {
                        add: @escaping () -> Void) -> UIButton {
         let stay = place.courseVisitMinutes.map { "예상 체류 \($0)분" } ?? stop.map { "체류 예시 \($0.stay)분" }
         let timing = [place.categoryName, stay, stop.map { "직선 추정 \($0.travel)분" }].compactMap { $0 }.joined(separator: " · ")
-        return candidateCard(name: place.name, thumbnail: placeThumbnail(place), timing: timing, warning: warning, add: add)
+        return candidateCard(name: place.name, thumbnail: placeThumbnail(place, isCandidate: true), timing: timing, warning: warning, add: add)
     }
 
     func candidateCard(name title: String, thumbnail: UIImageView, timing: String,
@@ -728,7 +905,7 @@ extension ImmersiveFlowViewController {
         let detail = JejuUI.label(timing, size: 12, color: palette.muted, lines: 0)
         let text = JejuUI.stack(.vertical, spacing: 3, [name, detail])
         if let warning {
-            let color = warning == .unverified ? palette.muted : UIColor(hex: 0x8F3C14)
+            let color = warning == .unverified ? palette.muted : UIColor(light: UIColor(hex: 0x8F3C14), dark: UIColor(hex: 0xFFB796))
             text.addArrangedSubview(JejuUI.label(warning.text, size: 12, weight: .bold, color: color, lines: 0))
         }
 
@@ -790,18 +967,6 @@ final class LocalCourseViewController: RouteFlowViewController {
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         super.prepare(for: segue, sender: sender)
-        if segue.identifier == detailSegue,
-           let visit = sender as? PlaceDetailViewController.CourseVisit,
-           let navigation = segue.destination as? UINavigationController,
-           let detail = navigation.viewControllers.first as? LocalDetailViewController {
-            detail.courseVisit = visit
-            if itineraryIDs == nil {
-                detail.canRemoveCourseStop = PlaceCatalog.shared.resolve(ids).count > 1
-                detail.removeCourseStop = { [weak self] in
-                    self?.removeStop(visit.stop.place.id) ?? false
-                }
-            }
-        }
         guard let picker = segue.destination as? CoursePlacePickerViewController else { return }
         picker.includedIDs = Set(ids)
         picker.onAdd = { [weak self] id in
@@ -817,6 +982,7 @@ final class WeatherCourseViewController: RouteFlowViewController {
     override var isWeather: Bool { true }
     override var showsSheetTabBar: Bool { false }
     override var detailSegue: String { "COU-VC-002-button-3-segue" }
+    var weatherSky: JejuWeatherPreview.Sky?
     private var departureClockTimer: Timer?
 
     override func viewDidLoad() {
@@ -859,18 +1025,10 @@ final class WeatherCourseViewController: RouteFlowViewController {
         updateArrivalTimes()
     }
 
-    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
-        super.prepare(for: segue, sender: sender)
-        if let detail = segue.destination as? RainyDetailViewController,
-           let visit = sender as? PlaceDetailViewController.CourseVisit {
-            detail.place = visit.stop.place
-            detail.sourceCourse = self
-        }
-    }
     override var savedSegue: String { "COU-VC-002-button-4-segue" }
 }
 
-extension PageViewController {
+extension ViewController {
     var weatherCourse: WeatherCourseViewController? {
         let stacks = tabBarController?.viewControllers?.compactMap { $0 as? UINavigationController } ?? []
         return stacks.flatMap(\.viewControllers).compactMap { $0 as? WeatherCourseViewController }.first

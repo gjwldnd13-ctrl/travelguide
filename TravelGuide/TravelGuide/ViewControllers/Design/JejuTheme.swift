@@ -9,31 +9,6 @@ extension UIColor {
     }
 }
 
-/// 화면 전환, 조건 선택, 실행 버튼의 공통 색상.
-enum ControlColors {
-    static let section = UIColor(hex: 0x26296C)
-    static let action = UIColor(hex: 0x3049D8)
-    static let preference = UIColor(hex: 0x155343)
-    static let schedule = UIColor(hex: 0xFFE5C5)
-    static let scheduleInk = UIColor(hex: 0x803604)
-    static let scheduleBorder = UIColor(hex: 0xC05A12)
-    static let facility = UIColor(hex: 0xD6F3E8)
-    static let facilityBorder = UIColor(hex: 0x29806A)
-    static let courseFooter = UIColor(hex: 0xC24B00)
-    static let navigation = UIColor(hex: 0xE6ECFF)
-    static let filter = UIColor(light: UIColor(hex: 0xEAF0FF), dark: UIColor(hex: 0x263B60))
-    static let filterInk = UIColor(light: UIColor(hex: 0x233FAE), dark: UIColor(hex: 0xCFDCFF))
-    static let filterBorder = UIColor(light: UIColor(hex: 0x5069D6), dark: UIColor(hex: 0x95B2FF))
-    static let neutral = UIColor(light: UIColor(hex: 0xF3F5F8), dark: UIColor(hex: 0x22333E))
-
-    static func styleFilter(_ config: inout UIButton.Configuration, selected: Bool) {
-        config.baseBackgroundColor = selected ? filter : neutral
-        config.baseForegroundColor = selected ? filterInk : PagePalette.adaptive.ink
-        config.background.strokeColor = selected ? filterBorder : PagePalette.adaptive.line
-        config.background.strokeWidth = selected ? 1.5 : 1
-    }
-}
-
 /// 바텀 시트 화면(발견, 날씨 지도, 코스)이 쓰는 색 모음.
 /// `warm`은 로컬 무드, `cool`은 날씨 지도용이다.
 struct FlowPalette {
@@ -48,92 +23,31 @@ struct FlowPalette {
     let cta: UIColor
     let ctaText: UIColor
     let hero: UIColor
+    /// 시트 안 하단 탭 바에서 현재 탭을 칠하는 색.
+    var selected: UIColor = UIColor(light: UIColor(hex: 0xFAE0CE), dark: UIColor(hex: 0x414569))
 
     static let warm = FlowPalette(
-        sheet: UIColor(hex: 0xFFFAF0), ink: UIColor(hex: 0x231F2B), muted: UIColor(hex: 0x6E626B),
-        line: UIColor(hex: 0xE5D9C8), option: UIColor(hex: 0xF2F4F7), card: UIColor(hex: 0xFCF7F0),
+        sheet: UIColor(light: UIColor(hex: 0xFFFAF0), dark: UIColor(hex: 0x17232C)),
+        ink: UIColor(light: UIColor(hex: 0x231F2B), dark: UIColor(hex: 0xF7F5EF)),
+        muted: UIColor(light: UIColor(hex: 0x6E626B), dark: UIColor(hex: 0xC2D1D8)),
+        line: UIColor(light: UIColor(hex: 0xE5D9C8), dark: UIColor(hex: 0x455861)),
+        option: UIColor(light: UIColor(hex: 0xF2EBE3), dark: UIColor(hex: 0x2A3D49)),
+        card: UIColor(light: UIColor(hex: 0xFCF7F0), dark: UIColor(hex: 0x22333E)),
         accent: UIColor(hex: 0x3049D8), accentText: .white,
-        cta: ControlColors.action, ctaText: .white, hero: UIColor(hex: 0x26296C))
+        cta: UIColor(hex: 0xB84A14), ctaText: .white, hero: UIColor(hex: 0x26296C))
 
     static let cool = FlowPalette(
-        sheet: UIColor(hex: 0xEEF3FC), ink: UIColor(hex: 0x18293F), muted: UIColor(hex: 0x4E6079),
-        line: UIColor(hex: 0xC5D3E8), option: UIColor(hex: 0xDCE6F5), card: UIColor(hex: 0xF7FAFF),
+        sheet: UIColor(light: UIColor(hex: 0xEEF3FC), dark: UIColor(hex: 0x141F32)),
+        ink: UIColor(light: UIColor(hex: 0x18293F), dark: UIColor(hex: 0xEEF4FF)),
+        muted: UIColor(light: UIColor(hex: 0x4E6079), dark: UIColor(hex: 0xBBCDE3)),
+        line: UIColor(light: UIColor(hex: 0xC5D3E8), dark: UIColor(hex: 0x415774)),
+        option: UIColor(light: UIColor(hex: 0xDCE6F5), dark: UIColor(hex: 0x2B405F)),
+        card: UIColor(light: UIColor(hex: 0xF7FAFF), dark: UIColor(hex: 0x1E304A)),
         accent: UIColor(hex: 0xA9D4FF), accentText: UIColor(hex: 0x18293F),
-        cta: ControlColors.action, ctaText: .white, hero: UIColor(hex: 0x1F3A68))
-}
-
-// 같은 탭을 다시 눌러도 전체 필터로 돌아간다.
-final class PlaceTabs: UISegmentedControl {
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        let previous = selectedSegmentIndex
-        super.touchesEnded(touches, with: event)
-        if selectedSegmentIndex == previous, let touch = touches.first, bounds.contains(touch.location(in: self)) {
-            sendActions(for: .valueChanged)
-        }
-    }
+        cta: UIColor(hex: 0xA9D4FF), ctaText: UIColor(hex: 0x18293F), hero: UIColor(hex: 0x1F3A68), selected: UIColor(light: UIColor(hex: 0xCEE5FC), dark: UIColor(hex: 0x324969)))
 }
 
 enum JejuUI {
-    static func placeTabs(_ titles: [String], selected: Int) -> UISegmentedControl {
-        let tabs = PlaceTabs(items: titles)
-        tabs.selectedSegmentIndex = selected
-        tabs.backgroundColor = ControlColors.neutral
-        tabs.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 16, weight: .heavy),
-                                     .foregroundColor: PagePalette.adaptive.muted], for: .normal)
-        tabs.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.systemFont(ofSize: 16, weight: .heavy)], for: .selected)
-        tabs.selectedSegmentTintColor = ControlColors.section
-        tabs.heightAnchor.constraint(equalToConstant: 48).isActive = true
-        return tabs
-    }
-
-    static func placeFilters(_ labels: [String], selected: Int, onSelect: @escaping (Int) -> Void) -> UIView {
-        let buttons = labels.enumerated().map { index, title in
-            var config = UIButton.Configuration.filled()
-            config.cornerStyle = .capsule
-            config.contentInsets = .init(top: 6, leading: 13, bottom: 6, trailing: 13)
-            var text = AttributedString(title)
-            text.font = .systemFont(ofSize: 13, weight: .heavy)
-            config.attributedTitle = text
-            let button = UIButton(configuration: config)
-            let textWidth = (title as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 13, weight: .heavy)]).width
-            button.widthAnchor.constraint(equalToConstant: ceil(textWidth) + 28).isActive = true
-            button.configurationUpdateHandler = { button in
-                guard var style = button.configuration else { return }
-                ControlColors.styleFilter(&style, selected: button.isSelected)
-                button.configuration = style
-            }
-            button.isSelected = index == selected
-            return button
-        }
-        let row = JejuUI.stack(.horizontal, spacing: 8, buttons)
-        let scroll = UIScrollView()
-        scroll.showsHorizontalScrollIndicator = false
-        scroll.addSubview(row)
-        let guide = scroll.contentLayoutGuide
-        NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: guide.leadingAnchor), row.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            row.topAnchor.constraint(equalTo: guide.topAnchor), row.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-            row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
-            scroll.heightAnchor.constraint(equalToConstant: 44)
-        ])
-        for (index, button) in buttons.enumerated() {
-            button.addAction(UIAction { [weak row, weak scroll, weak button] _ in
-                guard let row, let scroll, let button else { return }
-                for case let chip as UIButton in row.arrangedSubviews { chip.isSelected = chip === button }
-                scroll.scrollRectToVisible(button.convert(button.bounds, to: scroll), animated: true)
-                onSelect(index)
-            }, for: .touchUpInside)
-        }
-        guard buttons.indices.contains(selected) else { return scroll }
-        let selectedButton = buttons[selected]
-        DispatchQueue.main.async { [weak scroll, weak selectedButton] in
-            guard let scroll, let selectedButton, scroll.window != nil else { return }
-            scroll.window?.layoutIfNeeded()
-            scroll.scrollRectToVisible(selectedButton.convert(selectedButton.bounds, to: scroll), animated: false)
-        }
-        return scroll
-    }
-
     static func label(_ text: String = "", size: CGFloat, weight: UIFont.Weight = .regular,
                       color: UIColor, lines: Int = 1) -> UILabel {
         let label = UILabel()
@@ -178,14 +92,11 @@ enum JejuUI {
 
 /// 선택 상태를 가진 둥근 선택 버튼(칩, 분할 버튼 공통).
 final class OptionButton: UIButton {
-    enum OptionStyle { case section, plan, filter, preference, schedule, facility }
-    private let optionStyle: OptionStyle
     private let palette: FlowPalette
     private let titleText: String
     private let fontSize: CGFloat
 
-    init(title: String, palette: FlowPalette, role: OptionStyle = .filter, height: CGFloat = 42, fontSize: CGFloat = 14) {
-        self.optionStyle = role
+    init(title: String, palette: FlowPalette, height: CGFloat = 42, fontSize: CGFloat = 14) {
         self.palette = palette
         self.titleText = title
         self.fontSize = fontSize
@@ -204,41 +115,13 @@ final class OptionButton: UIButton {
 
     private func applyStyle() {
         var config = UIButton.Configuration.filled()
+        config.cornerStyle = .medium
         config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
         config.titleAlignment = .center
-        switch optionStyle {
-        case .plan:
-            config.cornerStyle = .fixed
-            config.background.cornerRadius = 12
-            config.baseBackgroundColor = isSelected ? .white : ControlColors.section
-            config.baseForegroundColor = isSelected ? ControlColors.section : .white
-            config.background.strokeColor = isSelected ? ControlColors.action : ControlColors.section
-            config.background.strokeWidth = isSelected ? 2 : 1
-        case .section, .preference:
-            let fill = optionStyle == .preference ? ControlColors.preference : ControlColors.section
-            config.cornerStyle = .fixed
-            config.background.cornerRadius = 12
-            config.baseBackgroundColor = isSelected ? fill : palette.option
-            config.baseForegroundColor = isSelected ? .white : palette.ink
-            config.background.strokeColor = isSelected ? fill : palette.line
-            config.background.strokeWidth = 1
-        case .schedule, .facility:
-            let time = optionStyle == .schedule
-            config.cornerStyle = .capsule
-            config.baseBackgroundColor = time ? ControlColors.schedule : ControlColors.facility
-            config.baseForegroundColor = time ? ControlColors.scheduleInk : ControlColors.preference
-            config.background.strokeColor = time ? ControlColors.scheduleBorder : ControlColors.facilityBorder
-            config.background.strokeWidth = 2
-            if !isSelected {
-                config.baseBackgroundColor = palette.option
-                config.baseForegroundColor = palette.muted
-                config.background.strokeColor = palette.line
-                config.background.strokeWidth = 1
-            }
-        case .filter:
-            config.cornerStyle = .capsule
-            ControlColors.styleFilter(&config, selected: isSelected)
-        }
+        config.baseBackgroundColor = isSelected ? palette.accent : palette.option
+        config.baseForegroundColor = isSelected ? palette.accentText : palette.ink
+        config.background.strokeColor = isSelected ? palette.accent : palette.line
+        config.background.strokeWidth = 1
         var title = AttributedString(titleText)
         title.font = .systemFont(ofSize: fontSize, weight: isSelected ? .heavy : .bold)
         config.attributedTitle = title
@@ -307,30 +190,11 @@ extension JejuUI {
         return config
     }
 
-    static func detailButton(_ title: String, action: @escaping () -> Void) -> UIButton {
-        let button = placeButton(title, primary: false, action: action)
-        button.configuration?.baseForegroundColor = PagePalette.adaptive.accent
-        button.configuration?.background.strokeColor = PagePalette.adaptive.accent
-        return button
-    }
-
-    static func courseButton(added: Bool = false, canToggle: Bool = true, action: @escaping () -> Void) -> UIButton {
-        let title = added ? (canToggle ? "코스에서 빼기" : "추가됨") : "코스에 담기"
-        let button = placeButton(title, primary: true, symbol: added ? nil : "plus", action: action)
-        button.isEnabled = canToggle
-        return button
-    }
-
-    static func stylePlaceButton(_ button: UIButton, title: String, primary: Bool, symbol: String? = nil) {
-        button.configuration = actionStyle(title, primary: primary, symbol: symbol)
+    static func placeButton(_ title: String, primary: Bool, action: @escaping () -> Void) -> UIButton {
+        let button = UIButton(configuration: actionStyle(title, primary: primary))
         button.titleLabel?.numberOfLines = 1
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.titleLabel?.minimumScaleFactor = 0.78
-    }
-
-    static func placeButton(_ title: String, primary: Bool, symbol: String? = nil, action: @escaping () -> Void) -> UIButton {
-        let button = UIButton(type: .system)
-        stylePlaceButton(button, title: title, primary: primary, symbol: symbol)
         button.heightAnchor.constraint(equalToConstant: 48).isActive = true
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
         return button
@@ -370,12 +234,17 @@ final class PlaceActionBar: UIView {
     func update(id: String, added: Bool, canToggle: Bool = true, course: @escaping () -> Void,
                 favoriteChanged: @escaping () -> Void = {}) {
         buttons.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let add = JejuUI.courseButton(added: added, canToggle: canToggle, action: course)
-        let liked = JourneyStore.shared.ids(.favorite).contains(id)
-        let like = JejuUI.placeButton("저장", primary: false, symbol: liked ? "heart.fill" : "heart") {
+        let title = added ? (canToggle ? "코스에서 빼기" : "추가됨") : "코스에 담기"
+        let add = JejuUI.placeButton(title, primary: true, action: course)
+        if !added { add.configuration = JejuUI.actionStyle(title, primary: true, symbol: "plus") }
+        add.configuration?.baseBackgroundColor = PagePalette.cream.accent
+        add.isEnabled = canToggle
+        let like = JejuUI.placeButton("저장", primary: false) {
             JourneyStore.shared.toggle(.favorite, id: id)
             favoriteChanged()
         }
+        let liked = JourneyStore.shared.ids(.favorite).contains(id)
+        like.configuration = JejuUI.actionStyle("저장", primary: false, symbol: liked ? "heart.fill" : "heart")
         if liked {
             like.configuration?.baseForegroundColor = UIColor(light: UIColor(hex: 0xB43C35), dark: UIColor(hex: 0xFF958D))
             like.accessibilityTraits.insert(.selected)
